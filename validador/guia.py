@@ -768,10 +768,21 @@ def _referencias(datos: dict, consulta: str) -> list[str]:
 _CONSULTAS_DIRECTAS = (
     ("tema-plazo-rechazo", (_sin_acentos(r"\b(?:hasta cuándo|plazo|cuántos días|cuánto tiempo)\b"),
                             r"\brechaz\w*\b")),
+    ("uso-rechazo-iva", (r"\brechaz\w*\b", r"\biva\b")),
+    ("pregunta-sube", (r"\b(?:guard\w*|almacen\w*|no quiero (?:subir|enviar))\b",
+                       r"\b(?:mis facturas?|mi factura|mis datos)\b")),
+    ("pregunta-formatos", (r"\bpdf\b", r"\b(?:subir|acepta\w*|admite\w*|validar|formato)\b")),
+    ("pregunta-firma", (r"\bfirma\b", r"\b(?:valid\w*|verific\w*|comprob\w*)\b")),
     ("pagina-incidencias", (r"\b(?:codigos?|avisos?|errores)\b",
                             r"\b(?:significa\w*|interpret\w*|entend\w*|explica\w*|donde|consult\w*)\b")),
     ("pregunta-gravedades", (r"\b(?:resultado|informe|validacion)\b",
                              r"\b(?:interpret\w*|entend\w*|explica\w*|que hago)\b")),
+    ("tema-fechas", (r"\b(?:desde cuando|a partir de cuando)\b", r"\boblig\w*\b")),
+    ("tema-ambito", (r"\b(?:obligad\w*|obligatori\w*)\b",
+                     r"\bfactur\w*\b")),
+    ("uso-validar", (r"\b(?:facturas?|xml|en 16931)\b",
+                     r"\b(?:validar|verificar|comprobar|revisar|cumpl\w*|correcta|esta bien)\b")),
+    ("uso-validar", (r"\bfactura\b", r"\bdeducib\w*\b")),
 )
 _FUERA_DE_CODIGOS = r"\b(?:qr|csv|postal|iban|tributario|rechazo comercial|rechazo de la aeat)\b"
 _PROBLEMA_DE_USO = r"\b(?:no (?:me )?abre|no (?:puedo|funciona)|no se abre)\b"
@@ -798,8 +809,9 @@ def buscar(datos: dict, consulta: str) -> list[int]:
             return [numero]
     # Solo cuentan las palabras que el índice conoce: una que no está en
     # ninguna ficha no puede acercar ni alejar ninguna respuesta.
-    piezas = [p for p in dict.fromkeys(trocear(consulta)) if p in datos["indice"]]
-    if not piezas:
+    trozos = list(dict.fromkeys(trocear(consulta)))
+    piezas = [p for p in trozos if p in datos["indice"]]
+    if not piezas or (len(trozos) > 1 and len(piezas) == 1):
         return []
     puntos: dict[int, int] = {}
     aciertos: dict[int, int] = {}
@@ -828,6 +840,10 @@ def buscar(datos: dict, consulta: str) -> list[int]:
 # guion y cifra, un código en minúsculas, varias formas de decir lo mismo y
 # una pregunta que no tiene respuesta.
 _PREGUNTAS_DE_COMPROBACION = (
+    "como saber si mi factura cumple con hacienda?",
+    "¿Se guardan mis facturas?",
+    "mi programa rechaza la factura por el IVA",
+    "quiero una pizza con iva",
     "Como saber lo que significa cada código que sale después de validar mi factura?",
     "¿Dónde veo el significado de los avisos?",
     "qué significa BR CO 10",
@@ -865,6 +881,22 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
     portada = pagina / "index.html"
     if portada.is_file():
         fichas += _fichas_de_preguntas(portada.read_text(encoding="utf-8"))
+        for clave, titulo, texto in (
+            ("uso-validar", "Cómo comprobar tu factura",
+             "Abre el validador y elige el fichero. El informe te dirá qué se ha "
+             "comprobado de la forma, el contenido y la firma, y qué quedó sin comprobar. "
+             "Glosa-e no confirma que Hacienda vaya a aceptar la factura ni que sea deducible."),
+            ("uso-rechazo-iva", "Qué mirar si rechazan tu factura por el IVA",
+             "Si el rechazo viene de tu programa o de la plataforma que recibe la factura, "
+             "busca el código del error. Si salió en Glosa-e, pulsa el código en el informe "
+             "o escríbelo aquí para ver qué significa."),
+        ):
+            fichas.append({
+                "id": clave, "tipo": "pregunta", "titulo": titulo, "texto": texto,
+                "pie": "Uso del validador",
+                "url": "./#herramienta", "enlace": "Abrir el validador",
+                "_titulo": "", "_cuerpo": "",
+            })
     sobre = pagina / "sobre.html"
     if sobre.is_file():
         fichas += _fichas_de_apartados(

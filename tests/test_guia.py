@@ -53,7 +53,7 @@ class TestLoQueContesta:
 
     @pytest.mark.parametrize("consulta, primera", [
         ("¿desde cuándo es obligatoria?", "tema-fechas"),
-        ("me rechazan la factura por el IVA", "pregunta-rechaza"),
+        ("me rechazan la factura por el IVA", "uso-rechazo-iva"),
         ("¿esto certifica que mi factura es válida?", "pregunta-certifica"),
         ("mis datos se suben a algun sitio", "pregunta-sube"),
         ("como te contacto", "pagina-legal"),
@@ -100,6 +100,22 @@ class TestLoQueContesta:
             "hasta cuándo puedo rechazar una factura": ["tema-plazo-rechazo"],
             "rechazo de factura": [],
             "no me abre el PDF": [],
+            "como saber si mi factura cumple con hacienda?": ["uso-validar"],
+            "¿Cómo compruebo si mi factura cumple con la AEAT?": ["uso-validar"],
+            "validar factura": ["uso-validar"],
+            "verificar una factura electrónica": ["uso-validar"],
+            "cómo verificar el XML": ["uso-validar"],
+            "revisar si una factura está bien": ["uso-validar"],
+            "¿cumple con la EN 16931?": ["uso-validar"],
+            "la factura es deducible": ["uso-validar"],
+            "guardáis mis facturas": ["pregunta-sube"],
+            "no quiero enviar mi factura": ["pregunta-sube"],
+            "cómo sé si la firma es válida": ["pregunta-firma"],
+            "mi programa rechaza la factura por el IVA": ["uso-rechazo-iva"],
+            "estoy obligado a facturar electrónicamente": ["tema-ambito"],
+            "¿desde cuándo es obligatoria la factura electrónica?": ["tema-fechas"],
+            "puedo subir un PDF": ["pregunta-formatos"],
+            "quiero una pizza con IVA": [],
         }
         for consulta, fichas in casos.items():
             assert _ids(datos, consulta) == fichas, consulta

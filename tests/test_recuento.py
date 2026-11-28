@@ -132,7 +132,12 @@ def test_dos_veces_en_un_documento_es_un_documento_y_dos_veces():
     )
     lote = factura.InformeLote(informes=[(Path("a.xml"), informe), (Path("b.xml"), Informe(
         deteccion=informe.deteccion, incidencias=[Incidencia("BR-01", ERROR, "solo")]))])
-    assert re.search(r"^  ERROR  BR-01 +2 doc\. +3 veces", lote.recuento(), re.M)
+    texto, resumen = lote.recuento_y_resumen()
+    assert re.search(r"^  ERROR  BR-01 +2 doc\. +3 veces", texto, re.M)
+    assert resumen["codigos"] == [
+        {"gravedad": ERROR, "codigo": "BR-01", "documentos": 2, "veces": 3},
+    ]
+    assert resumen["con_errores"] == 2 and resumen["correctos"] == 0
 
 
 # --- Las combinaciones (paso 13c) ---------------------------------------------
@@ -275,18 +280,41 @@ def test_la_pagina_trae_el_mismo_recuento_y_sin_nada_de_las_facturas(tmp_path, l
         for i, ejemplo in enumerate(sorted(EJEMPLOS.iterdir()))
     }
     datos = json.loads(la_pagina(ficheros))
-    recuento = datos["recuento"]
+    recuento, resumen = datos["recuento"], datos["resumen_recuento"]
     espacio = la_pagina.espacio
     lote, c, a = espacio["_lote"], espacio["_c"], espacio["_a"]
-    assert recuento == lote.recuento(forma=not c.vacio, anclas=not a.vacio)
+    assert (recuento, resumen) == lote.recuento_y_resumen(forma=not c.vacio, anclas=not a.vacio)
+    assert recuento.endswith("\n".join(resumen["alcance"]))
     assert recuento.startswith("Recuento de Glosa-e\n")
+    para_compartir = recuento + json.dumps(resumen, ensure_ascii=False)
     textos = set().union(*(_textos(EJEMPLOS / e.name) for e in sorted(EJEMPLOS.iterdir())))
     assert len(textos) > 80, "la prueba no ha leído las facturas"
     for prohibido in ("Zarzuela", la_pagina.carpeta.as_posix(), str(la_pagina.carpeta),
                       "/entrada/", *ficheros):
-        assert prohibido not in recuento
-    fugados = sorted(x for x in textos if x in recuento)
+        assert prohibido not in para_compartir
+    fugados = sorted(x for x in textos if x in para_compartir)
     assert not fugados, f"el recuento de la página enseña textos de las facturas: {fugados[:10]}"
+
+
+def test_las_versiones_de_xml_solo_salen_si_son_conocidas(tmp_path):
+    cambios = {
+        "f-0001.xml": ("UBLVersionID", "2.1", "nombre de ejemplo"),
+        "fe-0001.xml": ("SchemaVersion", "3.2.2", "importe de ejemplo"),
+    }
+    for nombre, (campo, version, dato) in cambios.items():
+        xml = (EJEMPLOS / nombre).read_text(encoding="utf-8")
+        version_original = f"{campo}>{version}</"
+        assert version_original in xml
+        (tmp_path / nombre).write_text(
+            xml.replace(version_original, f"{campo}>{dato}</"), encoding="utf-8")
+    lote = factura.validar_lote(sorted(tmp_path.iterdir()), hoy=None)
+    assert {i.deteccion.version for _, i in lote.informes} == {cambio[2] for cambio in cambios.values()}
+    texto, resumen = lote.recuento_y_resumen()
+    for _, _, dato in cambios.values():
+        assert dato not in texto
+        assert all(dato not in formato["nombre"] for formato in resumen["formatos"])
+    assert len(resumen["formatos"]) == len(cambios)
+    assert all("versión no reconocida" in formato["nombre"] for formato in resumen["formatos"])
 
 
 def test_la_portada_lo_pinta_escapado_y_lo_deja_copiar():
@@ -299,5 +327,6 @@ def test_la_portada_lo_pinta_escapado_y_lo_deja_copiar():
     assert pintar.index('$("informe").innerHTML = partes.join("");') < pintar.index(
         '$("copiar-recuento").addEventListener("click", copiarRecuento)')
     copiar = portada.split("function copiarRecuento() {")[1].split("\n}\n")[0]
+    assert copiar.index('$("recuento-completo").open = true;') < copiar.index("rango.selectNodeContents")
     assert "navigator.clipboard.writeText(texto).then(" in copiar and ", aMano);" in copiar
     assert "if (!navigator.clipboard || !navigator.clipboard.writeText) { aMano(); return; }" in copiar

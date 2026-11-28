@@ -152,14 +152,15 @@ validarlo ahí y enseñar el informe. La red no se toca.
 
 ## El recuento, al pie del informe
 
-Desde el 19-10-2026, cada informe acaba con el mismo texto que `--recuento` en
-consola (en un desplegable cerrado hasta el 25-10-2026; desde entonces, a la
-vista, con una línea para escribir si hay dudas): los códigos, en cuántos documentos sale
-cada uno y cuántas veces, y los formatos, sin nombres de fichero ni nada de
-dentro de las facturas. El botón lo copia al portapapeles, y si el navegador no
-lo deja, lo deja seleccionado y lo dice. Copiar no pide nada a la red (medido el
-19-10-2026: 24 peticiones antes del clic y 24 después), y el
-testigo no cambia.
+El resumen muestra cuántos ficheros se han podido comprobar, los formatos,
+y los códigos de error y aviso con sus recuentos. Las notas y el alcance se
+pueden desplegar. Debajo queda el mismo texto que da `--recuento` en consola,
+con las combinaciones por documento y sin datos de las facturas. El botón
+copia ese texto entero al portapapeles. Si el navegador lo impide, abre el
+texto y lo selecciona. Al pie está el enlace Contacto.
+
+Al incorporar la copia el 19-10-2026 se midieron 24 peticiones antes del clic
+y 24 después. El testigo de red no cambió.
 
 ## La barra y el pie
 

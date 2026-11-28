@@ -889,6 +889,8 @@ for _camino, _informe, _nombre in _lote.nombrados:
                         _informe.errores + _informe.avisos + _informe.notas],
     })
 
+_recuento, _resumen_recuento = _lote.recuento_y_resumen(forma=not _c.vacio, anclas=not _a.vacio)
+
 json.dumps({
     "resumen": _lote.resumen(),
     "conforme": _lote.conforme,
@@ -912,7 +914,8 @@ json.dumps({
     # arriba porque arriba va todo lo que no tiene que salir: el nombre de
     # cada fichero, el valor que esta mal y, entre ficheros, el codigo unico.
     # Con las mismas banderas que el alcance, por lo mismo que las partes.
-    "recuento": _lote.recuento(forma=not _c.vacio, anclas=not _a.vacio),
+    "recuento": _recuento,
+    "resumen_recuento": _resumen_recuento,
     "documentos": _docs,
 }, ensure_ascii=False)
 `;

@@ -57,6 +57,7 @@ from validador.formato import (
     FACTURAE,
     FIRMA_EN_PIE,
     FIRMA_ROTA,
+    NS_FACTURAE,
     RESPUESTA,
     RESPUESTAS,
     UBL,
@@ -576,7 +577,7 @@ class InformeLote:
     def __bool__(self) -> bool:
         return self.conforme
 
-    def resumen(self) -> str:
+    def _cuenta_ficheros(self) -> tuple[int, int, int]:
         senialados = self.senialados
         mirados = [
             (nombre, informe)
@@ -588,13 +589,17 @@ class InformeLote:
             for nombre, informe in mirados
             if informe.conforme and nombre not in senialados
         )
+        return correctos, len(mirados) - correctos, len(self.informes) - len(mirados)
+
+    def resumen(self) -> str:
+        correctos, con_errores, sin_comprobar = self._cuenta_ficheros()
         partes = [
             f"{len(self.informes)} fichero(s)",
             f"{correctos} correcto(s)",
-            f"{len(mirados) - correctos} con errores",
+            f"{con_errores} con errores",
         ]
-        if self.sin_comprobar:
-            partes.append(f"{len(self.sin_comprobar)} SIN COMPROBAR")
+        if sin_comprobar:
+            partes.append(f"{sin_comprobar} SIN COMPROBAR")
         if self.cruzadas:
             partes.append(f"{len(self.cruzadas)} incidencia(s) entre ficheros")
         return " · ".join(partes) + "."
@@ -1120,6 +1125,9 @@ class InformeLote:
         return "\n".join(lineas)
 
     def recuento(self, forma: bool = True, anclas: bool = False) -> str:
+        return self.recuento_y_resumen(forma, anclas)[0]
+
+    def recuento_y_resumen(self, forma: bool = True, anclas: bool = False) -> tuple[str, dict]:
         """El lote contado, para mandárselo a otra persona.
 
         Es lo que hace falta para el informe de brecha: quien factura pasa
@@ -1156,7 +1164,7 @@ class InformeLote:
         for _, informe in self.informes:
             deteccion = informe.deteccion
             if deteccion:
-                formato = " ".join(x for x in (deteccion.familia, deteccion.version) if x)
+                formato = " ".join(x for x in (deteccion.familia, _version_que_se_cuenta(deteccion)) if x)
                 tipo = " ".join(x for x in (deteccion.tipo_documento, _tipo_que_se_cuenta(deteccion)) if x)
                 if tipo:
                     formato += f" ({tipo})"
@@ -1191,13 +1199,15 @@ class InformeLote:
             "",
             "Formatos:",
         ]
-        for formato in sorted(formatos, key=lambda f: (-formatos[f], f)):
+        formatos_ordenados = sorted(formatos, key=lambda f: (-formatos[f], f))
+        for formato in formatos_ordenados:
             lineas.append(f"  {formatos[formato]:>5}  {formato}")
         lineas.append("")
         lineas.append("Códigos de cada documento (en cuántos documentos sale y cuántas veces):")
+        codigos_en_documentos = ordenadas(en_documentos)
         if en_documentos:
             ancho = max(len(c[1]) for c in en_documentos)
-            for gravedad, codigo in ordenadas(en_documentos):
+            for gravedad, codigo in codigos_en_documentos:
                 clave = (gravedad, codigo)
                 lineas.append(
                     f"  {gravedad.upper():<5}  {codigo:<{ancho}}  {en_documentos[clave]:>5} doc.  "
@@ -1211,22 +1221,45 @@ class InformeLote:
         if de_cada_uno:
             lineas.append("")
             lineas.extend(_combinaciones(de_cada_uno, orden))
+        codigos_cruzados = ordenadas(cruzadas)
         if cruzadas:
             lineas.append("")
             lineas.append("Entre ficheros (cuántas veces):")
             ancho = max(len(c[1]) for c in cruzadas)
-            for gravedad, codigo in ordenadas(cruzadas):
+            for gravedad, codigo in codigos_cruzados:
                 lineas.append(
                     f"  {gravedad.upper():<5}  {codigo:<{ancho}}  {_veces(cruzadas[(gravedad, codigo)])}"
                     f"  · {norma(codigo)}"
                 )
-        lineas.append("")
-        lineas.append(self.alcance(forma, anclas))
+        alcance = self.alcance(forma, anclas).split("\n")
         if not forma:
-            lineas.append("No se ha comprobado la forma: no había esquemas XSD.")
+            alcance.append("No se ha comprobado la forma: no había esquemas XSD.")
         if not anclas and self.firmados:
-            lineas.append("No se ha comprobado de quién son las firmas: no había anclas de confianza.")
-        return "\n".join(lineas)
+            alcance.append("No se ha comprobado de quién son las firmas: no había anclas de confianza.")
+        lineas.extend(["", *alcance])
+        correctos, con_errores, sin_comprobar = self._cuenta_ficheros()
+        # El resumen de pantalla toma las mismas cuentas seguras que el texto
+        # para compartir, sin pasar los datos del informe individual al recuento.
+        resumen = {
+            "correctos": correctos, "con_errores": con_errores, "sin_comprobar": sin_comprobar,
+            "formatos": [{"nombre": formato, "ficheros": formatos[formato]} for formato in formatos_ordenados],
+            "codigos": [{"gravedad": g, "codigo": c, "documentos": en_documentos[g, c],
+                         "veces": veces[g, c]} for g, c in codigos_en_documentos],
+            "cruzadas": [{"gravedad": g, "codigo": c, "veces": cruzadas[g, c]} for g, c in codigos_cruzados],
+            "alcance": alcance,
+        }
+        return "\n".join(lineas), resumen
+
+
+# Al compartir el recuento solo se enseñan versiones conocidas. El campo XML
+# que declara la versión admite texto y podría llevar un dato de la factura.
+def _version_que_se_cuenta(deteccion: Deteccion) -> str | None:
+    version = deteccion.version
+    if version and deteccion.familia in (UBL, RESPUESTA, ACUSE):
+        return version if version in esquema._VERSIONES_UBL else "versión no reconocida"
+    if version and deteccion.familia == FACTURAE:
+        return version if version == "3.0" or version in NS_FACTURAE.values() else "versión no reconocida"
+    return version
 
 
 # Lo único del tipo que el recuento enseña: un código de tres cifras (el BT-3

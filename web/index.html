@@ -391,33 +391,41 @@ details.documento[open] > summary > header::after { content: "Cerrar"; }
 details.documento > summary:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
 details.documento > summary > header .estado { grid-column: 1; }
 
-/* El recuento, al pie del informe y abierto. Hasta el 25-10-2026 iba
-   cerrado en un desplegable que se titulaba por para quién era ("para
-   mandárselo a otra persona") y no por lo que era, y nadie sabía qué había
-   dentro sin abrirlo. Ahora se ve entero y lleva el corchete de la marca, el
-   de la glosa, en el color del acento: no es una queja de la factura sino lo
-   que se puede hacer con el informe, y por eso no lleva el color de ninguna
-   gravedad. El texto va tal cual sale de Python, en la letra fija, porque las
-   cuentas van en columnas; y con su barra de desplazamiento, porque en el
-   móvil una línea de código y norma no cabe y partirla descuadra las
-   columnas. */
+/* El resumen se puede leer en una pantalla estrecha. El texto con columnas
+   sigue disponible para copiarlo entero, aunque en pantalla se parta. */
 .recuento {
-  position: relative; margin: 2rem 0 1rem; padding: .2rem 0 .2rem 1.6rem;
-}
-.recuento::before {
-  content: ""; position: absolute; left: 0; top: .3rem; bottom: .3rem; width: .5rem;
-  border: 2px solid var(--acento); border-right: 0;
+  margin: 2rem 0 1rem; padding: 1.15rem 0 0; max-width: 40rem;
+  border-top: 2px solid var(--acento); scroll-margin-top: 6rem;
 }
 .recuento h3 { font: 400 var(--t4)/1.2 var(--serif); letter-spacing: -.012em; color: var(--tinta); margin: 0 0 .5rem; text-wrap: balance; }
-.recuento > p { font-size: var(--t2); line-height: 1.55; color: var(--tinta-2); max-width: 40rem; margin: .4rem 0; }
+.recuento p, .recuento li { font-size: var(--t1); line-height: 1.5; color: var(--tinta-2); }
+.recuento p { margin: .45rem 0; }
+.recuento .recuento-total { font-size: var(--t2); font-weight: 600; color: var(--tinta); }
+.recuento h4 { font-size: var(--t2); line-height: 1.4; margin: 1rem 0 .25rem; color: var(--tinta); }
+.recuento .recuento-filas { margin: .3rem 0 .65rem; padding: 0; list-style: none; }
+.recuento .recuento-filas li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .65rem;
+  align-items: baseline; padding: .4rem 0; border-bottom: 1px solid var(--borde);
+}
+.recuento .recuento-filas li > :first-child { overflow-wrap: anywhere; }
+.recuento .codigo { color: var(--acento); font: 600 var(--t1)/1.45 var(--mono); }
+.recuento .recuento-cantidad { text-align: right; font-variant-numeric: tabular-nums; }
+.recuento .recuento-repeticiones { grid-column: 1 / -1; color: var(--tenue); }
+.recuento details { border-top: 1px solid var(--borde); }
+.recuento summary {
+  padding: .65rem 0; cursor: pointer; color: var(--acento);
+  font-size: var(--t2); font-weight: 600; line-height: 1.4;
+}
+.recuento summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.recuento details > p { margin: 0 0 .65rem; }
 .recuento > p.dudas { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--borde); color: var(--tinta); }
 .recuento > p.dudas a { color: var(--acento); font-weight: 600; }
 .recuento pre {
-  margin: .6rem 0; padding: .8rem 1rem; max-height: 22rem; overflow: auto;
+  margin: 0 0 .8rem; padding: .7rem .8rem; white-space: pre-wrap; overflow-wrap: anywhere;
   background: var(--panel-2); border: 1px solid var(--borde); border-radius: 8px;
   font: var(--t0)/1.55 var(--mono); color: var(--tinta); font-variant-numeric: tabular-nums;
 }
-.recuento .copiar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.recuento .copiar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .85rem 0; }
 .recuento .copiar span { font-size: var(--t1); color: var(--tenue); }
 
 /* La glosa: la nota al margen. En el margen, la gravedad, el código y la
@@ -1697,6 +1705,48 @@ function pintarDocumentos(datos) {
   }).join("");
 }
 
+function pintarFilasRecuento(codigos) {
+  return "<ul class='recuento-filas' role='list'>" + codigos.map((fila) => {
+    const esCruzada = fila.documentos === undefined;
+    const cantidad = esCruzada ? plural(fila.veces, "vez", "veces")
+      : plural(fila.documentos, "documento", "documentos");
+    return "<li><span>" +
+      (esCruzada ? escapar(fila.gravedad.toUpperCase()) + " " : "") +
+      pintarCodigo(fila.codigo) + "</span>" +
+      "<span class='recuento-cantidad'>" + cantidad + "</span>" +
+      (!esCruzada && fila.veces > fila.documentos
+        ? "<span class='recuento-repeticiones'>" + plural(fila.veces, "vez", "veces") + " en total</span>"
+        : "") + "</li>";
+  }).join("") + "</ul>";
+}
+
+function pintarResumenRecuento(resumen) {
+  const cuenta = [
+    resumen.correctos && plural(resumen.correctos, "fichero correcto", "ficheros correctos"),
+    resumen.con_errores && plural(resumen.con_errores, "fichero", "ficheros") + " con errores",
+    resumen.sin_comprobar && plural(resumen.sin_comprobar, "fichero", "ficheros") + " sin comprobar",
+  ].filter(Boolean);
+  const formatos = resumen.formatos.length === 1
+    ? "<p>" + escapar(resumen.formatos[0].nombre) + "</p>"
+    : "<ul class='recuento-filas' role='list' aria-label='Formatos'>" + resumen.formatos.map((formato) =>
+        "<li><span>" + escapar(formato.nombre) + "</span><span class='recuento-cantidad'>" +
+        plural(formato.ficheros, "fichero", "ficheros") + "</span></li>").join("") + "</ul>";
+  const errores = resumen.codigos.filter((fila) => fila.gravedad === "error");
+  const avisos = resumen.codigos.filter((fila) => fila.gravedad === "aviso");
+  const notas = resumen.codigos.filter((fila) => fila.gravedad === "nota");
+  return "<p class='recuento-total'>" + cuenta.join(" · ") + "</p>" + formatos +
+    (errores.length ? "<h4>Errores</h4>" + pintarFilasRecuento(errores) : "") +
+    (avisos.length ? "<h4>Avisos</h4>" + pintarFilasRecuento(avisos) : "") +
+    (resumen.cruzadas.length ? "<h4>Entre ficheros</h4>" + pintarFilasRecuento(resumen.cruzadas) : "") +
+    (!resumen.codigos.length && !resumen.cruzadas.length ? "<p>No hay códigos en el recuento.</p>" : "") +
+    "<p class='copiar'><button type='button' id='copiar-recuento'>Copiar el recuento</button>" +
+    "<span id='recuento-copiado' role='status'></span></p>" +
+    (notas.length ? "<details><summary>" + plural(notas.length, "código de nota", "códigos de nota") +
+      "</summary>" + pintarFilasRecuento(notas) + "</details>" : "") +
+    "<details><summary>Qué se comprobó</summary>" +
+    resumen.alcance.map((linea) => "<p>" + escapar(linea) + "</p>").join("") + "</details>";
+}
+
 function pintarInforme(datos) {
   const partes = [];
 
@@ -1807,32 +1857,16 @@ function pintarInforme(datos) {
     );
   }
 
-  // El recuento, para enseñar qué falla sin enseñar las facturas. Es el de
-  // `--recuento` en consola, escrito en Python: aquí solo se pinta, así que
-  // no puede llevar algo que allí no lleve. Hasta el 19-10-2026 había que
-  // instalar Python y el programa para sacarlo, y para un fabricante pequeño
-  // eso era no sacarlo.
-  //
-  // La línea del final abre el correo con el asunto escrito, para que se
-  // sepa de qué va antes de leerlo. Pregunta por dudas y no ofrece nada: un
-  // "informe completo" anunciado aquí sería anunciar un servicio, y desde el
-  // 21-10-2026 el sitio no anuncia ninguno.
+  // La vista y el texto que se copia vienen de las mismas cuentas de Python.
   if (datos.recuento) {
-    const facturas = datos.documentos.length === 1 ? "tu factura" : "tus facturas";
     partes.push(
       "<section class='recuento' id='recuento-lote' aria-labelledby='recuento-titulo'>" +
-        "<h3 id='recuento-titulo'>El recuento: qué falla en " + facturas +
-        ", sin datos de nadie</h3>" +
-        "<p>En unas líneas, cada código que ha salido, en cuántas facturas y " +
-        "cuántas veces, y los formatos. No lleva nombres de fichero, NIF, " +
-        "números de factura, fechas, importes ni nombres. Sirve para enseñar " +
-        "qué falla sin enseñar las facturas. Se copia aquí y no se manda solo: " +
-        "léelo antes de mandarlo.</p>" +
-        "<pre id='recuento-texto'>" + escapar(datos.recuento) + "</pre>" +
-        "<p class='copiar'><button type='button' id='copiar-recuento'>Copiar el recuento</button>" +
-        "<span id='recuento-copiado' role='status'></span></p>" +
+        "<h3 id='recuento-titulo'>Recuento del informe</h3>" +
+        pintarResumenRecuento(datos.resumen_recuento) +
+        "<details id='recuento-completo'><summary>Ver el texto para compartir</summary>" +
+        "<pre id='recuento-texto'>" + escapar(datos.recuento) + "</pre></details>" +
         "<p class='dudas'>¿Dudas sobre el informe o sobre algo en concreto? " +
-        "<a href='mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20sobre%20el%20informe'>Escríbeme</a>.</p>" +
+        "<a href='mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20sobre%20el%20informe'>Contacto</a>.</p>" +
       "</section>"
     );
   }
@@ -1858,12 +1892,13 @@ function copiarRecuento() {
   const texto = $("recuento-texto").textContent;
   const dice = (frase) => { $("recuento-copiado").textContent = frase; };
   const aMano = () => {
+    $("recuento-completo").open = true;
     const rango = document.createRange();
     rango.selectNodeContents($("recuento-texto"));
     const seleccion = window.getSelection();
     seleccion.removeAllRanges();
     seleccion.addRange(rango);
-    dice("Este navegador no deja copiarlo desde aquí. Ya está seleccionado: cópialo con Ctrl+C.");
+    dice("El texto está seleccionado. Puedes copiarlo desde el menú del navegador.");
   };
   if (!navigator.clipboard || !navigator.clipboard.writeText) { aMano(); return; }
   navigator.clipboard.writeText(texto).then(

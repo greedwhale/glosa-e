@@ -174,10 +174,12 @@
         return [numero];
       }
     }
-    const piezas = Array.from(new Set(trocear(consulta))).filter(function (pieza) {
+    const trozos = Array.from(new Set(trocear(consulta)));
+    const piezas = trozos.filter(function (pieza) {
       return tiene(datos.indice, pieza);
     });
-    if (!piezas.length) return [];
+    // Una coincidencia aislada dentro de una consulta más larga no basta.
+    if (!piezas.length || (trozos.length > 1 && piezas.length === 1)) return [];
     const puntos = new Map();
     const aciertos = new Map();
     piezas.forEach(function (pieza) {
@@ -267,7 +269,7 @@
     "Tres preguntas, con la cita del BOE", "seguir");
   const tarjetaCodigos = tarjeta("button", "Tengo un informe con códigos",
     "Pega los códigos y se explica cada uno", "seguir");
-  const tarjetaDeCorreo = tarjeta("a", "Escríbeme",
+  const tarjetaDeCorreo = tarjeta("a", "Contacto",
     "Si tu duda no cabe aquí", "fuera");
   tarjetaDeCorreo.hidden = true;
   vistaInicio.append(buscador, tarjetaObliga, tarjetaCodigos, tarjetaDeCorreo);
@@ -304,7 +306,7 @@
     ["No sale de tu navegador", "Lo que escribes no se manda a ningún sitio. " +
       "La búsqueda corre aquí, igual que el validador."],
     ["Cuando no sabe, lo dice", "Si no encuentra nada que conteste, no " +
-      "improvisa: lo dice y te deja escribirme."],
+      "improvisa: lo dice y muestra el enlace de contacto."],
     ["No certifica", "Lo de las fechas y la obligación sale del BOE, con la " +
       "cita al lado. Orienta; lo que cuenta es el texto de la norma."],
     ["No estudia tu caso", "Explica qué significa cada cosa. No ordena los " +
@@ -525,10 +527,9 @@
     donde.appendChild(nodo("h3", "", "No lo sé."));
     donde.appendChild(nodo("p", "", "¿Es un aviso del informe o una duda sobre la web? " +
       "Si tienes un aviso, pega su código. Si algo falla en la web, dime en qué paso."));
-    const p = nodo("p", "", "Si tu duda no cabe aquí, ");
-    p.appendChild(enlace("escríbeme", "mailto:" + datos.correo + "?subject=" +
+    const p = nodo("p");
+    p.appendChild(enlace("Contacto", "mailto:" + datos.correo + "?subject=" +
       encodeURIComponent("Glosa-e: pregunta"), false));
-    p.appendChild(document.createTextNode("."));
     donde.appendChild(p);
   }
 
