@@ -8,9 +8,9 @@ y Glosa-e contestaba "sin errores" sin una sola nota que dijera qué eran ni que
 su contenido no se había medido. Es el mismo fallo que se arregló el 03-11 con
 las facturas alemanas. Está en HALLAZGOS.md.
 
-Lo que se mide sale del catálogo de servicios de la AEAT (versión 0.1.5, del
-10-11-2026), y nada más: cuántas facturas pide cada petición (apartados 6.4.3
-y 6.6.3) y que cada una venga identificada como dice el catálogo, por el NIF
+Lo que se mide sale del catálogo de servicios de la AEAT (versión 0.1.6, del
+24-11-2026), y nada más: cuántas facturas pide cada petición (apartados 6.4.3,
+6.6.3 y 6.7.3) y que cada una venga identificada como dice el catálogo, por el NIF
 de quien la emite, su número y su fecha, o por su localizador.
 
 Las peticiones de aquí tienen la forma de las de los ejemplos, con datos
@@ -168,7 +168,7 @@ class TestElMaximo:
     @pytest.mark.parametrize("codigo, maximo, apartado", [
         ("QUERYBYID", 1000, "6.4.3"),
         ("DOWNLOADBYID", 100, "6.6.3"),
-        ("DOWNLOADBYLOC", 100, "6.6.3"),
+        ("DOWNLOADBYLOC", 100, "6.7.3"),
     ])
     def test_uno_mas_del_maximo(self, codigo, maximo, apartado):
         una_ = por_localizador() if codigo == "DOWNLOADBYLOC" else por_identificador()

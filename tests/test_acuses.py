@@ -316,8 +316,8 @@ class TestNoTodoAcuseEsUnaRemision:
 
     def test_la_nota_cita_el_catalogo_de_hoy(self):
         nota = una(medir(ANULACION), "SPFE-ACUSE-ALCANCE")
-        assert "0.1.5" in nota.mensaje and "0.1.3" not in nota.mensaje
-        assert "10-11-2026" in nota.mensaje
+        assert "0.1.6" in nota.mensaje
+        assert "24-11-2026" in nota.mensaje
         assert "anulación" in nota.mensaje
 
 
@@ -450,7 +450,7 @@ class TestLaNota:
     def test_va_siempre_y_dice_de_donde_sale(self):
         nota = una(medir(acuse()), "SPFE-ACUSE-ALCANCE")
         assert nota.gravedad == NOTA
-        assert "20-10-2026" in nota.mensaje and "10-11-2026" in nota.mensaje
+        assert "20-10-2026" in nota.mensaje and "24-11-2026" in nota.mensaje
         assert "ebXML" in nota.mensaje
 
     def test_cuenta_lo_que_no_se_lee(self, catalogo):
@@ -584,7 +584,7 @@ class TestLaRespuestaAUnaConsulta:
 
 # --- El acuse dentro de un sobre SOAP ------------------------------------------------
 #
-# Según el catálogo de servicios (0.1.5, apartado 6.10), el validador previo,
+# Según el catálogo de servicios (0.1.6, apartado 6.10), el validador previo,
 # que solo existe en pruebas, devuelve «Directamente XML (DocumentStatus)».
 # Su ejemplo del 10-11-2026 lo trae dentro de un sobre SOAP 1.2, env:Envelope,
 # y Glosa-e lo dejaba SIN COMPROBAR: «su elemento raíz "Envelope" no es de

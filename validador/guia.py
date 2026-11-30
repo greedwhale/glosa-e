@@ -766,6 +766,11 @@ def _referencias(datos: dict, consulta: str) -> list[str]:
 # Se publican los mismos patrones en JS. Exigir dos señales evita que una
 # mención de factura, rechazo o código decida por sí sola qué se preguntó.
 _CONSULTAS_DIRECTAS = (
+    ("pregunta-spfe-4028", (r"\b4028\b",)),
+    ("pregunta-spfe-4028", (r"\bfactura\b", _sin_acentos(r"\b(?:no (?:está|se encuentra) disponible|todavía no)\b"),
+                            r"\bdescarg\w*\b")),
+    ("pregunta-spfe-soap", (r"\b(?:soap[ -]+fault|(?:env:)?(?:client|server)\s+fault)\b",)),
+    ("pregunta-spfe-soap", (_sin_acentos(r"\b(?:aeat|spfe|solución pública)\b"), r"\b[45]xxx\b")),
     ("tema-plazo-rechazo", (_sin_acentos(r"\b(?:hasta cuándo|plazo|cuántos días|cuánto tiempo)\b"),
                             r"\brechaz\w*\b")),
     ("uso-rechazo-iva", (r"\brechaz\w*\b", r"\biva\b")),
@@ -841,6 +846,8 @@ def buscar(datos: dict, consulta: str) -> list[int]:
 # una pregunta que no tiene respuesta.
 _PREGUNTAS_DE_COMPROBACION = (
     "como saber si mi factura cumple con hacienda?",
+    "¿Qué significa el error 4028?",
+    "¿Un SOAP Fault significa que la AEAT rechazó mi factura?",
     "¿Se guardan mis facturas?",
     "mi programa rechaza la factura por el IVA",
     "quiero una pizza con iva",

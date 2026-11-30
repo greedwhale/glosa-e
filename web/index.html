@@ -1018,11 +1018,30 @@ details.documento > summary > header .estado { grid-column: 1; }
 
     <section id="preguntas">
       <p class="rotulo">Preguntas frecuentes</p>
-      <h2 class="titulo">Las que hace todo el que abre un informe por primera vez.</h2>
-      <p class="texto" style="color:var(--tinta-2);margin-bottom:1.5rem">Están
-      contestadas con lo que esta herramienta hace de verdad, que en varios
-      casos es menos de lo que a uno le gustaría que hiciera.</p>
+      <h2 class="titulo">Sobre el informe y las respuestas de la AEAT</h2>
       <div class="qa">
+
+        <details id="spfe-4028">
+          <summary>
+            <h3>¿Qué significa el error 4028 al descargar una factura?</h3>
+            <span class="a"><span class="corta">Espera y vuelve a intentarlo</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>La solución pública devuelve el 4028 si pides la descarga por identificador o localizador antes de que la factura esté disponible. Espera el tiempo que indique el mensaje, contado desde la remisión. En el entorno de pruebas (PRE) son diez minutos. La AEAT tiene pendiente definir el tiempo inicial de producción.</p>
+            <p><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/CatalogoServicios.pdf">Catálogo de servicios de la AEAT, apartados 6.6.3 y 6.7.3</a></p>
+          </div>
+        </details>
+
+        <details id="spfe-soap">
+          <summary>
+            <h3>¿Qué hago si la AEAT devuelve un SOAP Fault?</h3>
+            <span class="a"><span class="corta">Mira el código técnico</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>Un SOAP Fault indica un error técnico al procesar la petición. El resultado de cada factura y sus códigos de negocio se leen en el acuse. Si el error técnico es 4XXX (cliente), revisa la petición y corrige la causa antes de reintentar. Si es 5XXX (servidor), la AEAT recomienda espaciar cada vez más los reintentos.</p>
+            <p><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/Validaciones_Factura_Electronica.pdf">Validaciones de factura electrónica de la AEAT, apartado 5</a></p>
+          </div>
+        </details>
 
         <details id="certifica">
           <summary>

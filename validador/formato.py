@@ -1014,7 +1014,7 @@ def _motivo_del_sobre(raiz, namespace: str, dentro: list) -> str:
 def sacar_del_sobre(datos: bytes) -> tuple[bytes, str | None]:
     """El acuse que viene dentro de un sobre SOAP, y la versión del sobre.
 
-    El validador previo de la AEAT (catálogo de servicios 0.1.5, apartado
+    El validador previo de la AEAT (catálogo de servicios 0.1.6, apartado
     6.10) devuelve, dice el catálogo, «Directamente XML (DocumentStatus)», y su
     ejemplo del 10-11-2026 lo trae dentro de un sobre SOAP 1.2. No se
     contradicen: su WSDL del 29-10-2026 dice que es «SOAP 1.2 document/literal

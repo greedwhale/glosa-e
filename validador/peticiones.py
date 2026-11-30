@@ -5,8 +5,8 @@ A qué se aplica
 A cada `cac:DocumentResponse` de un `ApplicationResponse` cuyo
 `cbc:ResponseCode` sea QUERYBYID, DOWNLOADBYID o DOWNLOADBYLOC: la consulta por
 identificador, la descarga por identificador y la descarga por localizador.
-Son los tres servicios del catálogo de servicios de la AEAT (versión 0.1.5,
-del 10-11-2026, apartados 6.4, 6.6 y 6.7) cuya entrada es un
+Son los tres servicios del catálogo de servicios de la AEAT (versión 0.1.6,
+del 24-11-2026, apartados 6.4, 6.6 y 6.7) cuya entrada es un
 `ApplicationResponse`, y así vienen en los ejemplos que la AEAT publicó ese
 día. La consulta por filtro de fechas no tiene documento: sus filtros van en
 el sobre ebXML (apartado 6.5.1), que aquí no llega.
@@ -23,11 +23,8 @@ De dónde sale cada comprobación
 Del catálogo, y de nada más:
 
 - **cuántas facturas pide**: 1.000 identificadores como mucho en la consulta
-  (apartado 6.4.3) y 100 facturas en la descarga (apartado 6.6.3, «las
-  remesas de descarga»). La descarga por localizador no tiene apartado de
-  restricciones propio; el 6.7.2 dice que la diferencia con la descarga por
-  identificador «se encuentra exclusivamente en el mecanismo utilizado para
-  identificar la factura», y por eso se le aplica el mismo máximo;
+  (apartado 6.4.3) y 100 facturas en la descarga por identificador o
+  por localizador (apartados 6.6.3 y 6.7.3);
 - **que cada factura venga identificada**: por «NIF del emisor + Nº de
   serie-factura + Fecha de expedición» en la consulta y en la descarga por
   identificador (apartados 6.4.2 y 6.6.2), y por su localizador en la otra.
@@ -90,7 +87,7 @@ class Peticion:
 PETICIONES = {
     "QUERYBYID": Peticion("la consulta por identificador", "6.4", 1000, "6.4.3", False),
     "DOWNLOADBYID": Peticion("la descarga por identificador", "6.6", 100, "6.6.3", False),
-    "DOWNLOADBYLOC": Peticion("la descarga por localizador", "6.7", 100, "6.6.3", True),
+    "DOWNLOADBYLOC": Peticion("la descarga por localizador", "6.7", 100, "6.7.3", True),
 }
 
 # Los tres datos que identifican una factura, según el catálogo, y dónde los
