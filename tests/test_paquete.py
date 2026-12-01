@@ -2500,10 +2500,10 @@ class TestLasNovedadesSeMontan:
         boton = re.search(r'<details class="seguirlas">.*?</details>', pagina, re.S)
         assert boton, "la página se ha montado sin el botón de seguir"
         destinos = re.findall(r'<p class="opcion"><a href="([^"]+)"', boton.group(0))
-        # Este repositorio no trae bitácora, así que tampoco su canal; y el
-        # boletín no sale mientras no tenga dirección.
-        assert destinos == [paquete.CUENTA_DE_LA_MARCA, "./novedades.xml"]
-        assert paquete.BOLETIN_DE_LINKEDIN == "" and "Boletín" not in boton.group(0)
+        # Este repositorio de prueba no trae bitácora, así que tampoco su canal.
+        assert destinos == [paquete.BOLETIN_DE_LINKEDIN,
+                            paquete.CUENTA_DE_LA_MARCA, "./novedades.xml"]
+        assert "Boletín" in boton.group(0)
 
     def test_un_codigo_sin_apuntar_no_deja_montar(self, repositorio):
         fuente = (_WEB_DE_VERDAD / novedades.FUENTE).read_text(encoding="utf-8")

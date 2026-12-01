@@ -660,7 +660,7 @@ PERFIL_DEL_TITULAR = "https://www.linkedin.com/in/dunior-hernandez-martinez"
 # 22-10-2026: se crea en noviembre y sale la primera semana de diciembre).
 # Vacío mientras no exista; con su dirección, el botón de seguir de las
 # novedades lo ofrece el primero, porque es lo único que llega por correo.
-BOLETIN_DE_LINKEDIN = ""
+BOLETIN_DE_LINKEDIN = "https://www.linkedin.com/newsletters/7526243401491726336/"
 
 # La tarjeta que se enseña cuando alguien pega el enlace en un sitio ajeno:
 # una por página desde el 19-11-2026, pintada al montar con la letra de la
