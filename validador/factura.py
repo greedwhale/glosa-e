@@ -57,6 +57,7 @@ from validador.formato import (
     FACTURAE,
     FIRMA_EN_PIE,
     FIRMA_ROTA,
+    MARCADORES_EN16931,
     NS_FACTURAE,
     RESPUESTA,
     RESPUESTAS,
@@ -330,13 +331,59 @@ def validar(
     # Uno solo para las reglas y para `_mirado`: `Catalogo.por_defecto()` en cada
     # sitio compilaba dos veces el esquema de una respuesta.
     catalogo = catalogo or Catalogo.por_defecto()
+    _comprobar_documento(informe, raiz, hoy, catalogo, almacen, listas, sintacticas)
+    return informe
+
+
+def _comprobar_documento(informe, raiz, hoy, catalogo, almacen, listas, sintacticas):
+    deteccion = informe.deteccion
     incidencias, informe.firma, informe.firmas_verificadas = _reglas(
         raiz, deteccion, hoy, catalogo, almacen, listas, sintacticas
     )
     informe.incidencias.extend(incidencias)
     informe.mirado = _mirado(deteccion, catalogo)
     informe.contenido_medido = mensajes.medido_entero(raiz, deteccion)
-    return informe
+    informe.contenido_factura_medido = (
+        raiz is not None and en16931.sintaxis_de_factura(deteccion) is not None
+    )
+
+
+def alcance_de_factura(informe: Informe) -> dict[str, str] | None:
+    """Perfil declarado y alcance del contenido para la ficha de un fichero."""
+    deteccion = informe.deteccion
+    if not deteccion or en16931.sintaxis_de_factura(deteccion) is None:
+        return None
+    formato = deteccion.familia
+    if deteccion.version:
+        formato += f" {deteccion.version}"
+    perfil = (deteccion.perfil or "").strip()
+    codigos = {incidencia.codigo for incidencia in informe.incidencias}
+    if perfil in MARCADORES_EN16931:
+        declarado = "EN 16931"
+    elif perfil.lower() == "urn:ferd:crossindustrydocument:invoice:1p0:comfort":
+        declarado = "ZUGFeRD 1.0 Comfort"
+    elif solucion_publica.declara_el_cius(deteccion):
+        declarado = "Solución pública de la AEAT"
+    elif perfil:
+        declarado = en16931.nombre_del_perfil(perfil) or "Otro perfil"
+    else:
+        declarado = "Sin perfil declarado"
+
+    version = ""
+    if not informe.contenido_factura_medido:
+        comprobaciones = "Reglas de contenido sin aplicar"
+    elif deteccion.familia == FACTURAE:
+        comprobaciones = "Aritmética de Facturae"
+    else:
+        comprobaciones = "Comprobaciones de EN 16931"
+        version = normas.VERSION_DE_LA_EN16931
+        if "SPFE-ALCANCE" in codigos:
+            comprobaciones += " y parte del anexo I de la solución pública"
+        elif declarado == "ZUGFeRD 1.0 Comfort" or "PERFIL-NO-MEDIDO" in codigos:
+            comprobaciones += " · Sin las reglas del perfil declarado"
+
+    return {"formato": formato, "declarado": declarado, "perfil": perfil,
+            "comprobaciones": comprobaciones, "version": version}
 
 
 def _mirado(deteccion: Deteccion, catalogo: Catalogo | None) -> bool:
@@ -1572,13 +1619,10 @@ class LoteEnMarcha:
             if deteccion and sobre:
                 informe.incidencias.append(acuses.sobre(sobre))
             if deteccion:
-                incidencias, informe.firma, informe.firmas_verificadas = _reglas(
-                    raiz, deteccion, self._hoy, self._catalogo, self._almacen,
+                _comprobar_documento(
+                    informe, raiz, self._hoy, self._catalogo, self._almacen,
                     self._listas, sintacticas
                 )
-                informe.incidencias.extend(incidencias)
-                informe.mirado = _mirado(deteccion, self._catalogo)
-                informe.contenido_medido = mensajes.medido_entero(raiz, deteccion)
         except Exception as error:  # noqa: BLE001 - ver `_se_atraganta`
             return _se_atraganta(camino, error, nombre), [], [], []
 

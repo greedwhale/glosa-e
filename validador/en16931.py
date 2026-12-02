@@ -882,6 +882,13 @@ _ESPECIFICACIONES_CONOCIDAS = (
 )
 
 
+def nombre_del_perfil(perfil: str) -> str | None:
+    return next(
+        (nombre for trozo, nombre in _ESPECIFICACIONES_CONOCIDAS if trozo in perfil),
+        None,
+    )
+
+
 def _perfil_no_medido(deteccion, sintaxis) -> list[Incidencia]:
     """La factura declara una especificación que añade reglas a la norma, y
     esas reglas aquí no se miden.
@@ -912,10 +919,7 @@ def _perfil_no_medido(deteccion, sintaxis) -> list[Incidencia]:
     extension = "#conformant#" in perfil
     if not extension and "#compliant#" not in perfil:
         return []
-    nombre = next(
-        (nombre for trozo, nombre in _ESPECIFICACIONES_CONOCIDAS if trozo in perfil),
-        None,
-    )
+    nombre = nombre_del_perfil(perfil)
     norma = (f"la norma europea (las reglas EN 16931 de la versión "
              f"{normas.VERSION_DE_LA_EN16931} del CEN)")
     if extension:
@@ -948,6 +952,12 @@ def _perfil_no_medido(deteccion, sintaxis) -> list[Incidencia]:
 # --- Entrada pública -------------------------------------------------------
 
 
+def sintaxis_de_factura(deteccion) -> Sintaxis | None:
+    if deteccion.familia in RESPUESTAS:
+        return None
+    return SINTAXIS.get(deteccion.familia or "")
+
+
 def reglas(raiz, deteccion, espanola: bool = True,
            categorias_de_mas: frozenset[str] = frozenset(),
            comprador_registro_de_mas: tuple[str, ...] = ()) -> list[Incidencia]:
@@ -975,7 +985,7 @@ def reglas(raiz, deteccion, espanola: bool = True,
         # antes del mapa a propósito: si algún día `SINTAXIS` gana una clave
         # que la nombre, esto tiene que seguir contestando «no me toca».
         return []
-    sintaxis = SINTAXIS.get(deteccion.familia or "")
+    sintaxis = sintaxis_de_factura(deteccion)
     if sintaxis is None:
         # La lista sale del mapa y no de la memoria. Escrita a mano decía «UBL
         # y CII» mucho después de que EDIFACT y Facturae tuvieran el suyo: una

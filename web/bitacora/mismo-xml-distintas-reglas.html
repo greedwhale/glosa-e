@@ -1,0 +1,63 @@
+<article class="entrada"
+  data-fecha="2026-12-02"
+  data-titulo="El mismo XML puede pasar por reglas distintas"
+  data-entradilla="En seis facturas públicas, Glosa-e y el motor de Phorm coincidieron en los errores de EN 16931. Dos casos más, con Peppol y ZUGFeRD, muestran cómo cambia la lectura del resultado al cambiar el perfil."
+  data-titulo-corto="El mismo XML puede pasar por reglas distintas"
+  data-descripcion="Tres ejemplos públicos para comparar lo que comprueban Glosa-e y el motor de Phorm con EN 16931, Peppol y ZUGFeRD.">
+  <time datetime="2026-12-02">2 de diciembre de 2026</time>
+  <h1>El mismo XML puede pasar por reglas distintas</h1>
+  <p class="lema">En la comparación del 30 de noviembre, seis facturas
+  declaraban EN 16931 base. Glosa-e y PHIVE coincidieron en sus códigos de
+  error europeos. Las otras dos declaraban Peppol y ZUGFeRD. El perfil cambió
+  la forma de interpretar el resultado.</p>
+
+  <h2>Tres archivos para comprobarlo</h2>
+
+  <h3>UBL con dos errores de cuadre</h3>
+  <p>Abre <a href="./ejemplos/f-0006.xml">f-0006.xml</a> en Glosa-e. En la prueba,
+  el CEN 1.3.17 y el motor de PHIVE dieron los mismos errores que
+  Glosa-e. <code>BR-CO-10</code> señala la suma de los importes netos de línea
+  y <code>BR-S-08</code>, la base del desglose de IVA. La nota de firma
+  externa de Glosa-e pertenece a otra comprobación.</p>
+
+  <h3>UBL que declara Peppol BIS Billing</h3>
+  <p>En <a href="https://github.com/ConnectingEurope/eInvoicing-EN16931/blob/6e35e0ab8b09eb183f7d84b282e24ef95f9f5715/ubl/examples/BIS3_Invoice_negativ.XML">BIS3_Invoice_negativ.XML</a>,
+  la API de Phorm 3.0.0 eligió Peppol BIS Billing 2026.5 y devolvió HTTP 200.
+  El JSON da por válidas tres comprobaciones: el esquema UBL, EN 16931 y
+  las reglas propias de Peppol. Glosa-e
+  aplicó sus comprobaciones de EN 16931 y señaló con
+  <a href="./codigo-PERFIL-NO-MEDIDO.html">PERFIL-NO-MEDIDO</a> que las
+  reglas propias de Peppol quedaron fuera.</p>
+
+  <h3>CII que declara ZUGFeRD 1.0 Comfort</h3>
+  <p>En <a href="https://github.com/ConnectingEurope/eInvoicing-EN16931/blob/6e35e0ab8b09eb183f7d84b282e24ef95f9f5715/cii/examples/CII-BR-CO-10-RoundingIssue.xml">CII-BR-CO-10-RoundingIssue.xml</a>,
+  el detector de Phorm reconoció la sintaxis CII y dejó el perfil sin
+  asignar. La API devolvió HTTP 400 con el mensaje
+  <code>Failed to determine the document type details</code>, antes de
+  aplicar las reglas. Glosa-e aplicó sus comprobaciones de EN 16931 y mostró
+  <a href="./codigo-PERFIL-SIN-EN16931.html">PERFIL-SIN-EN16931</a>.
+  El identificador de ese archivo declara ZUGFeRD 1.0 Comfort.</p>
+
+  <h2>Qué mirar al comparar resultados</h2>
+  <p>Abre el detalle de la factura en el informe y apunta el perfil declarado
+  y la versión de las reglas que se aplicaron. Si comparas dos resultados,
+  empieza por las comprobaciones que ambos motores hicieron. En el
+  <a href="./banco.html">banco de Glosa-e</a> puedes repetir el caso de
+  cuadre y ver qué cambia en el informe al sustituir el identificador del
+  perfil en dos ejemplos de Glosa-e.</p>
+
+  <p>La prueba HTTP se hizo el 2 de diciembre en una instancia local
+  autenticada de Phorm 3.0.0, con los ocho XML originales y sin indicar
+  un perfil en la petición. Cinco devolvieron HTTP 200. Dos devolvieron
+  HTTP 400 con un informe JSON de validación. El de ZUGFeRD devolvió
+  HTTP 400 con el mensaje de detección en texto plano. En esta API, el
+  estado HTTP 400 se puede producir antes o después de aplicar las
+  reglas. El cuerpo de la respuesta permite distinguir ambos casos.</p>
+
+  <footer class="fuentes">
+    <ul>
+      <li><a href="https://github.com/ConnectingEurope/eInvoicing-EN16931/tree/6e35e0ab8b09eb183f7d84b282e24ef95f9f5715">Ejemplos y reglas del CEN en la revisión comparada</a></li>
+      <li><a href="https://github.com/phax/phorm/releases/tag/phorm-3.0.0">Phorm 3.0.0</a></li>
+    </ul>
+  </footer>
+</article>

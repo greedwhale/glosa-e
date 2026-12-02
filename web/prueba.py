@@ -301,6 +301,54 @@ def _():
     return "; ".join(i.codigo for i in informe.errores)
 
 
+@comprobar("el alcance de EN 16931 acompaña a los errores de cuadre")
+def _():
+    from validador import factura
+    informe = factura.validar_archivo(BASE + "/f-0006.xml", hoy=HOY)
+    alcance = factura.alcance_de_factura(informe)
+    assert alcance and alcance["declarado"] == "EN 16931", alcance
+    assert alcance["version"] == factura.normas.VERSION_DE_LA_EN16931, alcance
+    errores = {i.codigo for i in informe.errores}
+    assert {"BR-CO-10", "BR-S-08"} <= errores, informe.detalle()
+    return "UBL · EN 16931 · BR-CO-10 y BR-S-08"
+
+
+@comprobar("el informe distingue Peppol de las reglas europeas aplicadas")
+def _():
+    from validador import factura
+    with open(BASE + "/f-0001.xml", "rb") as fichero:
+        datos = fichero.read()
+    perfil = b"urn:cen.eu:en16931:2017"
+    peppol = perfil + b"#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+    modificado = datos.replace(perfil, peppol, 1)
+    assert modificado != datos, "No se ha cambiado el identificador de perfil."
+    informe = factura.validar(modificado, hoy=HOY)
+    alcance = factura.alcance_de_factura(informe)
+    assert alcance and alcance["declarado"] == "Peppol BIS Billing", alcance
+    assert alcance["version"] == factura.normas.VERSION_DE_LA_EN16931, alcance
+    assert "Sin las reglas del perfil declarado" in alcance["comprobaciones"], alcance
+    assert any(i.codigo == "PERFIL-NO-MEDIDO" for i in informe.notas), informe.detalle()
+    return "Peppol BIS Billing declarado · Reglas de EN 16931 aplicadas"
+
+
+@comprobar("reconocer CII no supone aplicar las reglas de ZUGFeRD Comfort")
+def _():
+    from validador import factura
+    with open(BASE + "/cii-A-0001.xml", "rb") as fichero:
+        datos = fichero.read()
+    comfort = b"urn:ferd:CrossIndustryDocument:invoice:1p0:comfort"
+    modificado = datos.replace(b"urn:cen.eu:en16931:2017", comfort, 1)
+    assert modificado != datos, "No se ha cambiado el identificador de perfil."
+    informe = factura.validar(modificado, hoy=HOY)
+    alcance = factura.alcance_de_factura(informe)
+    assert alcance and alcance["formato"] == "CII D16B", alcance
+    assert alcance["declarado"] == "ZUGFeRD 1.0 Comfort", alcance
+    assert alcance["version"] == factura.normas.VERSION_DE_LA_EN16931, alcance
+    assert "Sin las reglas del perfil declarado" in alcance["comprobaciones"], alcance
+    assert any(i.codigo == "PERFIL-SIN-EN16931" for i in informe.avisos), informe.detalle()
+    return "CII · ZUGFeRD 1.0 Comfort declarado · Reglas de EN 16931 aplicadas"
+
+
 @comprobar("el informe se lee en castellano, con tildes")
 def _():
     from validador import factura

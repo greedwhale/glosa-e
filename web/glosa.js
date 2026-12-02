@@ -875,6 +875,7 @@ for _camino, _informe, _nombre in _lote.nombrados:
     _docs.append({
         "nombre": _nombre,
         "resumen": _informe.resumen(),
+        "alcance_factura": factura.alcance_de_factura(_informe),
         "conforme": _informe.conforme,
         "validado": _informe.validado,
         "choca": _nombre in _senialados,

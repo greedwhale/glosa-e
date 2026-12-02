@@ -118,6 +118,9 @@ class Informe:
     # frase del lote para no dar por mirado lo que no se miró. En una factura
     # no se usa. Ver `mensajes.medido_entero`.
     contenido_medido: bool = False
+    # Una factura identificada puede quedarse sin árbol. El alcance por
+    # fichero necesita saber si llegó a ejecutar las reglas de contenido.
+    contenido_factura_medido: bool = False
 
     @property
     def errores(self) -> list[Incidencia]:

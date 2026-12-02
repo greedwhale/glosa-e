@@ -6,12 +6,39 @@ from pathlib import Path
 import pytest
 
 from validador import __main__ as consola
-from validador import factura
+from validador import factura, normas
 from validador.incidencias import AVISO, ERROR, Incidencia
 
 HOY = date(2026, 9, 20)
 NIF_BUENO = "ESB12345674"
 NIF_MALO = "ESB12345670"  # mismo número, dígito de control cambiado
+
+
+def test_alcance_por_fichero_en_un_lote_con_dos_perfiles(tmp_path):
+    base = tmp_path / "base.xml"
+    peppol = tmp_path / "peppol.xml"
+    perfil_base = "urn:cen.eu:en16931:2017"
+    perfil_peppol = perfil_base + "#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+    base.write_text(ubl(), encoding="utf-8")
+    peppol.write_text(ubl().replace(perfil_base, perfil_peppol), encoding="utf-8")
+    lote = factura.validar_lote([base, peppol])
+    base_medido, peppol_medido = [
+        factura.alcance_de_factura(informe) for _, informe in lote.informes
+    ]
+    assert base_medido == factura.alcance_de_factura(factura.validar_archivo(base))
+    assert base_medido["declarado"] == "EN 16931"
+    assert peppol_medido["declarado"] == "Peppol BIS Billing"
+    assert peppol_medido["perfil"] == perfil_peppol
+    assert "Sin las reglas del perfil declarado" in peppol_medido["comprobaciones"]
+    assert base_medido["version"] == peppol_medido["version"] == normas.VERSION_DE_LA_EN16931
+
+
+def test_alcance_de_factura_identificada_sin_arbol(monkeypatch):
+    monkeypatch.setattr(factura, "_arbol", lambda *_: (None, []))
+    alcance = factura.alcance_de_factura(factura.validar(ubl()))
+    assert alcance["declarado"] == "EN 16931"
+    assert alcance["comprobaciones"] == "Reglas de contenido sin aplicar"
+    assert alcance["version"] == ""
 
 UBL = """<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"

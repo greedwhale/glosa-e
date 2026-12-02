@@ -391,6 +391,15 @@ details.documento[open] > summary > header::after { content: "Cerrar"; }
 details.documento > summary:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
 details.documento > summary > header .estado { grid-column: 1; }
 
+.alcance-factura { padding: .8rem 1.15rem; font-size: var(--t1); }
+.alcance-factura dl { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin: 0; }
+.alcance-factura dl > div { min-width: 0; }
+.alcance-factura dt { color: var(--tinta-2); }
+.alcance-factura dd { margin: 0; overflow-wrap: anywhere; }
+.alcance-factura details { margin-top: .4rem; }
+.alcance-factura summary { color: var(--acento); cursor: pointer; }
+.alcance-factura code { overflow-wrap: anywhere; }
+
 /* El resumen se puede leer en una pantalla estrecha. El texto con columnas
    sigue disponible para copiarlo entero, aunque en pantalla se parta. */
 .recuento {
@@ -1008,7 +1017,7 @@ details.documento > summary > header .estado { grid-column: 1; }
       </div>
       <p class="mas">Cada punto, más despacio, en <a href="./sobre.html">Sobre
       Glosa-e</a>.</p>
-      <p class="compruebalo"><b>Compruébalo tú.</b> Las 43 comprobaciones del <a
+      <p class="compruebalo"><b>Compruébalo tú.</b> Las 46 comprobaciones del <a
       href="./banco.html">banco de pruebas</a> corren en tu navegador, con el
       mismo código que lee tu factura. Una de ellas es que esta página no le
       pide nada a nadie.</p>
@@ -1040,6 +1049,17 @@ details.documento > summary > header .estado { grid-column: 1; }
           <div class="r">
             <p>Un SOAP Fault indica un error técnico al procesar la petición. El resultado de cada factura y sus códigos de negocio se leen en el acuse. Si el error técnico es 4XXX (cliente), revisa la petición y corrige la causa antes de reintentar. Si es 5XXX (servidor), la AEAT recomienda espaciar cada vez más los reintentos.</p>
             <p><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/Validaciones_Factura_Electronica.pdf">Validaciones de factura electrónica de la AEAT, apartado 5</a></p>
+          </div>
+        </details>
+
+        <details id="validadores-distintos">
+          <summary>
+            <h3>¿Por qué dos validadores dan resultados distintos con el mismo XML?</h3>
+            <span class="a"><span class="corta">Compara las reglas aplicadas</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>Dos validadores pueden aplicar reglas distintas al mismo XML. Por ejemplo, si una factura UBL declara Peppol BIS Billing, Phorm puede elegir ese perfil y aplicar sus reglas. Glosa-e comprueba las reglas de EN 16931 que tiene implementadas y deja las de Peppol fuera. Mira <b>Perfil declarado</b> y <b>Reglas de contenido</b> en el informe para ver qué se ha comprobado.</p>
+            <p><a href="./codigo-PERFIL-NO-MEDIDO.html">Qué significa PERFIL-NO-MEDIDO</a></p>
           </div>
         </details>
 
@@ -1700,8 +1720,28 @@ $("informe").addEventListener("toggle", (evento) => {
   const doc = documentosCerrados[Number(caja.dataset.n)];
   if (!doc) return;
   caja.dataset.pintado = "1";
-  caja.insertAdjacentHTML("beforeend", pintarIncidencias(doc.incidencias, cerradosEnCorto));
+  caja.insertAdjacentHTML("beforeend",
+    pintarAlcanceFactura(doc.alcance_factura) +
+    pintarIncidencias(doc.incidencias, cerradosEnCorto));
 }, true);
+
+function pintarAlcanceFactura(alcance) {
+  if (!alcance) return "";
+  const detalle = alcance.perfil || alcance.version
+    ? "<details><summary>Detalle del perfil y las reglas</summary>" +
+        (alcance.perfil
+          ? "<p>Identificador del documento <code>" + escapar(alcance.perfil) + "</code></p>"
+          : "") +
+        (alcance.version
+          ? "<p>Versión de las reglas del CEN " + escapar(alcance.version) + "</p>" : "") +
+      "</details>"
+    : "";
+  return "<div class='alcance-factura'><dl>" +
+    "<div><dt>Formato</dt><dd>" + escapar(alcance.formato) + "</dd></div>" +
+    "<div><dt>Perfil declarado</dt><dd>" + escapar(alcance.declarado) + "</dd></div>" +
+    "<div><dt>Reglas de contenido</dt><dd>" + escapar(alcance.comprobaciones) + "</dd></div>" +
+    "</dl>" + detalle + "</div>";
+}
 
 // Los ficheros del informe, enteros o en corto. Aparte de `pintarInforme`
 // porque la casilla los repinta sin tocar lo demás.
@@ -1720,6 +1760,7 @@ function pintarDocumentos(datos) {
       ? "<details class='documento' data-n='" + n + "'><summary>" + cabecera +
         "</summary></details>"
       : "<div class='documento'>" + cabecera +
+        pintarAlcanceFactura(doc.alcance_factura) +
         pintarIncidencias(doc.incidencias, corto) + "</div>";
   }).join("");
 }

@@ -104,6 +104,13 @@ class TestLoQueContesta:
             "¿Por qué la factura todavía no está disponible para su descarga?": ["pregunta-spfe-4028"],
             "¿Un SOAP Fault significa que la AEAT rechazó mi factura?": ["pregunta-spfe-soap"],
             "¿Qué hago con un error técnico 5XXX de la AEAT?": ["pregunta-spfe-soap"],
+            "¿Por qué dos validadores dan resultados distintos con el mismo XML?":
+                ["pregunta-validadores-distintos"],
+            "Otro validador me da errores diferentes para la misma factura":
+                ["pregunta-validadores-distintos"],
+            "¿Por qué Phorm y Glosa-e no coinciden al validar mi factura?":
+                ["pregunta-validadores-distintos"],
+            "¿Por qué sale PERFIL-NO-MEDIDO en Peppol?": ["PERFIL-NO-MEDIDO"],
             "como saber si mi factura cumple con hacienda?": ["uso-validar"],
             "¿Cómo compruebo si mi factura cumple con la AEAT?": ["uso-validar"],
             "validar factura": ["uso-validar"],
