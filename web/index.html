@@ -352,7 +352,11 @@ main > .envoltorio > .ficha {
 }
 .partes li { padding: .9rem 1.25rem 1.05rem; border-left: 1px solid var(--borde); }
 .partes li:first-child { padding-left: 0; border-left: 0; }
-.partes li:last-child { padding-right: 0; }
+.partes li:nth-child(3) { padding-right: 0; }
+.partes li.copia-fiel {
+  grid-column: 1 / -1; padding-inline: 0;
+  border-left: 0; border-top: 1px solid var(--borde);
+}
 .partes .que {
   display: block; font-size: var(--t0); text-transform: uppercase;
   letter-spacing: .1em; font-weight: 600; color: var(--tenue);
@@ -365,7 +369,7 @@ main > .envoltorio > .ficha {
 .partes .ninguna { margin-top: .65rem; color: var(--tenue); }
 @media (max-width: 40rem) {
   .partes ol { grid-template-columns: minmax(0, 1fr); }
-  .partes li, .partes li:first-child, .partes li:last-child {
+  .partes li, .partes li:first-child, .partes li:nth-child(3), .partes li.copia-fiel {
     padding: .8rem 0; border-left: 0; border-top: 1px dashed var(--borde);
   }
   .partes li:first-child { border-top: 0; }
@@ -1807,6 +1811,15 @@ function pintarResumenRecuento(resumen) {
     resumen.alcance.map((linea) => "<p>" + escapar(linea) + "</p>").join("") + "</details>";
 }
 
+function pintarParte(p, numero, clase = "") {
+  return "<li class='" + escapar([p.gravedad, clase].filter(Boolean).join(" ")) + "'>" +
+    "<span class='que'>" + numero + " · " + escapar(p.nombre) + "</span>" +
+    "<b>" + escapar(p.resultado) + "</b>" +
+    (p.mirado ? "<p>" + escapar(p.mirado) + "</p>" : "") +
+    (p.sin_mirar ? "<p class='no'>" + escapar(p.sin_mirar) + "</p>" : "") +
+    "</li>";
+}
+
 function pintarInforme(datos) {
   const partes = [];
 
@@ -1864,7 +1877,7 @@ function pintarInforme(datos) {
     "</div>"
   );
 
-  // Qué se ha mirado, antes del detalle y no al final: quien lee «sin
+  // Qué se ha comprobado, antes del detalle y no al final: quien lee «sin
   // errores» tiene que saber en ese momento contra qué. Las tres partes, lo
   // mirado en cada una y su cuenta salen de Python, de la misma cuenta que la
   // frase que iba aquí abajo, así que no pueden prometer más que ella. Sin
@@ -1872,17 +1885,12 @@ function pintarInforme(datos) {
   partes.push(
     // Un div y no una sección: `section` trae de glosa.css el relleno y el
     // filete de las secciones de la portada, y aquí abría un hueco de 110 px.
-    "<div class='partes' role='group' aria-label='Qué se ha mirado'>" +
-      "<p class='rotulo'>Qué se ha mirado</p>" +
+    "<div class='partes' role='group' aria-label='Qué se ha comprobado'>" +
+      "<p class='rotulo'>Qué se ha comprobado</p>" +
       (datos.partes.length
-        ? "<ol>" + datos.partes.map((p, n) =>
-            "<li" + (p.gravedad ? " class='" + escapar(p.gravedad) + "'" : "") + ">" +
-              "<span class='que'>" + (n + 1) + " · " + escapar(p.nombre) + "</span>" +
-              "<b>" + escapar(p.resultado) + "</b>" +
-              (p.mirado ? "<p>" + escapar(p.mirado) + "</p>" : "") +
-              (p.sin_mirar ? "<p class='no'>" + escapar(p.sin_mirar) + "</p>" : "") +
-            "</li>").join("") + "</ol>" +
-          "<p class='ninguna'>" + escapar(datos.en_ninguna) + "</p>"
+        ? "<ol>" + datos.partes.map((p, n) => pintarParte(p, n + 1)).join("") +
+          (datos.copia_fiel ? pintarParte(datos.copia_fiel, datos.partes.length + 1, "copia-fiel") : "") +
+          "</ol><p class='ninguna'>" + escapar(datos.limite) + "</p>"
         : "<p>" + escapar(datos.alcance) + "</p>") +
     "</div>"
   );

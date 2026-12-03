@@ -256,11 +256,12 @@ class TestElLote:
         def revienta(*_, **__):
             raise ArithmeticError("provocado")
 
-        monkeypatch.setattr(comprobar_copia, "reglas_de_lote", revienta)
+        monkeypatch.setattr(comprobar_copia, "comparar_lote", revienta)
         lote = _lote(tmp_path, ORIGINAL.read_text(encoding="utf-8"), COPIA)
         assert len(lote.informes) == 2
         caida = [i for i in lote.cruzadas if i.codigo == "VALIDADOR-SE-ATRAGANTA"]
         assert caida and "provocado" in caida[0].mensaje
+        assert lote.resumen_de_copia() is None
 
 
 # --- Las reglas de la solución pública -------------------------------------

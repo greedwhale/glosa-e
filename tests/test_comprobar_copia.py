@@ -498,9 +498,36 @@ class TestEnElLote:
         camino_copia.write_text(copia, encoding="utf-8")
         return factura.validar_lote([camino_original, camino_copia])
 
-    def test_sale_entre_las_cruzadas(self, tmp_path):
+    def test_el_resumen_y_las_cruzadas_distinguen_que_se_ha_cotejado(self, tmp_path):
         lote = self._lote(tmp_path)
         assert "COPIA-COMPARADA" in {i.codigo for i in lote.cruzadas}
+        assert "0 con diferencias" in lote.resumen_de_copia().resultado
+
+        def resumen(*rutas):
+            return factura.validar_lote(list(rutas)).resumen_de_copia()
+
+        copia = tmp_path / "copia.xml"
+        assert resumen(ORIGINAL).resultado == "Posibles diferencias al preparar la copia"
+        sola = resumen(copia)
+        assert sola.resultado == "Copia sin comparar"
+        assert "original en Facturae" in sola.sin_mirar
+
+        distinta = tmp_path / "distinta.xml"
+        distinta.write_text(COPIA.replace("121.00", "122.00"), encoding="utf-8")
+        sin_original = tmp_path / "sin-original.xml"
+        sin_original.write_text(COPIA.replace("FE0001", "OTRA987"), encoding="utf-8")
+        mixto = resumen(ORIGINAL, distinta, sin_original)
+        assert "1 con diferencias" in mixto.resultado
+        assert "1 copia sin comparar" in mixto.sin_mirar
+
+        sin_original.write_text(COPIA.replace("true", "false"), encoding="utf-8")
+        assert resumen(sin_original) is None
+
+        otro_impuesto = tmp_path / "otro-impuesto.xml"
+        otro_impuesto.write_text(con_otro_impuesto(), encoding="utf-8")
+        parcial = resumen(otro_impuesto, copia)
+        assert "solo se cotejaron los datos y las líneas" in parcial.mirado
+        assert "importes" not in parcial.mirado
 
     def test_el_aviso_nombra_los_dos_ficheros(self, tmp_path):
         lote = self._lote(tmp_path, COPIA.replace("2026-03-02", "2026-03-09"))
