@@ -1018,8 +1018,20 @@ def _de_una_pareja(original: Lectura, copia: Lectura,
     return incidencias
 
 
-def reglas_de_lote(lecturas: list[Lectura],
-                   procedencias: list[str] | None = None) -> list[Incidencia]:
+@dataclass(frozen=True)
+class Comparacion:
+    """El alcance real del cotejo, sin volver a emparejar para el informe."""
+
+    incidencias: list[Incidencia]
+    comparadas: int = 0
+    con_diferencias: int = 0
+    parciales: int = 0
+    sin_original: int = 0
+    originales_sin_copia: int = 0
+
+
+def comparar_lote(lecturas: list[Lectura],
+                  procedencias: list[str] | None = None) -> Comparacion:
     """Empareja cada copia con su original y dice en qué no coinciden.
 
     Solo se empareja dentro del mismo emisor, por el NIF sin el prefijo de país,
@@ -1029,7 +1041,8 @@ def reglas_de_lote(lecturas: list[Lectura],
     originales = [i for i, l in enumerate(lecturas) if l.formato == FACTURAE]
     copias = [i for i, l in enumerate(lecturas) if l.formato == UBL]
     if not originales or not copias:
-        return []
+        return Comparacion([], sin_original=sum(lecturas[i].es_copia for i in copias),
+                           originales_sin_copia=len(originales))
 
     def fichero(indice: int) -> tuple[str, ...]:
         return (procedencias[indice],) if procedencias else ()
@@ -1059,6 +1072,7 @@ def reglas_de_lote(lecturas: list[Lectura],
         avisos.extend(suyas)
 
     salida: list[Incidencia] = []
+    sin_copia = len(originales) - len(emparejados)
     if comparadas:
         mensaje = (
             f"Se {'ha' if comparadas == 1 else 'han'} comparado "
@@ -1083,7 +1097,6 @@ def reglas_de_lote(lecturas: list[Lectura],
             mensaje += (" Con impuestos que no son IVA, IGIC ni IPSI, que en la copia "
                         "van como cargo, solo se comparan los datos y las líneas: "
                         + ", ".join(otros[:_NOMBRADAS]) + ".")
-        sin_copia = len(originales) - len(emparejados)
         if sin_copia:
             mensaje += (" "
                         + _plural(sin_copia, "factura de Facturae se queda",
@@ -1129,4 +1142,10 @@ def reglas_de_lote(lecturas: list[Lectura],
             encontrado=nombres,
             ficheros=tuple(dict.fromkeys(f for i in sueltas for f in fichero(i))),
         ))
-    return salida
+    return Comparacion(salida, comparadas, con_diferencias, len(otros),
+                       len(sueltas), sin_copia)
+
+
+def reglas_de_lote(lecturas: list[Lectura],
+                   procedencias: list[str] | None = None) -> list[Incidencia]:
+    return comparar_lote(lecturas, procedencias).incidencias

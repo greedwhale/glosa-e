@@ -891,6 +891,7 @@ for _camino, _informe, _nombre in _lote.nombrados:
     })
 
 _recuento, _resumen_recuento = _lote.recuento_y_resumen(forma=not _c.vacio, anclas=not _a.vacio)
+_copia_fiel = _lote.resumen_de_copia()
 
 json.dumps({
     "resumen": _lote.resumen(),
@@ -907,7 +908,8 @@ json.dumps({
     # hay partes: ningun fichero se ha podido leer.
     "partes": [dataclasses.asdict(_p) for _p in
                _lote.partes(forma=not _c.vacio, anclas=not _a.vacio)],
-    "en_ninguna": "En ninguna de las tres se comprueba " + factura.EN_NINGUNA + ".",
+    "copia_fiel": dataclasses.asdict(_copia_fiel) if _copia_fiel is not None else None,
+    "limite": "Este informe no comprueba " + factura.EN_NINGUNA + ".",
     "cruzadas": [_inc(i) for i in _lote.cruzadas],
     # Lo mismo que --recuento en consola, y de la misma funcion: solo codigos
     # y cuentas, para que quien factura se lo pueda mandar a otra persona sin

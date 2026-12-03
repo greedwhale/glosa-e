@@ -523,7 +523,7 @@ EN_NINGUNA = "si lo que dice la factura es cierto"
 
 @dataclass(frozen=True)
 class Parte:
-    """Una de las tres, como la pinta la página."""
+    """Un apartado del resumen, como lo pinta la página."""
 
     nombre: str
     resultado: str          # «Sin errores», «2 avisos», «No aplica», «Sin firma»…
@@ -559,6 +559,7 @@ class InformeLote:
     # Cómo se llama cada fichero en el informe, en el mismo orden que
     # `informes` y sin repetir ninguno. Ver `nombres_unicos`.
     nombres: list[str] = field(default_factory=list)
+    comparacion_copia: comprobar_copia.Comparacion | None = None
 
     @property
     def nombrados(self) -> list[tuple[Path, Informe, str]]:
@@ -1128,6 +1129,48 @@ class InformeLote:
             ))
         return salida
 
+    def resumen_de_copia(self) -> Parte | None:
+        """Distingue el cotejo de dos ficheros de lo que se prevé desde el original."""
+        copia = self.comparacion_copia
+        if copia is None:
+            return None
+
+        mirado, pendiente = [], []
+        if copia.comparadas:
+            resultado = (
+                _cuantas(copia.comparadas, "copia comparada", "copias comparadas")
+                + f" con su original · {copia.con_diferencias} con diferencias"
+            )
+            if copia.parciales < copia.comparadas:
+                mirado.append("Se cotejaron los datos, importes y líneas que Glosa-e "
+                              "puede comparar entre el original Facturae y la copia UBL.")
+            if copia.parciales:
+                mirado.append("En " + _cuantas(copia.parciales, "pareja", "parejas")
+                              + " con impuestos distintos de IVA, IGIC o IPSI solo se "
+                              "cotejaron los datos y las líneas.")
+            mirado.append("La nota COPIA-COMPARADA detalla los campos revisados.")
+        elif copia.sin_original:
+            resultado = "Copia sin comparar" if copia.sin_original == 1 else "Copias sin comparar"
+        elif copia.originales_sin_copia:
+            resultado = "Posibles diferencias al preparar la copia"
+        else:
+            return None
+
+        if copia.originales_sin_copia:
+            originales = _cuantas(copia.originales_sin_copia, "Facturae", "Facturae")
+            mirado.append(f"Se revisó el paso a UBL de {originales} sin una copia emparejada. "
+                          "Glosa-e señala los datos que podrían cambiar o quedar fuera.")
+        if copia.sin_original:
+            if copia.comparadas:
+                quedan = "Queda " if copia.sin_original == 1 else "Quedan "
+                cantidad = _cuantas(copia.sin_original, "copia sin comparar", "copias sin comparar")
+                pendiente.append(f"{quedan}{cantidad}.")
+            pendiente.append("Para cotejar " + ("la copia" if copia.sin_original == 1 else "las copias")
+                             + ", añade al mismo lote "
+                             + ("su factura original en Facturae." if copia.sin_original == 1
+                                else "sus facturas originales en Facturae."))
+        return Parte("La copia fiel", resultado, None, " ".join(mirado), " ".join(pendiente))
+
     def _de_cuantos(self, cuantos: int, que: str) -> list[str]:
         """«la firma de este documento —su aviso dice por qué—», y sus plurales.
 
@@ -1574,14 +1617,18 @@ class LoteEnMarcha:
         # de cada fichero. Corrían fuera de los dos, y una que se cayera dejaba
         # sin informe a todo el lote, también a los ficheros que ya estaban
         # revisados (en HALLAZGOS).
+        def cotejar_copias():
+            cotejo = comprobar_copia.comparar_lote(lecturas, procedencias=de_donde_lecturas)
+            lote.comparacion_copia = cotejo
+            return cotejo.incidencias
+
         reglas = (
             lambda: codigo_unico.reglas_de_lote(todos, procedencias=procedencias),
             lambda: codigo_unico.reglas_de_lote(codigos_de_copias,
                                                 procedencias=de_donde_copias),
             lambda: cuentas_de_cobro.reglas_de_lote(cobros,
                                                     procedencias=de_donde_cobros),
-            lambda: comprobar_copia.reglas_de_lote(lecturas,
-                                                   procedencias=de_donde_lecturas),
+            cotejar_copias,
         )
         cruzadas: list[Incidencia] = []
         with sintaxis.cuentas():
