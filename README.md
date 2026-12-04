@@ -37,7 +37,7 @@ según el RD 238/2026.
 | `validador/indexnow.py` | El aviso a Bing, por IndexNow, de las páginas que cambiaron desde el último | Terminado |
 | `validador/__main__.py` | La línea de órdenes | Terminado |
 
-4449 tests, todos en verde.
+4451 tests, todos en verde.
 
 ```bash
 .venv/Scripts/python.exe -m pip install --no-deps -r requisitos-pruebas.txt
@@ -723,9 +723,9 @@ Lo que se decidió en cada una:
   Desarrolladores («Listado de códigos de error», `errores_negocio.properties`;
   el 10-11 no estaba, y entre medias no se miró). Hasta ese día
   se nombraba y no se traducía. La lista no explica cada código: es el
-  fichero de mensajes de su programa, con 316 reglas (461 mensajes) y 52
-  mensajes más en sus dos primeros apartados, validaciones generales (36) y
-  comunes a las reglas (16); en el segundo hay claves con el nombre de una
+  fichero de mensajes de su programa. La versión del 30-11-2026 trae 316
+  reglas (463 mensajes), 37 mensajes de validaciones generales y 21 comunes
+  a las reglas. En el segundo apartado hay claves con el nombre de una
   regla (`BR-X-09-TAXRATEMISSING`) que no tienen la forma de las de regla. El aviso dice qué mensajes da la lista a la
   regla y si la descripción es uno de ellos, y si no lo es, si es un mensaje
   general. No elige entre los dos: en el ejemplo de la propia AEAT,

@@ -4004,7 +4004,7 @@ CODIGOS: dict[str, str] = {
         "primera frase de su ficha. Si no es de la norma europea, como uno "
         "que empiece por SPFE-CORE, SPFE-LIST o BR-ES, o cualquier SPFE- con "
         "su familia y un número, como SPFE-IDEN-02, lo busca en la lista de "
-        "mensajes de error de la AEAT del 23-11-2026, y dice qué "
+        "mensajes de error de la AEAT del 30-11-2026, y dice qué "
         "mensaje o mensajes da la lista a esa regla y si la descripción es "
         "uno de ellos. Si no lo es, puede ser uno de los mensajes generales "
         "de la lista (los de sus dos primeros apartados, validaciones "

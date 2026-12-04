@@ -97,10 +97,11 @@ class TestLaCasilla:
         pagina = _pagina()
         documentos = _cuerpo(pagina, "function pintarDocumentos(")
         assert "cerradosEnCorto = corto;" in documentos
-        assert "pintarIncidencias(doc.incidencias, corto)" in documentos
-        escuchador = pagina[pagina.index('$("informe").addEventListener("toggle"'):]
-        escuchador = escuchador[:escuchador.index("}, true);")]
-        assert "pintarIncidencias(doc.incidencias, cerradosEnCorto)" in escuchador, (
+        assert "pintarFichaDocumento(doc, corto," in documentos
+        ficha = _cuerpo(pagina, "function pintarFichaDocumento(")
+        assert "pintarIncidencias(doc.incidencias, corto)" in ficha
+        cerrado = _cuerpo(pagina, "function pintarDocumentoCerrado(")
+        assert "pintarFichaDocumento(doc, cerradosEnCorto)" in cerrado, (
             "un fichero cerrado de un lote grande saldría entero con la casilla "
             "sin marcar, o en corto con ella marcada")
 

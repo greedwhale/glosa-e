@@ -26,6 +26,7 @@
   // Dónde está lo que el guía sabe. Al montar el sitio se le pone la huella
   // del fichero, así que esta línea tiene que seguir escrita tal cual.
   const DATOS_EN = "./guia.json";
+  const desdeLaRaiz = document.currentScript?.getAttribute("src")?.startsWith("/");
   const AL_MINUTO = 60 * 1000;
   const SVG = "http://www.w3.org/2000/svg";
 
@@ -83,7 +84,7 @@
 
   function enlace(texto, url, deFuera) {
     const a = nodo("a", "", texto);
-    a.href = url;
+    a.href = desdeLaRaiz && url.startsWith("./") ? "/" + url.slice(2) : url;
     if (deFuera) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
     return a;
   }
@@ -98,7 +99,7 @@
 
   function cargar() {
     if (!pidiendo) {
-      pidiendo = fetch(DATOS_EN).then(function (respuesta) {
+      pidiendo = fetch(desdeLaRaiz ? "/" + DATOS_EN.slice(2) : DATOS_EN).then(function (respuesta) {
         if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
         return respuesta.json();
       }).then(function (leido) {
@@ -366,7 +367,20 @@
   }
 
   raizDelGuia.append(panel, lanzador);
-  document.body.appendChild(raizDelGuia);
+  const pantallaEstrecha = window.matchMedia("(max-width: 34rem)");
+  const barra = document.querySelector("header .barra");
+  function colocarGuia() {
+    const vaEnBarra = pantallaEstrecha.matches && barra !== null;
+    const destino = vaEnBarra ? barra : document.body;
+    raizDelGuia.classList.toggle("guia-en-barra", vaEnBarra);
+    barra?.classList.toggle("barra-con-guia", vaEnBarra);
+    if (raizDelGuia.parentElement === destino) return;
+    const activo = document.activeElement;
+    destino.appendChild(raizDelGuia);
+    if (raizDelGuia.contains(activo)) activo.focus({preventScroll: true});
+  }
+  colocarGuia();
+  pantallaEstrecha.addEventListener("change", colocarGuia);
 
   // --- Abrir, cerrar, cambiar de pestaña ------------------------------------
 
@@ -381,6 +395,7 @@
   }
 
   function abrir(cual) {
+    if (pantallaEstrecha.matches) barra?.querySelector(".menu[open]")?.removeAttribute("open");
     abiertoAlgunaVez = true;
     if (aviso) { aviso.remove(); aviso = null; }
     panel.hidden = false;
@@ -452,7 +467,8 @@
 
   function pintarFicha(donde, ficha) {
     donde.appendChild(nodo("h3", "", ficha.titulo));
-    donde.appendChild(nodo("p", "guia-de-donde", ficha.pie));
+    donde.appendChild(nodo("p", "guia-de-donde",
+      ficha.tipo === "codigo" ? "Código de Glosa-e · " + ficha.pie : ficha.pie));
     if (ficha.corta) donde.appendChild(nodo("p", "guia-corta", ficha.corta + "."));
     donde.appendChild(nodo("p", "", ficha.texto));
     if (ficha.mensajes) {
@@ -468,6 +484,14 @@
       p.appendChild(enlace(ficha.enlace, ficha.url, false));
       donde.appendChild(p);
     }
+    enlaceAlRechazo(donde, ficha);
+  }
+
+  function enlaceAlRechazo(donde, ficha) {
+    if (!ficha.rechazo_aeat) return;
+    const p = nodo("p", "guia-ir");
+    p.appendChild(enlace("Ver el mismo código en la lista de la AEAT", ficha.rechazo_aeat, false));
+    donde.appendChild(p);
   }
 
   function compararMensaje(donde, mensajes) {
@@ -510,8 +534,9 @@
         return;
       }
       uno.appendChild(enlace(ficha.titulo, ficha.url, false));
-      uno.appendChild(nodo("span", "guia-gravedad", ficha.pie));
+      uno.appendChild(nodo("span", "guia-gravedad", "Código de Glosa-e · " + ficha.pie));
       uno.appendChild(nodo("p", "", ficha.texto));
+      enlaceAlRechazo(uno, ficha);
       lista.appendChild(uno);
     });
     donde.appendChild(lista);

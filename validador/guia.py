@@ -69,6 +69,7 @@ from pathlib import Path
 from validador import cifras, errores_de_la_aeat, normas
 from validador.codigos import Codigo
 from validador.glosario import FAMILIAS, explicar
+from validador.pagina_incidencias import FUENTE_RECHAZOS, NOMBRE as CATALOGO, ancla_de_rechazo
 
 __all__ = [
     "CODIGO", "DATOS", "LLAMADA_A_LOS_DATOS", "SUBDOMINIOS", "GuiaMal",
@@ -945,20 +946,20 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
     codigos = {f["id"]: n for n, f in enumerate(fichas) if f["tipo"] == "codigo"}
     referencias = codigos.copy()
     for codigo, mensajes in errores_de_la_aeat.REGLAS.items():
+        enlace = _limpia(CATALOGO, ancla_de_rechazo(codigo))
         if codigo in referencias:
+            fichas[referencias[codigo]]["rechazo_aeat"] = enlace
             continue
         referencias[codigo] = len(fichas)
         fichas.append({
             "id": codigo, "tipo": "aeat", "titulo": codigo,
-            "pie": f"Lista de errores de la AEAT del {errores_de_la_aeat.PUBLICADA}",
+            "pie": f"Rechazo de la solución pública · Lista de la AEAT del {errores_de_la_aeat.PUBLICADA}",
             "texto": "La lista asigna estos mensajes al código. Comprueba el texto "
                      "de tu acuse: también puede llegar un mensaje general.",
             "mensajes": list(mensajes),
-            "fuentes": [["Lista de errores de la AEAT",
-                         "https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/"
-                         "EEDD/Facturacion-electronica/errores_negocio.properties"]],
-            "url": _limpia(nombre_de("SPFE-ACUSE-RECHAZADA")),
-            "enlace": "Cómo leer el acuse",
+            "fuentes": [["Lista de errores de la AEAT", FUENTE_RECHAZOS]],
+            "url": enlace,
+            "enlace": "Ver este rechazo en la lista",
         })
     por_id = {f["id"]: n for n, f in enumerate(fichas)}
     datos = {

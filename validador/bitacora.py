@@ -295,11 +295,25 @@ def leer_entradas(carpeta: Path) -> list[Entrada]:
 
 _PORTADA = """<div class="portada">
   <h1>Blog</h1>
-  <p class="entrada-lema">Lo que se va midiendo sobre facturas y normas
-  reales. Cada entrada lleva la fecha en que se midió y la fuente al lado, y
-  las que se han corregido dicen qué se corrigió.</p>
+  <p class="entrada-lema">Pruebas con facturas, reglas y respuestas de la solución pública.</p>
+  <p><a href="./bitacora.xml">Canal Atom del blog</a> ·
+  <a href="./novedades.html">Cambios del validador</a></p>
 </div>
 """
+
+_TEMAS = (
+    ("Leer un acuse de la AEAT", ("acuse-200-solucion-publica", "lista-de-errores-y-reglas")),
+    ("Comparar una factura y su copia", ("copia-fiel-comparada", "copia-fiel-nadie-traduce")),
+    ("Entender un error de validación", ("mismo-xml-distintas-reglas", "validador-oficial-1-3-17",
+                                        "desglose-igic-cii", "precios-con-iva-incluido")),
+    ("Consultar formatos y reglas españolas", ("orden-contra-el-borrador",
+                                                "rectificativas-sin-bg-es-1", "edifact-reglas-de-2018")),
+)
+_RESUMEN_DEL_INDICE = {
+    "orden-contra-el-borrador": "Los campos españoles pasan de 52 filas a 33 y 13 de las 61 rutas de los anexos publicados en el BOE no existen en UBL.",
+    "rectificativas-sin-bg-es-1": "La Orden lleva las referencias de las rectificativas al grupo de documentos justificativos y añade cinco calificadores L10.",
+    "acuse-200-solucion-publica": "Los ejemplos de la AEAT muestran el 200 en remisión, anulación y comunicación de estados.",
+}
 
 
 def _indice(entradas: list[Entrada]) -> str:
@@ -308,18 +322,30 @@ def _indice(entradas: list[Entrada]) -> str:
         return _PORTADA + (
             '<p class="vacio">Todavía no hay ninguna entrada publicada.</p>'
         )
-    filas = []
-    for e in entradas:
-        filas.append(
+    def fila(e: Entrada) -> str:
+        revisada = (
+            f'<span>Revisado el <time datetime="{e.cambiada.isoformat()}">'
+            f'{e.cambiada:%d/%m/%Y}</time></span>' if e.cambiada > e.fecha else ""
+        )
+        return (
             '<li>\n'
             f'  <a href="./{e.nombre}">\n'
             f'    <time datetime="{e.fecha.isoformat()}">{html.escape(e.dicha)}</time>\n'
             f'    <b>{html.escape(e.titulo)}</b>\n'
-            f'    <span>{html.escape(e.entradilla)}</span>\n'
+            f'    <span>{html.escape(_RESUMEN_DEL_INDICE.get(e.slug, e.entradilla))}</span>\n'
+            + revisada +
             '  </a>\n'
             '</li>'
         )
-    return _PORTADA + '<ul class="entradas">\n' + "\n".join(filas) + "\n</ul>"
+    asignadas = {slug for _, slugs in _TEMAS for slug in slugs}
+    temas = (*_TEMAS, ("Otros artículos", tuple(e.slug for e in entradas if e.slug not in asignadas)))
+    bloques = [_PORTADA]
+    for titulo, slugs in temas:
+        filas = [fila(e) for e in entradas if e.slug in slugs]
+        if filas:
+            bloques.append(f'<div class="tema-blog"><h2>{html.escape(titulo)}</h2>'
+                           '<ul class="entradas">' + "\n".join(filas) + "</ul></div>")
+    return "\n".join(bloques)
 
 
 def _pagina(plantilla: str, titulo: str, descripcion: str, cuerpo: str) -> str:
@@ -334,6 +360,20 @@ def _pagina(plantilla: str, titulo: str, descripcion: str, cuerpo: str) -> str:
         r'<meta name="description" content="[^"]*">',
         '<meta name="description" content="{}">'.format(html.escape(descripcion)),
         salida, count=1,
+    )
+
+
+def _cuadros_con_teclado(cuerpo: str) -> str:
+    # El desbordamiento depende del ancho y del navegador. El acceso por
+    # teclado va en el HTML, también para quien desactive JavaScript.
+    def rotular(cuadro: re.Match[str]) -> str:
+        titulo = html.unescape(re.sub(r"<[^>]+>", "", cuadro["titulo"]))
+        nombre = html.escape(" ".join(titulo.split()), quote=True)
+        return f'<div class="cuadro" tabindex="0" role="region" aria-label="{nombre}">' + cuadro["inicio"]
+
+    return re.sub(
+        r'<div class="cuadro">(?P<inicio>\s*<table\b[^>]*>\s*<caption>(?P<titulo>.*?)</caption>)',
+        rotular, cuerpo, flags=re.S,
     )
 
 
@@ -369,7 +409,7 @@ def montar_bitacora(plantilla: Path, carpeta: Path, destino: Path) -> list[Entra
             "Todas las entradas</a></p>"
         )
         (destino / e.nombre).write_text(
-            _pagina(texto, e.en_el_buscador, e.resumen, volver + "\n" + e.cuerpo),
+            _pagina(texto, e.en_el_buscador, e.resumen, volver + "\n" + _cuadros_con_teclado(e.cuerpo)),
             encoding="utf-8",
         )
 

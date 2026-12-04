@@ -9,8 +9,12 @@ Viven aquí para que ambos puedan usarlos sin importarse el uno al otro.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from validador.formato import Deteccion
+
+if TYPE_CHECKING:
+    from validador.acuses import ResumenDelAcuse
 
 ERROR = "error"
 AVISO = "aviso"
@@ -121,6 +125,7 @@ class Informe:
     # Una factura identificada puede quedarse sin árbol. El alcance por
     # fichero necesita saber si llegó a ejecutar las reglas de contenido.
     contenido_factura_medido: bool = False
+    acuse: ResumenDelAcuse | None = None
 
     @property
     def errores(self) -> list[Incidencia]:

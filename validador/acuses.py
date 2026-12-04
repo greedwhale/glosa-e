@@ -95,6 +95,7 @@ from __future__ import annotations
 import functools
 import re
 from collections import Counter
+from dataclasses import dataclass
 from datetime import date
 
 from validador import cifras, errores_de_la_aeat, glosario
@@ -156,13 +157,66 @@ def _facturas(n: int) -> str:
     return "1 factura" if n == 1 else f"{n} facturas"
 
 
+@dataclass(frozen=True)
+class EstadoDeFactura:
+    numero: str
+    fecha: str
+    nif: str
+    estados: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ResumenDelAcuse:
+    es_consulta: bool
+    codigo: str
+    resultado: str
+    facturas: tuple[EstadoDeFactura, ...] = ()
+
+
+def _es_consulta(cabecera, codigo: str) -> bool:
+    return (cabecera is not None and not codigo
+            and cabecera.find(_ESTADO_DE_LA_CONSULTA, _NS) is not None)
+
+
+def _identidad(factura) -> tuple[str, str, str]:
+    return (_texto(factura, "cbc:ID"), _texto(factura, "cbc:IssueDate"), _texto(factura, _NIF))
+
+
+def _clave_de_factura(factura, posicion: int) -> tuple[tuple[str, str, str], int | None]:
+    identidad = _identidad(factura)
+    # Sin los tres datos, dos referencias podrían ser de facturas distintas.
+    return identidad, None if all(identidad) else posicion
+
+
+def resumen(raiz, deteccion) -> ResumenDelAcuse | None:
+    """Los datos del XML para el encabezado, sin deducir el servicio de origen."""
+    if raiz is None or not deteccion or deteccion.familia != ACUSE:
+        return None
+    cabecera = raiz.find(_CABECERA, _NS)
+    if cabecera is None:
+        return ResumenDelAcuse(False, "", "")
+    codigo = _texto(cabecera, _CODIGO)
+    if _es_consulta(cabecera, codigo):
+        # La consulta comunica estados de negocio con otra cabecera. Sus
+        # estados no son el resultado de pedir una operación sobre la factura.
+        return ResumenDelAcuse(True, _texto(cabecera, _ESTADO_DE_LA_CONSULTA), "")
+    por_factura: dict[tuple[tuple[str, str, str], int | None], dict[str, None]] = {}
+    for n, factura in enumerate(cabecera.findall(_FACTURA, _NS)):
+        clave = _clave_de_factura(factura, n)
+        por_factura.setdefault(clave, {})[_texto(factura, "cbc:DocumentStatusCode")] = None
+    return ResumenDelAcuse(False, codigo, CABECERAS.get(codigo, ""), tuple(
+        EstadoDeFactura(numero, _fecha(fecha), nif, tuple(estados))
+        for ((numero, fecha, nif), _), estados in por_factura.items()
+    ))
+
+
 def reglas(raiz, deteccion) -> list[Incidencia]:
     """Lo que se puede leer de un acuse: la cabecera y cada factura."""
     if raiz is None or not deteccion or deteccion.familia != ACUSE:
         return []
     cabecera = raiz.find(_CABECERA, _NS)
-    es_consulta = (cabecera is not None and not _texto(cabecera, _CODIGO)
-                   and cabecera.find(_ESTADO_DE_LA_CONSULTA, _NS) is not None)
+    codigo = _texto(cabecera, _CODIGO) if cabecera is not None else ""
+    es_consulta = _es_consulta(cabecera, codigo)
     incidencias = [_alcance(raiz, es_consulta)]
     if raiz.find("cbc:IssueDate", _NS) is None:
         incidencias.append(_sin_fecha())
@@ -183,7 +237,6 @@ def reglas(raiz, deteccion) -> list[Incidencia]:
             )
         )
         return incidencias
-    codigo = _texto(cabecera, _CODIGO)
     descripcion = _texto(cabecera, _DESCRIPCION)
     facturas = cabecera.findall(_FACTURA, _NS)
     estados = [_texto(factura, "cbc:DocumentStatusCode") for factura in facturas]
@@ -191,8 +244,7 @@ def reglas(raiz, deteccion) -> list[Incidencia]:
     # vez por cada código que le da (cuatro en su ejemplo del 10-11-2026), y
     # contar referencias decía «4 facturas» de una sola. Una factura es su
     # NIF, su número y su fecha, como en el catálogo.
-    distintas = len({(_texto(f, _NIF), _texto(f, "cbc:ID"), _texto(f, "cbc:IssueDate"))
-                     for f in facturas})
+    distintas = len({_clave_de_factura(f, n) for n, f in enumerate(facturas)})
     incidencias.extend(_cabecera(codigo, descripcion, estados, distintas))
     incidencias.extend(_factura(factura) for factura in facturas)
     return incidencias

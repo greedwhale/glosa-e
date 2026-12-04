@@ -280,10 +280,10 @@ def _chips(codigos, fichas: set[str], clase: str) -> str:
 
 
 def _opcion(titulo: str, enlace: str, texto: str, cuando: str,
-            copiar: str | None = None) -> str:
+            copiar: str | None = None, nombre_canal: str = "") -> str:
     boton = ("" if copiar is None else
              f'<button type="button" class="copiar" data-copiar="{html.escape(copiar)}" '
-             'hidden>Copiar la dirección</button>')
+             f'hidden>Copiar enlace Atom {html.escape(nombre_canal)}</button>')
     return (f'<li><p class="opcion"><a href="{html.escape(enlace)}">{html.escape(titulo)}</a>'
             f'<span class="cada">{html.escape(cuando)}</span></p>'
             f"<p>{html.escape(texto)}</p>{boton}</li>")
@@ -305,13 +305,13 @@ def panel(dominio: str, cuenta_en_x: str, bitacora: str | None,
         _opcion("Canal Atom de las novedades", f"./{CANAL}",
                 "Cada regla nueva o retirada, en un lector de noticias, sin que "
                 "nadie tenga que acordarse de avisar.", "cada regla",
-                copiar=f"{dominio}/{CANAL}"),
+                copiar=f"{dominio}/{CANAL}", nombre_canal="de novedades"),
     ]
     if bitacora:
         opciones.append(_opcion(
             "Canal Atom del blog", f"./{bitacora}",
             "Cada artículo nuevo del blog, en el mismo lector.",
-            "cada artículo", copiar=f"{dominio}/{bitacora}"))
+            "cada artículo", copiar=f"{dominio}/{bitacora}", nombre_canal="del blog"))
     return ('<details class="seguirlas"><summary>Seguir las novedades '
             '<svg class="galon" viewBox="0 0 10 6" aria-hidden="true">'
             '<path d="M1 1l4 4 4-4"/></svg></summary>'

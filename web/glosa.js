@@ -851,6 +851,7 @@ for _camino, _informe, _nombre in _lote.nombrados:
         "nombre": _nombre,
         "resumen": _informe.resumen(),
         "alcance_factura": factura.alcance_de_factura(_informe),
+        "acuse": dataclasses.asdict(_informe.acuse) if _informe.acuse is not None else None,
         "conforme": _informe.conforme,
         "validado": _informe.validado,
         "choca": _nombre in _senialados,

@@ -135,10 +135,8 @@
     </div>
 
     <div class="donde">
-      <a href="./"><b>Validar una factura</b><span>Se lee en tu navegador y no
-      se sube a ningún sitio.</span></a>
-      <a href="./incidencias.html"><b>Qué significa cada aviso</b><span>Todos
-      los códigos que pueden salir, con la norma de la que sale cada uno.</span></a>
+      <a href="/#herramienta"><b>Validar una factura</b><span>Abre el validador.</span></a>
+      <a id="buscar-codigo" href="/incidencias#filtro"><b>Buscar un código</b><span>Consulta los avisos de Glosa-e y los rechazos de la AEAT.</span></a>
       <a href="./bitacora.html"><b>Blog</b><span>Lo que se va midiendo, con
       la fecha y la fuente al lado.</span></a>
     </div>
@@ -187,9 +185,13 @@
 // Se comprueba con un HEAD antes de ofrecer el enlace. Ofrecer uno que vuelva
 // a dar 404 es peor que no ofrecer ninguno: es un cartel.
 (() => {
-  const ruta = decodeURIComponent(location.pathname).replace(/\.html$/, "");
-  const parecido = ruta.match(/^\/codigo-(.+)$/i);
+  let ruta;
+  try { ruta = decodeURIComponent(location.pathname).replace(/\.html$/i, ""); }
+  catch { return; }
+  const parecido = ruta.match(/^\/codigo-([a-z0-9-]{2,60})$/i);
   if (!parecido) return;
+  const buscar = document.getElementById("buscar-codigo");
+  buscar.href = "/incidencias?codigo=" + encodeURIComponent(parecido[1].toUpperCase()) + "#filtro";
   const canonica = "/codigo-" + parecido[1].toUpperCase();
   if (canonica === ruta) return;
   fetch(canonica, { method: "HEAD" }).then((respuesta) => {

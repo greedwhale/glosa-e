@@ -333,6 +333,18 @@ main > .envoltorio > .ficha {
 .veredicto h3 .error { color: var(--error); }
 .veredicto h3 .aviso { color: var(--aviso); }
 .veredicto p { font-size: var(--t2); color: var(--tinta-2); max-width: 40rem; }
+.acciones-informe { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .8rem 0; }
+.acciones-informe a, .acciones-informe button {
+  display: inline-block; padding: .45rem .65rem; border: 1px solid var(--borde-fuerte);
+  border-radius: 8px; color: var(--acento); background: var(--panel);
+  font: 600 var(--t1)/1.4 var(--sans); cursor: pointer;
+}
+.acciones-informe :focus-visible, #informe [tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--acento); outline-offset: 3px;
+}
+#informe .destino-correccion { scroll-margin-top: 6rem; }
+.diagnostico-informe summary { color: var(--acento); cursor: pointer; }
+.diagnostico-informe pre { white-space: pre-wrap; overflow-wrap: anywhere; font: var(--t1)/1.5 var(--mono); }
 
 /* Las tres partes, con los números de «Qué mira»: quien ha leído arriba qué
    mira esto lo reconoce aquí sin buscarlo. La cuenta en la letra de la
@@ -398,6 +410,11 @@ details.documento > summary > header .estado { grid-column: 1; }
 .alcance-factura details { margin-top: .4rem; }
 .alcance-factura summary { color: var(--acento); cursor: pointer; }
 .alcance-factura code { overflow-wrap: anywhere; }
+.acuse-resumen { padding: .8rem 1.15rem; border-bottom: 1px solid var(--borde); }
+.acuse-resumen p { margin: 0 0 .45rem; font-size: var(--t1); }
+.acuse-resumen summary { cursor: pointer; color: var(--acento); }
+.acuse-resumen li { margin: .35rem 0; overflow-wrap: anywhere; }
+.veredicto .acuse-resumen { padding-inline: 0; border: 0; }
 
 /* El resumen se puede leer en una pantalla estrecha. El texto con columnas
    sigue disponible para copiarlo entero, aunque en pantalla se parta. */
@@ -1697,16 +1714,18 @@ const ABIERTOS_HASTA = 50;
 let documentosCerrados = null;
 let cerradosEnCorto = false;
 
-$("informe").addEventListener("toggle", (evento) => {
-  const caja = evento.target;
-  if (!documentosCerrados || !caja.matches || !caja.matches("details.documento") ||
+function pintarDocumentoCerrado(caja) {
+  if (!documentosCerrados || !caja.matches?.("details.documento[data-n]") ||
       !caja.open || caja.dataset.pintado) return;
   const doc = documentosCerrados[Number(caja.dataset.n)];
   if (!doc) return;
   caja.dataset.pintado = "1";
   caja.insertAdjacentHTML("beforeend",
-    pintarAlcanceFactura(doc.alcance_factura) +
-    pintarIncidencias(doc.incidencias, cerradosEnCorto));
+    pintarFichaDocumento(doc, cerradosEnCorto));
+}
+
+$("informe").addEventListener("toggle", (evento) => {
+  pintarDocumentoCerrado(evento.target);
 }, true);
 
 function pintarAlcanceFactura(alcance) {
@@ -1727,6 +1746,32 @@ function pintarAlcanceFactura(alcance) {
     "</dl>" + detalle + "</div>";
 }
 
+function pintarAcuse(acuse) {
+  if (!acuse) return "";
+  const codigo = acuse.codigo ? "<code>" + escapar(acuse.codigo) + "</code>" : "Sin código en la cabecera";
+  const resultado = acuse.resultado ? " · " + escapar(acuse.resultado) : "";
+  if (acuse.es_consulta) {
+    return "<div class='acuse-resumen'><p><b>Respuesta a una consulta de facturas</b></p>" +
+      "<p>Código de la consulta " + codigo + "</p></div>";
+  }
+  const facturas = acuse.facturas.map(factura => {
+    const identidad = [factura.numero || "Sin número", factura.fecha, factura.nif].filter(Boolean);
+    const estados = factura.estados.map(estado => estado
+      ? "<code>" + escapar(estado) + "</code>" : "sin estado");
+    return "<li>" + escapar(identidad.join(" · ")) + " · " + estados.join(", ") + "</li>";
+  }).join("");
+  return "<div class='acuse-resumen'><p><b>Respuesta del servicio</b> " + codigo + resultado + "</p>" +
+    "<p>La operación solicitada no consta en el acuse.</p>" +
+    (facturas ? "<details><summary>Estado por factura (" + acuse.facturas.length + ")</summary>" +
+      "<ul>" + facturas + "</ul></details>" : "<p>El acuse no trae referencias de facturas.</p>") +
+    "</div>";
+}
+
+function pintarFichaDocumento(doc, corto, incluirAcuse = true) {
+  return (incluirAcuse ? pintarAcuse(doc.acuse) : "") +
+    pintarAlcanceFactura(doc.alcance_factura) + pintarIncidencias(doc.incidencias, corto);
+}
+
 // Los ficheros del informe, enteros o en corto. Aparte de `pintarInforme`
 // porque la casilla los repinta sin tocar lo demás.
 function pintarDocumentos(datos) {
@@ -1739,13 +1784,12 @@ function pintarDocumentos(datos) {
     if (doc.choca && doc.conforme) estado += " Choca con otro fichero (ver abajo).";
     const cabecera =
       "<header><div class='nombre'>" + escapar(doc.nombre) + "</div>" +
-      "<div class='estado'>" + estado + "</div></header>";
+      "<div class='estado'>" + (doc.acuse ? "<b>Comprobación local.</b> " : "") + estado + "</div></header>";
     return cerrados
       ? "<details class='documento' data-n='" + n + "'><summary>" + cabecera +
         "</summary></details>"
-      : "<div class='documento'>" + cabecera +
-        pintarAlcanceFactura(doc.alcance_factura) +
-        pintarIncidencias(doc.incidencias, corto) + "</div>";
+      : "<details class='documento' open><summary>" + cabecera + "</summary>" +
+        pintarFichaDocumento(doc, corto, datos.documentos.length > 1) + "</details>";
   }).join("");
 }
 
@@ -1795,6 +1839,62 @@ function pintarParte(p, numero, clase = "") {
     "</li>";
 }
 
+// «campo» también puede traer nombres de facturas, rutas de XML o valores.
+// Solo pasan los nombres de campo que se han fijado aquí, nunca un prefijo
+// que se pueda completar con texto del documento.
+const CAMPOS_COMPARTIBLES = new Set([
+  "Identificador de especificación", "Identificador de especificación (CustomizationID)",
+  "Identificadores de IVA", "Desglose de IVA", "Categoría de IVA", "Importe total de impuestos",
+  "Base imponible total", "Suma de importes de línea", "Líneas de factura",
+  "Total con impuestos", "Total a pagar", "Tipo de documento", "Formato",
+  "Fecha de entrega o periodo de facturación", "País de entrega",
+]);
+let versionDelValidador = "";
+
+function textoDelDiagnostico(datos, incidencias) {
+  const unicos = (valores) => [...new Set(valores.filter(Boolean))].sort();
+  const alcances = datos.documentos.map(doc => doc.alcance_factura).filter(Boolean);
+  const formatos = datos.resumen_recuento.formatos.map(formato => formato.nombre);
+  const perfiles = unicos(alcances.map(alcance => alcance.declarado));
+  const reglas = unicos(alcances.map(alcance => alcance.version));
+  const lineas = ["Diagnóstico de Glosa-e"];
+  if (versionDelValidador) lineas.push("Validador " + versionDelValidador);
+  if (formatos.length) lineas.push("Formatos: " + formatos.join(", "));
+  if (perfiles.length) lineas.push("Perfiles declarados: " + perfiles.join(", "));
+  if (reglas.length) lineas.push("Versiones del CEN: " + reglas.join(", "));
+  const codigos = unicos(incidencias
+    .filter(inc => CON_FICHA.has(inc.codigo) && ["error", "aviso", "nota"].includes(inc.gravedad))
+    .map(inc => inc.gravedad.toUpperCase() + " " + inc.codigo +
+      (CAMPOS_COMPARTIBLES.has(inc.campo) ? " · Campo: " + inc.campo : "") +
+      " · https://www.glosa-e.com/codigo-" + inc.codigo));
+  return lineas.concat("", codigos.length ? codigos : ["No hay códigos con ficha en el diagnóstico."],
+    ["", "https://www.glosa-e.com/incidencias"]).join("\n");
+}
+
+function irACorreccion(datos) {
+  const cajas = [...$("documentos").children];
+  const cruzadas = $("incidencias-cruzadas");
+  let destino;
+  for (const gravedad of ["error", "aviso"]) {
+    const n = datos.documentos.findIndex(doc => doc.incidencias.some(inc => inc.gravedad === gravedad));
+    if (n !== -1) {
+      const caja = cajas[n];
+      caja.open = true;
+      pintarDocumentoCerrado(caja);
+      destino = caja.querySelector(".glosa." + gravedad + ", .apunte." + gravedad);
+    } else {
+      destino = cruzadas?.querySelector(".glosa." + gravedad);
+    }
+    if (destino) break;
+  }
+  destino ||= cajas[datos.documentos.findIndex(doc => !doc.validado)]?.querySelector("summary");
+  if (!destino) return;
+  destino.classList.add("destino-correccion");
+  if (!destino.matches("summary")) destino.tabIndex = -1;
+  destino.focus({preventScroll: true});
+  destino.scrollIntoView({block: "start"});
+}
+
 function pintarInforme(datos) {
   const partes = [];
 
@@ -1827,15 +1927,28 @@ function pintarInforme(datos) {
   // varios, el recuento que escribe Python, que es donde se decide qué cuenta
   // como correcto.
   const uno = datos.documentos.length === 1;
+  const acuse = uno ? datos.documentos[0].acuse : null;
+  const diagnostico = textoDelDiagnostico(datos, todas);
   partes.push(
     "<div class='veredicto " + clase + "'>" +
-      "<p class='cabeza'><span class='rotulo'>Informe</span>" +
+      "<p class='cabeza'><span class='rotulo'>" +
+        (acuse ? (acuse.es_consulta ? "Informe de la consulta" : "Informe del acuse") : "Informe") + "</span>" +
         (uno ? "<span class='de'>" + escapar(datos.documentos[0].nombre) + "</span>"
              : "<span>" + escapar(datos.resumen_recuento.estado) + "</span>") +
       "</p>" +
+      (acuse ? "<p class='rotulo'>Resultado de Glosa-e</p>" : "") +
       "<h3>" + titulo + "</h3>" +
       (notas ? "<p>" + plural(notas, "nota de alcance o contexto", "notas de alcance o contexto") + ".</p>" : "") +
       "<p class='red' id='red-informe'></p>" +
+      pintarAcuse(acuse) +
+      "<div class='acciones-informe'>" +
+        (errores || avisos || sinMirar ? "<button type='button' id='ver-correccion'>Ver qué corregir</button>" : "") +
+        "<button type='button' id='copiar-diagnostico'>Copiar diagnóstico</button>" +
+      "</div>" +
+      "<p id='diagnostico-copiado' role='status'></p>" +
+      "<details class='diagnostico-informe' id='diagnostico-completo'>" +
+      "<summary>Ver el diagnóstico para compartir</summary>" +
+      "<pre id='diagnostico-texto' tabindex='-1'>" + escapar(diagnostico) + "</pre></details>" +
     "</div>"
   );
 
@@ -1879,7 +1992,7 @@ function pintarInforme(datos) {
 
   if (datos.cruzadas.length) {
     partes.push(
-      "<div class='documento'>" +
+      "<div class='documento' id='incidencias-cruzadas'>" +
         "<header><div class='nombre'>Entre ficheros</div>" +
         "<div class='estado'>Solo se ve mirándolos todos a la vez.</div></header>" +
         datos.cruzadas.map(pintarGlosa).join("") +
@@ -1903,6 +2016,8 @@ function pintarInforme(datos) {
 
   $("informe").innerHTML = partes.join("");
   if (datos.recuento) $("copiar-recuento").addEventListener("click", copiarRecuento);
+  $("ver-correccion")?.addEventListener("click", () => irACorreccion(datos));
+  $("copiar-diagnostico").addEventListener("click", () => copiarTextoDelInforme("diagnostico"));
   // Cambiar la casilla repinta solo los ficheros: el resto del informe no
   // cambia, y repintarlo entero lo llevaría otra vez arriba.
   const casilla = $("con-explicacion");
@@ -1919,12 +2034,22 @@ function pintarInforme(datos) {
 // y algunos navegadores tampoco dentro de un marco: en ninguno de esos casos
 // hay que dejar el botón sin respuesta.
 function copiarRecuento() {
-  const texto = $("recuento-texto").textContent;
-  const dice = (frase) => { $("recuento-copiado").textContent = frase; };
+  copiarTextoDelInforme("recuento");
+}
+
+function copiarTextoDelInforme(nombre) {
+  const origen = $(nombre + "-texto");
+  const desplegable = $(nombre + "-completo");
+  const estado = $(nombre + "-copiado");
+  const texto = origen.textContent;
+  const dice = (frase) => { estado.textContent = frase; };
   const aMano = () => {
-    $("recuento-completo").open = true;
+    if (!origen.isConnected) return;
+    desplegable.open = true;
+    origen.tabIndex = -1;
+    origen.focus();
     const rango = document.createRange();
-    rango.selectNodeContents($("recuento-texto"));
+    rango.selectNodeContents(origen);
     const seleccion = window.getSelection();
     seleccion.removeAllRanges();
     seleccion.addRange(rango);
@@ -1958,7 +2083,8 @@ async function empezar() {
   $("riel").style.width = "0";
   hechas = 0;
   try {
-    const { total, paquete } = await Glosa.arrancar(marcar);
+    const { total, paquete, rueda } = await Glosa.arrancar(marcar);
+    versionDelValidador = /\/factura_e-(\d+(?:\.\d+)+)-[^/]+\.whl$/.exec(rueda)?.[1] || "";
     listo = true;
     $("arranque").classList.add("listo");
     $("arranque-titulo").textContent = "Listo en " + total + " s";

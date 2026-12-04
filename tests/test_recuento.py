@@ -339,7 +339,15 @@ def test_la_portada_lo_pinta_escapado_y_lo_deja_copiar():
     assert "<pre id='recuento-texto'>\" + escapar(datos.recuento) + \"</pre>" in pintar
     assert pintar.index('$("informe").innerHTML = partes.join("");') < pintar.index(
         '$("copiar-recuento").addEventListener("click", copiarRecuento)')
-    copiar = portada.split("function copiarRecuento() {")[1].split("\n}\n")[0]
-    assert copiar.index('$("recuento-completo").open = true;') < copiar.index("rango.selectNodeContents")
+    assert 'copiarTextoDelInforme("recuento");' in portada
+    copiar = portada.split("function copiarTextoDelInforme(nombre) {")[1].split("\n}\n")[0]
+    assert copiar.index("desplegable.open = true;") < copiar.index("rango.selectNodeContents")
     assert "navigator.clipboard.writeText(texto).then(" in copiar and ", aMano);" in copiar
     assert "if (!navigator.clipboard || !navigator.clipboard.writeText) { aMano(); return; }" in copiar
+    assert "escapar(diagnostico)" in pintar
+    diagnostico = portada.split("function textoDelDiagnostico(")[1].split("\n}\n")[0]
+    # El campo de la incidencia puede incluir un identificador. Solo se copia
+    # cuando coincide entero con uno de los rótulos fijados para soporte.
+    assert 'CAMPOS_COMPARTIBLES.has(inc.campo) ? " · Campo: " + inc.campo : ""' in diagnostico
+    for atributo in ("inc.mensaje", "inc.esperado", "inc.encontrado", "doc.nombre", "alcance.perfil"):
+        assert atributo not in diagnostico

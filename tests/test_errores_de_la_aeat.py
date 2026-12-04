@@ -1,6 +1,6 @@
 """La lista de mensajes de error de la solución pública, del fichero de la AEAT.
 
-Está en el Portal de Desarrolladores de la AEAT con fecha del 23-11-2026, y
+Está en el Portal de Desarrolladores de la AEAT con fecha del 30-11-2026, y
 `validador/errores_de_la_aeat.py` la lleva generada por
 `herramientas/errores_de_la_aeat.py`. Tres cosas:
 
@@ -45,7 +45,7 @@ def test_volver_a_generar_da_exactamente_lo_mismo(tmp_path):
 
 
 def test_la_fecha_es_la_de_la_cabecera():
-    assert errores_de_la_aeat.PUBLICADA == "23-11-2026"
+    assert errores_de_la_aeat.PUBLICADA == "30-11-2026"
     assert f"con fecha del {errores_de_la_aeat.PUBLICADA}" in " ".join(errores_de_la_aeat.__doc__.split())
 
 
@@ -115,15 +115,13 @@ def test_un_mensaje_sin_regla_fuera_de_los_dos_apartados_se_niega(tmp_path, cabe
         generador.tablas(camino)
 
 
-# --- 3. Lo que se contó a mano el 23-11-2026 ---------------------------------------
+# --- 3. El contenido del fichero del 30-11-2026 -----------------------------------
 
-def test_trae_lo_que_se_conto_a_mano():
-    """316 reglas con 461 mensajes, y 52 sin regla: 36 en el primer apartado
-    y 16 en el segundo, contados con grep ese día (líneas 2 a 37 y 40 a 55)."""
+def test_trae_los_recuentos_del_fichero():
     assert len(errores_de_la_aeat.REGLAS) == 316
-    assert sum(len(m) for m in errores_de_la_aeat.REGLAS.values()) == 461
-    assert len(errores_de_la_aeat.GENERALES) == 36
-    assert len(errores_de_la_aeat.COMUNES) == 16
+    assert sum(len(m) for m in errores_de_la_aeat.REGLAS.values()) == 463
+    assert len(errores_de_la_aeat.GENERALES) == 37
+    assert len(errores_de_la_aeat.COMUNES) == 21
 
 
 def test_los_cuatro_codigos_del_ejemplo_de_la_aeat():

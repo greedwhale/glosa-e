@@ -2218,6 +2218,14 @@ def montar_sitio(
             shutil.rmtree(destino)
             raise SinPagina(_sin_cierre_del_cuerpo(sin_cierre))
 
+    # Cloudflare conserva en la barra la ruta errónea, incluso si tiene
+    # varias carpetas. Los recursos y enlaces de esta página salen de la raíz.
+    no_encontrada = destino / "404.html"
+    if no_encontrada.is_file():
+        texto_404, _ = _a_la_limpia(no_encontrada.read_text(encoding="utf-8"))
+        texto_404 = re.sub(r'\b(href|src)="\./', r'\1="/', texto_404)
+        no_encontrada.write_text(texto_404, encoding="utf-8")
+
     # Las fechas apuntadas a mano. El catálogo lista todos los códigos, así que
     # una regla nueva también lo cambia: lleva la más nueva de las dos.
     for nombre, (dia, _) in fechas.items():

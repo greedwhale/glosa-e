@@ -197,7 +197,8 @@ class TestPanel:
             f"{DOMINIO}/novedades.xml", f"{DOMINIO}/bitacora.xml"]
         # Sin guion no hay con qué copiar: el botón nace escondido y la
         # plantilla lo enseña.
-        assert hecho.count(" hidden>Copiar la dirección</button>") == 2
+        assert " hidden>Copiar enlace Atom de novedades</button>" in hecho
+        assert " hidden>Copiar enlace Atom del blog</button>" in hecho
 
     def test_la_plantilla_de_verdad_lleva_su_hueco_y_el_guion_de_copiar(self):
         plantilla = (WEB / novedades.NOMBRE).read_text(encoding="utf-8")
@@ -208,7 +209,7 @@ class TestPanel:
         assert "navigator.clipboard.writeText(boton.dataset.copiar)" in guion
         # Si el navegador no deja copiar, la dirección se enseña: un botón que
         # no hace nada al tocarlo es peor que no tenerlo.
-        assert "catch" in guion and "replaceWith" in guion
+        assert "catch" in guion and "direccion.select()" in guion
 
 
 class TestCanal:

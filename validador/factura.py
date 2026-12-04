@@ -342,6 +342,7 @@ def _comprobar_documento(informe, raiz, hoy, catalogo, almacen, listas, sintacti
     )
     informe.incidencias.extend(incidencias)
     informe.mirado = _mirado(deteccion, catalogo)
+    informe.acuse = acuses.resumen(raiz, deteccion)
     informe.contenido_medido = mensajes.medido_entero(raiz, deteccion)
     informe.contenido_factura_medido = (
         raiz is not None and en16931.sintaxis_de_factura(deteccion) is not None

@@ -117,6 +117,22 @@ class TestSeReconoce:
         assert informe.mirado
         assert not [i for i in informe.incidencias if i.codigo.startswith("XSD-")]
         assert informe.validado and informe.conforme
+        assert informe.acuse is not None
+        assert informe.acuse.codigo == "200"
+        assert informe.acuse.facturas[0].estados == ("200",)
+
+    def test_el_resumen_agrupa_los_estados_solo_con_identidad_completa(self, catalogo):
+        referencias = [
+            factura_(estado="BR-01"), factura_(estado="SPFE-CORE-18"),
+            factura_(estado="SPFE-CORE-18"), factura_(estado="BR-01", nif="B00000001"),
+            factura_(estado="BR-01", nif=""), factura_(estado="SPFE-CORE-18", nif=""),
+        ]
+        resumen = medir(acuse(cabecera("400", "Rechazo completo", referencias)), catalogo).acuse
+        assert resumen is not None and resumen.codigo == "400"
+        assert resumen.resultado == acuses.CABECERAS["400"]
+        assert [f.estados for f in resumen.facturas] == [
+            ("BR-01", "SPFE-CORE-18"), ("BR-01",), ("BR-01",), ("SPFE-CORE-18",),
+        ]
 
     def test_sin_su_esquema_sale_sin_comprobar(self):
         """Lo que vale de un acuse es su forma: sin ella no se da por bueno."""
@@ -240,7 +256,7 @@ class TestCadaFactura:
         assert aviso.gravedad == AVISO
         assert aviso.encontrado == "4711"
         assert '"NIF no censado"' in aviso.mensaje
-        assert "la lista de mensajes de error de la AEAT del 23-11-2026" in aviso.mensaje
+        assert "la lista de mensajes de error de la AEAT del 30-11-2026" in aviso.mensaje
 
     def test_un_codigo_que_no_es_de_ninguna_familia_no_se_adivina(self):
         aviso = una(medir(acuse(cabecera("400", "", [factura_(estado="4711", descripcion="NIF no censado")]))),
@@ -324,7 +340,7 @@ class TestNoTodoAcuseEsUnaRemision:
 # --- Los códigos de error de cada factura ----------------------------------------
 #
 # Una regla de la norma europea con ficha se explica. Una de la solución
-# pública (SPFE-, BR-ES) se busca, desde el 23-11-2026, en la lista de
+# pública (SPFE-, BR-ES) se busca, desde el 30-11-2026, en la lista de
 # mensajes de error que la AEAT publicó ese día; hasta entonces se nombraba y
 # no se traducía. Ningún texto publicado dice en qué campo del acuse va el
 # código: se busca en el estado y en la descripción.
@@ -363,19 +379,19 @@ class TestLosCodigosDeRechazo:
         aviso = self._aviso(codigo, "Campo mal informado")
         assert (f"{codigo} tiene la forma de los códigos de la solución pública, pero "
                 "no está en la lista de mensajes de error de la AEAT del "
-                "23-11-2026") in aviso.mensaje
+                "30-11-2026") in aviso.mensaje
         assert f"la regla {codigo} de la norma europea" not in aviso.mensaje
         assert '"Campo mal informado"' in aviso.mensaje
 
     # Lo que sigue sale del ejemplo de la AEAT (el 09, ValidationInvoiceSOAP,
-    # corregido el 19-11-2026) y de su lista del 23-11-2026.
+    # corregido el 19-11-2026) y de su lista del 30-11-2026.
 
     def test_con_el_mensaje_de_su_regla(self):
         aviso = self._aviso("SPFE-CORE-18", "El valor del identificador de la cuenta de "
                             "pago (BT-84) debe ser un IBAN válido: /Invoice/cac:PaymentMeans")
         assert ("SPFE-CORE-18 es una regla propia de la solución pública, y la "
                 "descripción es uno de sus 4 mensajes en la lista de mensajes de "
-                "error de la AEAT del 23-11-2026.") in aviso.mensaje
+                "error de la AEAT del 30-11-2026.") in aviso.mensaje
         assert "no es ese" not in aviso.mensaje and "ninguno de ellos" not in aviso.mensaje
 
     def test_con_un_mensaje_general_lo_dice_y_no_elige(self):
@@ -410,7 +426,7 @@ class TestLosCodigosDeRechazo:
 
     def test_sin_descripcion_da_lo_que_dice_la_lista(self):
         aviso = self._aviso("SPFE-LIST-01")
-        assert ('la lista de mensajes de error de la AEAT del 23-11-2026 le da '
+        assert ('la lista de mensajes de error de la AEAT del 30-11-2026 le da '
                 'un mensaje, "El valor del campo Código de tipo de factura es '
                 'incorrecto".') in aviso.mensaje
         assert "La descripción" not in aviso.mensaje
@@ -433,7 +449,7 @@ class TestLosCodigosDeRechazo:
     def test_el_glosario_cuenta_las_tres_familias(self):
         from validador import glosario
         ficha = glosario.CODIGOS["SPFE-ACUSE-RECHAZADA"]
-        for trozo in ("BR-CO-16", "SPFE-CORE", "SPFE-LIST", "BR-ES", "23-11-2026",
+        for trozo in ("BR-CO-16", "SPFE-CORE", "SPFE-LIST", "BR-ES", "30-11-2026",
                       "mensajes generales"):
             assert trozo in ficha, trozo
 

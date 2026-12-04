@@ -41,7 +41,7 @@ import html
 import re
 from pathlib import Path
 
-from validador import normas
+from validador import errores_de_la_aeat, normas
 from validador.codigos import (
     Codigo,
     SinLeer,
@@ -56,6 +56,34 @@ NOMBRE = "incidencias.html"
 # La marca de la plantilla donde se pega el catálogo. Si desaparece, montar
 # la página no falla solo: publica una página sin un solo código.
 HUECO = "<!-- AQUI VA EL CATALOGO -->"
+HUECO_RECHAZOS = "<!-- AQUI VA LA LISTA DE LA AEAT -->"
+FUENTE_RECHAZOS = ("https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/"
+                  "EEDD/Facturacion-electronica/errores_negocio.properties")
+
+
+def ancla_de_rechazo(codigo: str) -> str:
+    return f"rechazo-{codigo}"
+
+
+def _rechazos_aeat() -> str:
+    # El índice también se puede abrir sin JavaScript. El prefijo del ancla
+    # preserva la ficha del validador cuando ambos usan el mismo código.
+    partes = [
+        '<details id="rechazos-aeat">',
+        '<summary>Rechazos de la solución pública (AEAT)</summary>',
+        f'<p>Lista de la AEAT del {errores_de_la_aeat.PUBLICADA}. '
+        'Busca el código tal como sale en el acuse y contrasta su mensaje. '
+        'El acuse también puede traer un mensaje general.</p>',
+        f'<p><a href="{FUENTE_RECHAZOS}">Lista oficial de la AEAT</a></p>',
+        '<dl>',
+    ]
+    for codigo, mensajes in sorted(errores_de_la_aeat.REGLAS.items()):
+        ancla = html.escape(ancla_de_rechazo(codigo), quote=True)
+        partes.append(f'<dt id="{ancla}" tabindex="-1"><code>{html.escape(codigo)}</code></dt>')
+        lista = "".join(f"<li>{html.escape(mensaje)}</li>" for mensaje in mensajes)
+        partes.append(f"<dd><ul>{lista}</ul></dd>")
+    partes.extend(("</dl>", "</details>"))
+    return "\n".join(partes)
 # Lo que solo tiene sentido en el catálogo —su titular, el buscador y el
 # filtro— y que en la página de un código suelto sobra. Va marcado en la
 # plantilla en vez de duplicar el armazón en un séptimo fichero: cabecera,
@@ -233,6 +261,9 @@ def montar_pagina(plantilla: Path, destino: Path,
             "catálogo. Sin ella se publicaría la página con el hueco vacío y "
             "sin un solo código, que es de las cosas que no dan error."
         )
+    if texto.count(HUECO_RECHAZOS) != 1:
+        raise ValueError(f"«{plantilla}» debe llevar una vez la marca {HUECO_RECHAZOS}.")
+    texto = texto.replace(HUECO_RECHAZOS, _rechazos_aeat())
     destino.write_text(texto.replace(HUECO, _cuerpo(codigos, sin_leer)), encoding="utf-8")
     return len(codigos)
 

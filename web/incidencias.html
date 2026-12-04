@@ -66,6 +66,11 @@
 }
 .buscador input:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 .buscador .cuantos { font-size: var(--t1); color: var(--tenue); }
+#rechazos-aeat { margin: 1rem 0 1.5rem; }
+#rechazos-aeat summary { cursor: pointer; }
+#rechazos-aeat dt { scroll-margin-top: 8rem; }
+#rechazos-aeat dt:target { color: var(--acento); outline: 2px solid currentColor; }
+#rechazos-aeat dd { margin: 0 0 1rem; }
 /* Un enlace de texto y no un botón con caja: es una aclaración del contador,
    no una acción principal que compita con el buscador. */
 .buscador .ampliar {
@@ -245,17 +250,21 @@ section > .texto { overflow-wrap: break-word; }
 <!-- SOLO EL CATALOGO -->
     <div class="portada">
       <h1>Qué significa cada aviso</h1>
-      <p>Si te ha salido un código en un informe, aquí está lo que quiere
-      decir: qué gravedad tiene, a qué norma responde y en qué parte del
-      validador se emite. Cada uno tiene además su propia página, con la norma
-      de la que sale y la línea que lo escribe: pulsa el código.</p>
+      <p>Consulta los códigos del informe de Glosa-e o los que devuelve la
+      solución pública de la AEAT en sus acuses. Si un código aparece en
+      ambos sitios, fíjate en el origen del mensaje.</p>
 
       <p class="buscador">
         <input type="search" id="filtro" placeholder="Filtrar por código o por texto"
-               aria-label="Filtrar los códigos">
+               aria-label="Filtrar los códigos" aria-describedby="cuantos">
         <span class="cuantos" id="cuantos" aria-live="polite"></span>
         <button type="button" class="ampliar" id="ampliar" hidden></button>
       </p>
+      <p id="coincidencia-aeat" hidden>
+        <a id="enlace-rechazo"></a>
+      </p>
+      <!-- AQUI VA LA LISTA DE LA AEAT -->
+      <h2>Códigos del validador Glosa-e</h2>
     </div>
 <!-- /SOLO EL CATALOGO -->
 
@@ -298,6 +307,9 @@ const filtro = document.getElementById("filtro");
 const cuantos = document.getElementById("cuantos");
 const ampliar = document.getElementById("ampliar");
 const resumen = document.getElementById("resumen");
+const rechazos = document.getElementById("rechazos-aeat");
+const coincidencia = document.getElementById("coincidencia-aeat");
+const enlaceRechazo = document.getElementById("enlace-rechazo");
 const fichas = [...document.querySelectorAll(".codigo-ficha")];
 const secciones = [...document.querySelectorAll("main section")].filter((s) => s !== resumen);
 // Lo que dice el título de cada familia sin filtrar, para devolvérselo.
@@ -335,8 +347,19 @@ let anterior = "";
 
 function filtrar() {
   const q = plano(filtro.value.trim());
+  // Para un acuse, el cero y los guiones son parte del código oficial.
+  const rechazo = document.getElementById("rechazo-" + q.toUpperCase());
+  coincidencia.hidden = !rechazo;
+  if (rechazo) {
+    enlaceRechazo.textContent = "Ver " + q.toUpperCase() + " en la lista de la AEAT";
+    enlaceRechazo.href = "#" + rechazo.id;
+  }
   // Cada búsqueda nueva empieza por los nombres.
-  if (q !== anterior) { conTexto = false; anterior = q; }
+  if (q !== anterior) {
+    conTexto = false;
+    rechazos.open = false;
+    anterior = q;
+  }
   const { porCodigo, porTexto, vistas } = elegir(q, datos, conTexto);
   for (const d of datos) {
     // Esconde porque glosa.css obliga a `[hidden]`: sin esa regla, el
@@ -367,6 +390,7 @@ function filtrar() {
   } else {
     cuantos.textContent = n + " de " + total + (n ? ", por la explicación" : "");
   }
+  if (rechazo) cuantos.textContent += " en Glosa-e. Hay una coincidencia exacta en la AEAT.";
   // Solo cuando hay de las dos clases; si no, no hay nada que añadir ni quitar.
   ampliar.hidden = !(q && porCodigo.length && n);
   ampliar.textContent = conTexto
@@ -375,9 +399,25 @@ function filtrar() {
                : "Ver " + n + " más que lo mencionan en la explicación");
 }
 
+function mostrarRechazo() {
+  const destino = document.getElementById(location.hash.slice(1));
+  if (!destino || !rechazos.contains(destino)) return;
+  rechazos.open = true;
+  destino.focus({preventScroll: true});
+  destino.scrollIntoView();
+}
+
 filtro.addEventListener("input", filtrar);
 ampliar.addEventListener("click", () => { conTexto = !conTexto; filtrar(); });
+enlaceRechazo.addEventListener("click", () => {
+  rechazos.open = true;
+  if (location.hash === enlaceRechazo.hash) mostrarRechazo();
+});
+window.addEventListener("hashchange", mostrarRechazo);
+const codigoInicial = new URLSearchParams(location.search).get("codigo");
+if (codigoInicial && /^[a-z0-9-]{2,60}$/i.test(codigoInicial)) filtro.value = codigoInicial;
 filtrar();
+if (location.hash) mostrarRechazo();
 </script>
 <!-- /SOLO EL CATALOGO -->
 </body>

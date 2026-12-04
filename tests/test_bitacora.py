@@ -389,12 +389,15 @@ class TestLaFechaDelUltimoCambio:
         for slug in (
             "acuse-200-solucion-publica", "copia-fiel-comparada",
             "copia-fiel-nadie-traduce", "desglose-igic-cii", "edifact-reglas-de-2018",
-            "lista-de-errores-y-reglas", "mismo-xml-distintas-reglas",
+            "mismo-xml-distintas-reglas",
             "orden-contra-el-borrador", "precios-con-iva-incluido",
             "rectificativas-sin-bg-es-1", "validador-oficial-1-3-17",
         ):
             assert por_nombre[slug].cambiada.isoformat() == "2026-12-03", slug
             assert por_nombre[slug].cambiada > por_nombre[slug].fecha, slug
+        lista = por_nombre["lista-de-errores-y-reglas"]
+        assert lista.cambiada.isoformat() == "2026-12-04"
+        assert lista.fecha.isoformat() == "2026-11-24"
 
 
 # --- El canal Atom de la bitácora, desde el 25-10-2026 ------------------------

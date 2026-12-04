@@ -191,18 +191,32 @@
 <script>
 // Copia la dirección de un canal, que es lo que se pega en un lector de
 // noticias. Sin guion los botones no se ven y queda el enlace al canal; si el
-// navegador no deja copiar, el botón se cambia por la dirección, a la vista y
-// lista para seleccionar.
+// navegador no deja copiar, se muestra la dirección junto al botón y se
+// selecciona para que se pueda copiar desde el menú del navegador.
 for (const boton of document.querySelectorAll("button.copiar")) {
+  const estado = document.createElement("p");
+  estado.setAttribute("role", "status");
+  estado.hidden = true;
+  boton.after(estado);
+  let direccion;
   boton.hidden = false;
   boton.addEventListener("click", async () => {
+    estado.hidden = false;
     try {
       await navigator.clipboard.writeText(boton.dataset.copiar);
-      boton.textContent = "Copiada";
+      estado.textContent = "Enlace copiado.";
     } catch {
-      const direccion = document.createElement("code");
-      direccion.textContent = boton.dataset.copiar;
-      boton.replaceWith(direccion);
+      if (!direccion) {
+        direccion = document.createElement("input");
+        direccion.readOnly = true;
+        direccion.value = boton.dataset.copiar;
+        direccion.setAttribute("aria-label", boton.textContent.replace("Copiar enlace", "Enlace"));
+        direccion.style.maxWidth = "100%";
+        estado.before(direccion);
+      }
+      direccion.select();
+      direccion.focus();
+      estado.textContent = "El enlace está seleccionado. Puedes copiarlo desde el menú del navegador.";
     }
   });
 }

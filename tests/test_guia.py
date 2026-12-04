@@ -140,6 +140,10 @@ class TestLoQueContesta:
         ficha = datos["fichas"][datos["referencias"][codigo]]
         assert ficha["mensajes"] == list(errores_de_la_aeat.REGLAS[codigo])
         assert ficha["fuentes"][0][1].endswith("/errores_negocio.properties")
+        assert ficha["url"] == "./incidencias#rechazo-SPFE-CORE-18"
+        compartido = datos["fichas"][datos["referencias"]["BR-01"]]
+        assert compartido["tipo"] == "codigo"
+        assert compartido["rechazo_aeat"] == "./incidencias#rechazo-BR-01"
         assert guia._referencias(datos, "BR-CO-9999, BR CO 10 y BR-CO-10") == [
             "BR-CO-9999", "BR-CO-10"]
 
@@ -288,20 +292,20 @@ def _anclas_de(nombre: str) -> set[str]:
 
 
 class TestADondeManda:
-    def test_cada_enlace_lleva_a_algo_que_existe(self, datos):
+    def test_cada_enlace_lleva_a_algo_que_existe(self, datos, tmp_path):
         """Un guía que manda a una página que no está es peor que uno que
         calla. Cada dirección se resuelve contra lo que el sitio monta."""
         fichas_de_codigo = {pagina_incidencias.nombre_de(c.codigo)
                             for c in codigos_del_paquete()}
         del_blog = {e.nombre for e in bitacora.leer_entradas(WEB / bitacora.CARPETA)}
-        # Las secciones del catálogo no están en la plantilla: las escribe el
-        # montaje, una por familia, con este mismo nombre.
-        del_catalogo = {f"familia-{c.familia}" for c in codigos_del_paquete()}
+        # Tanto las familias como los rechazos reciben sus anclas al montar.
+        catalogo = tmp_path / pagina_incidencias.NOMBRE
+        pagina_incidencias.montar_pagina(WEB / pagina_incidencias.NOMBRE, catalogo)
+        del_catalogo = set(re.findall(r'\bid="([^"]+)"', catalogo.read_text(encoding="utf-8")))
         rotos = []
-        for ficha in datos["fichas"]:
-            url = ficha.get("url")
-            if not url:
-                continue
+        enlaces = [(ficha, ficha[clave]) for ficha in datos["fichas"]
+                   for clave in ("url", "rechazo_aeat") if ficha.get(clave)]
+        for ficha, url in enlaces:
             assert url.startswith("./"), (ficha["id"], url)
             camino, _, ancla = url[2:].partition("#")
             nombre = (camino or "index") + ".html"
@@ -446,7 +450,7 @@ class TestElAsistente:
         sin_el_espacio_de_nombres = texto.replace('"http://www.w3.org/2000/svg"', "")
         assert "http://" not in sin_el_espacio_de_nombres
         assert "https://" not in sin_el_espacio_de_nombres
-        assert "fetch(DATOS_EN)" in texto
+        assert 'fetch(desdeLaRaiz ? "/" + DATOS_EN.slice(2) : DATOS_EN)' in texto
 
     def test_dice_lo_que_es_y_lo_que_no(self, texto):
         for promesa in ("No es una inteligencia artificial", "No sale de tu navegador",

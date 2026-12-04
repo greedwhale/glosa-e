@@ -109,6 +109,17 @@ class TestLaPaginaQueSePublica:
 
     def test_no_queda_ningun_hueco_de_plantilla(self, pagina):
         assert pagina_incidencias.HUECO not in pagina
+        assert pagina_incidencias.HUECO_RECHAZOS not in pagina
+
+    def test_los_rechazos_tienen_sus_anclas_y_su_fuente(self, pagina):
+        from validador import errores_de_la_aeat
+
+        anclas = re.findall(r'<dt id="rechazo-([^"]+)"', pagina)
+        assert sorted(anclas) == sorted(errores_de_la_aeat.REGLAS)
+        assert f'Lista de la AEAT del {errores_de_la_aeat.PUBLICADA}' in pagina
+        assert f'href="{pagina_incidencias.FUENTE_RECHAZOS}"' in pagina
+        assert 'id="BR-01"' in pagina and 'id="rechazo-BR-01"' in pagina
+        assert 'id="rechazo-BR-ES-04"' in pagina and 'id="rechazo-BR-ES-4"' not in pagina
 
     def test_la_pagina_se_puede_leer_como_html(self, pagina):
         """Que lo generado no rompa la plantilla que lo envuelve.

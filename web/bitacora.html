@@ -62,7 +62,9 @@
 /* El índice. Cada fila es la fecha, el título y la entradilla, en ese orden:
    la fecha va primero porque en un sitio que publica medidas es el dato que
    dice si lo que sigue todavía vale. */
-.entradas { list-style: none; padding: 0; margin: 2.5rem 0 0; max-width: 40rem; }
+.tema-blog { margin: 2.5rem 0 0; }
+.tema-blog h2 { margin: 0 0 .8rem; }
+.entradas { list-style: none; padding: 0; margin: 0; max-width: 40rem; }
 .entradas li { border-top: 1px solid var(--borde); }
 .entradas li:last-child { border-bottom: 1px solid var(--borde); }
 .entradas a { display: block; padding: 1.4rem 0; text-decoration: none; color: inherit; }
@@ -110,7 +112,8 @@ article.entrada blockquote p { color: inherit; }
 
 /* Las tablas de cifras. Se miran, no se leen: números a la derecha y con
    cifras de ancho fijo, que si no una columna de cantidades no se compara. */
-.cuadro { overflow-x: auto; margin: 1.5rem 0 2rem; }
+.cuadro { overflow-x: auto; margin: 1.5rem 0 2rem; scroll-margin-top: 6rem; }
+.cuadro:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 .cuadro table { border-collapse: collapse; width: 100%; font-size: var(--t1); }
 .cuadro caption { text-align: left; color: var(--tenue); font-size: var(--t0); text-transform: uppercase; letter-spacing: .1em; font-weight: 600; padding-bottom: .6rem; }
 .cuadro th, .cuadro td { text-align: left; padding: .55rem .9rem .55rem 0; border-bottom: 1px solid var(--borde); }

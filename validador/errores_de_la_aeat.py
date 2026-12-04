@@ -7,15 +7,15 @@ mal es el lector, no esta tabla.
 De dónde sale
 -------------
 Del «Listado de códigos de error» del Portal de Desarrolladores de la AEAT,
-«SPFE - Validaciones y errores», con fecha del 23-11-2026 (la del servidor
+«SPFE - Validaciones y errores», con fecha del 30-11-2026 (la del servidor
 de la AEAT): los errores de negocio. El portal avisa de que puede cambiar al
 acabar el periodo de pruebas.
 
     https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/errores_negocio.properties
-    SHA-256 374926f3137704835fac9900257e4b4b4b4ba1cc5fe9b8c3e9e146820c90a687
+    SHA-256 ba7efd461dbd1b08348683a8c3795a8edec938dff5d19c6388afa6ee38a44f07
 
-Qué trae: 316 reglas con 461 mensajes, 36 mensajes de
-validaciones generales y 16 comunes a las reglas.
+Qué trae: 316 reglas con 463 mensajes, 37 mensajes de
+validaciones generales y 21 comunes a las reglas.
 
 Lo que hay que tener presente al usarlo
 ---------------------------------------
@@ -35,7 +35,7 @@ apartados del fichero, con su cabecera: `#MENSAJES VALIDACIONES GENERALES` y
 campo, y se copian tal cual, como las erratas.
 """
 
-PUBLICADA = "23-11-2026"
+PUBLICADA = "30-11-2026"
 
 REGLAS = {
     "BR-01": (
@@ -326,8 +326,8 @@ REGLAS = {
         "Importe a pagar (BT-115) = Importe total de factura, IVA incluido (BT-112) – Importe pagado (BT-113) + Importe del cargo cobrado en nombre de un tercero (BT-179) + Importe de redondeo (BT-114). Esperado: %s, Encontrado: %s.",
     ),
     "BR-CO-18": (
-        "Una factura debe tener al menos un grupo de desglose de IVA (BG-23).",
-        "La factura tiene un grupo de desglose de IVA (BG-23) duplicado. Cada combinación de Código de categoría de IVA (BT-151), Tipo impositivo de IVA (BT-152), Razón de exención (BT-120/BT-121) y código de bienes/servicios (BT-196, BT-213, BT-214). Clave dupicada: [%s].",
+        "Una factura debe tener al menos un grupo de desglose de IVA (BG-23) por combinación de código de categoría de IVA (BT-151, BT-95, BT-102), tipo de IVA (BT-152, BT-96, BT-103) y, en su caso, motivo de exención de IVA con su código (BT-194, BT-195, BT-173, BT-174, BT-175, BT-176) y código de bienes/servicios (BT-196, BT-213, BT-214). Falta grupo de desglose para la combinación: %s.",
+        "La factura no debe tener más de un grupo de desglose de IVA (BG-23) por combinación de código de categoría de IVA (BT-118), tipo de IVA (BT-119) y, en su caso, motivo de exención de IVA con su código (BT-120, BT-121) y código de bienes/servicios (BT-210). Combinación duplicada: %s.",
     ),
     "BR-CO-19": (
         "Si se utiliza el período de facturación (BG-14), la fecha de inicio del período de facturación (BT-73) o la fecha de fin del período de facturación (BT-74) deben estar completados, o ambos.",
@@ -659,22 +659,24 @@ REGLAS = {
         "El importe del IVA por categoría (BT-117) en el desglose del IVA (BG-23) donde el código de categoría de IVA (BT-118) es \"Gravamen Cero\" debe ser igual a 0 (cero).",
     ),
     "BR-ES-01": (
-        "La fecha de realización de las operaciones (BT-7), cuando se informe, debe ser distinta de la fecha de expedición de la factura (BT-2).",
+        "Solo puede haber una fecha efectiva de pago (BT-ES-2)",
     ),
     "BR-ES-02": (
-        "La fecha efectiva de pago (BT-ES-2), cuando se informe, debe ser igual o anterior a la fecha de expedición de la factura (BT-2).",
+        "Cuando se informe un grupo de Periodo de la factura recapitulativa (BG-14) la fecha de inicio del periodo de facturación (BT-73) es obligatoria",
+        "Cuando se informe un grupo de Periodo de la factura recapitulativa (BG-14) la fecha de fin del periodo de facturación (BT-74) es obligatoria",
     ),
     "BR-ES-03": (
-        "La fecha efectiva de pago (BT-ES-2), cuando se informe la fecha de realización de las operaciones (BT-7), debe ser igual o posterior a esta última.",
+        "Cuando se informe un grupo de Periodo de la factura recapitulativa (BG-14) la fecha de inicio (BT-73) y la fecha de fin (BT-74) deben estar incluidas en el mismo mes y año.",
     ),
     "BR-ES-04": (
-        "Cuando se informen la fecha de realización de las operaciones (BT-7) y la fecha de vencimiento del pago (BT-9), esta última deberá ser igual o posterior a la fecha de realización de las operaciones.",
+        "Cuando se informe un grupo de Periodo de la factura recapitulativa (BG-14) la fecha de inicio (BT-73) debe ser anterior a la fecha de expedición de la factura (BT-2)",
+        "Cuando se informe un grupo de Periodo de la factura recapitulativa (BG-14) la fecha de inicio (BT-73) debe ser anterior a la fecha fin del periodo de facturación (BT-74)",
     ),
     "BR-ES-05": (
-        "Cuando no se informe la fecha de realización de las operaciones (BT-7), la fecha de vencimiento del pago (BT-9), cuando se informe, deberá ser igual o posterior a la fecha de expedición de la factura (BT-2), salvo que el código de tipo de factura (BT-3) sea 384 o 471.",
+        "Cuando se informe un grupo de Periodo de la factura recapitulativa (BG-14) la fecha de fin (BT-74) debe ser igual o anterior a la fecha de expedición de la factura (BT-2)",
     ),
     "BR-ES-06": (
-        "El campo Tipo de proceso de negocio (BT-23) es obligatorio",
+        "Cuando se informe un grupo de Periodo de la factura recapitulativa (BG-14) y la fecha de realización de operaciones (BT-7), esta última debe estar comprendida entre la fecha de inicio (BT-73) y la fecha de fin (BT-74) del período.",
     ),
     "BR-ES-07": (
         "Si se ha cumplimentado BillingReference el identificador de la factura referenciada (BT-25) es obligatorio",
@@ -806,7 +808,7 @@ REGLAS = {
         "El valor del campo Tipo de Proceso de negocio está vacío o tiene un valor incorrecto.",
     ),
     "SPFE-CORE-27": (
-        "La página web del vendedor debe ser una URL válida",
+        "La página web del comprador debe ser una URL válida",
     ),
     "SPFE-CORE-28": (
         "Los valores de los campos de identificación del vendedor deben ser iguales",
@@ -822,7 +824,7 @@ REGLAS = {
         "El valor del campo código de moneda de contabilización del IVA (BT-6) es incorrecto.",
     ),
     "SPFE-CORE-32": (
-        "La página web del comprador debe ser una URL válida",
+        "La página web del vendedor debe ser una URL válida",
     ),
     "SPFE-CORE-33": (
         "El valor del campo identificación del contacto del vendedor debe ser igual a la identificación del vendedor",
@@ -992,6 +994,9 @@ REGLAS = {
     "SPFE-CORE-67": (
         "El valor del campo nombre del contacto del tercero debe ser igual al nombre del tercero",
     ),
+    "SPFE-CORE-68": (
+        "El valor del campo Importe pagado de los totales de la factura solo puede ser cero o venir vacío",
+    ),
     "SPFE-IDEN-01": (
         "IdOtro no permitido en emisor",
     ),
@@ -1123,9 +1128,6 @@ REGLAS = {
         "El valor del campo código de tipo de medios de pago no está permitido",
     ),
     "SPFE-LIST-17": (
-        "El valor del campo Importe pagado de los totales de la factura solo puede ser cero o venir vacío",
-    ),
-    "SPFE-LIST-18": (
         "El valor del campo Referencia de documento justificativo tiene un valor incorrecto",
     ),
     "SPFE-PLAT-01": (
@@ -1170,6 +1172,7 @@ GENERALES = (
     ("ERROR_CONTRADICTORIO_CODIGOS", "Error: Acción contradictoria para facturaNum_serie %s; Fecha_Exp:%s; Nif %s. Ya se encontró %s, no se puede aplicar %s"),
     ("ERROR_CODIGO_DUPLICADO", "Error: Acción duplicada %s para factura: Num_serie %s; Fecha_Exp:%s; Nif %s.\" Todos los documentos se rechazan."),
     ("ERROR_CODIGO_NO_RECONOCIDO", "ninguna (servicio no reconocido: %s)"),
+    ("ERROR_MAPEO_ANULADAS", "Campos obligatorios malformados o faltantes"),
 )
 
 COMUNES = (
@@ -1181,6 +1184,11 @@ COMUNES = (
     ("MENSAJE_EN_EL_NODO", "%s en el nodo %s"),
     ("ERROR_EN_EL_NODO", "Error en el nodo %s"),
     ("NO_EXISTE_FACTURA", "No existe factura sobre la que actuar"),
+    ("CODIGO_CATEGORIA_IVA", "código de categoría de IVA (%s)"),
+    ("TIPO_IVA", "tipo de IVA (%s)"),
+    ("MOTIVO_EXENCION_IVA", "motivo de exención de IVA (%s)"),
+    ("CODIGO_EXENCION_IVA", "código de exención de IVA (%s)"),
+    ("CODIGO_BIENES_SERVICIOS", "código de bienes/servicios (%s)"),
     ("BR-X-09_TAXAMOUNTMISSING", "Falta el campo TaxAmount en el desglose de IVA para la categoría '%s' (%s). Contexto: %s"),
     ("BR-X-09-TAXABLEAMOUNTMISSING", "Falta el campo TaxableAmount en el desglose de IVA para la categoría '%s'(%s). Contexto: %s"),
     ("BR-X-09-TAXRATEMISSING", "Falta la tasa de la categoría de IVA (Porcentaje) para calcular TaxAmount para la categoría '%s' (%s). Contexto: %s"),
