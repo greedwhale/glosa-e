@@ -7,8 +7,8 @@
 # páginas, la suite se niega hasta que pongas aquí la fecha del día en que se
 # publica y la huella nueva, que te dice ella.
 
-index.html        2026-12-03  028c897fa4bb
-banco.html        2026-12-03  920ab021540b
-sobre.html        2026-12-03  33b9447a5dca
-legal.html        2026-12-03  83b1322cb562
+index.html        2026-12-04  028c897fa4bb
+banco.html        2026-12-04  920ab021540b
+sobre.html        2026-12-04  33b9447a5dca
+legal.html        2026-12-04  83b1322cb562
 incidencias.html  2026-11-28  0fbd74979d1d
