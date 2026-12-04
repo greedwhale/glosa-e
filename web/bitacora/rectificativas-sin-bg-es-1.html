@@ -122,10 +122,21 @@
   <code>BT-ES-28</code> y <code>BT-ES-29</code>), y el número de la
   autorización, en <code>cbc:UUID</code> (<code>BT-ES-26</code>).</p>
 
-  <p>Lo único que no dice es si el identificador lleva el esquema delante o va
-  solo: cada fila da el valor, <code>RECT:TIPO</code>, y la lista da el
-  esquema aparte. Glosa-e espera el esquema seguido del valor, que es lo que
-  dice de qué lista es, y es criterio suyo, no de la orden.</p>
+  <p>El anexo I publica el calificador <code>RECT:TIPO</code> y el esquema
+  por separado. Glosa-e reconoce en <code>BT-122</code> tanto
+  <code>RECT:TIPO</code> como
+  <code>urn:aeat:names:specification:schema:RECT:TIPO</code>. Para la
+  modalidad aplica el mismo criterio con <code>RECT:MODALIDAD</code>.
+  Con el valor solo, la comprobación sigue y Glosa-e emite el aviso
+  <a href="./codigo-SPFE-CALIFICADOR.html"><code>SPFE-CALIFICADOR</code></a>.
+  El prefijo del borrador de abril, que incluía <code>ubl:</code>, queda
+  fuera de esa comprobación.</p>
+
+  <aside class="correccion">
+    <b>Corregida el 3 de diciembre de 2026.</b> El cuerpo aún decía que
+    Glosa-e exigía el prefijo. La actualización de octubre ya recogía las
+    dos formas que admite el validador. El ejemplo de arriba usa ese criterio.
+  </aside>
 
   <h2>El abono 381 y la categoría K, fuera</h2>
 
@@ -134,7 +145,8 @@
   <code>L4</code>. El 381 es el <b>abono</b> de la norma europea. Quien venga
   de Peppol, o de un programa pensado para Europa, está acostumbrado a
   corregir una factura con un abono 381. En la solución pública eso no existe:
-  la corrección es una factura 384 con sus datos rectificados. Y la
+  se usa <code>384</code> para la rectificativa o <code>471</code> si la
+  emite el destinatario. Y la
   <code>K</code> es la categoría de IVA de la entrega intracomunitaria. Una
   factura que cumple la EN 16931 puede, por tanto, <b>no pasar el anexo
   español</b>.</p>
@@ -153,13 +165,14 @@
     <li><b>Tipo y modalidad siempre, e importes cuando sustituyas con una única
     factura</b> con los importes correctos, que es el caso para el que la orden
     los prevé.</li>
-    <li><b>Corrige con 384, no con 381</b>, aunque tu programa lo haga así para
-    el resto de Europa.</li>
+    <li><b>Usa el código de rectificativa de la lista española.</b> La lista
+    L1 recoge el <code>384</code> para la rectificativa y el <code>471</code>
+    para la que emite el destinatario.</li>
   </ul>
 
   <h2>Qué hace Glosa-e con esto, hoy</h2>
 
-  <p><b>Actualizado el 13 de octubre de 2026.</b> Desde el 11 de octubre las
+  <p><b>Actualizada el 13 de octubre de 2026.</b> Desde el 11 de octubre las
   rectificativas se miden con la orden. Una rectificativa (<code>384</code> o
   <code>471</code>) tiene que traer un <code>BG-24</code> con el tipo
   (<code>RECT:TIPO</code>) y otro con la modalidad
@@ -214,9 +227,9 @@
       de la solución pública</a>, en el Portal de Entidades Desarrolladoras de
       la AEAT: el anexo I corregido, en un fichero del 21-10-2026, con hasta
       tres importes rectificados.</li>
-      <li><a href="https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Reuniones/Ejercicio_2026/Seminario_actualizacion_sobre_la_Solucion_Publica_de_Facturacion_Electronica__SPFE____10_09_2026/Seminario_actualizacion_sobre_la_Solucion_Publica_de_Facturacion_Electronica__SPFE____10_09_2026.html">Seminario
-      de la AEAT del 10-09-2026</a>, en el Portal de Entidades Desarrolladoras:
-      donde se anunciaron los cambios del anexo I.</li>
+      <li><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Reuniones/2026/Novedades_AnexoI_Seminario_10-9-26.pdf">Cambios
+      del anexo I presentados por la AEAT el 10-09-2026</a>. Las diapositivas
+      explican el traslado de las rectificativas al grupo <code>BG-24</code>.</li>
     </ul>
     <p class="metodo"><b>Cómo se comprobó.</b> Que el anexo de abril trae las
     listas de <code>L1</code> a <code>L8</code> se midió sobre la tabla del

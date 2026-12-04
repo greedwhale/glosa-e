@@ -235,7 +235,7 @@ def test_el_ejemplo_de_nota_de_la_portada_sale_de_verdad_como_nota():
     from validador.codigos import codigos_del_paquete
 
     texto = " ".join(PORTADA.read_text(encoding="utf-8").split())
-    assert "<code>BR-01</code> pide el código del pedido" in texto, (
+    assert "<code>BR-01</code></a> pide el identificador de la especificación" in texto, (
         "la FAQ de las gravedades ya no pone BR-01 de ejemplo: o se ha "
         "reescrito con otro código —y hay que cambiarlo aquí— o este guardián "
         "se ha quedado ciego")
@@ -575,10 +575,10 @@ def test_si_hay_buzon_publicado_la_politica_dice_quien_lo_aloja():
         pytest.skip("no hay correo publicado: no hay buzón que explicar")
 
     legal = LEGAL.read_text(encoding="utf-8")
-    assert "Y si me escribes" in legal, (
+    assert "<h3>Correo de contacto</h3>" in legal, (
         "hay un correo publicado y la política de privacidad no tiene el "
         "apartado que explica qué pasa con lo que se manda ahí")
-    assert "encargado" in legal, (
+    assert "<b>Zoho</b>" in legal and "encargado" in legal, (
         "la política no dice que el buzón lo lleva un encargado del "
         "tratamiento, que es lo que es en cuanto el correo no lo alojas tú")
 
@@ -670,8 +670,8 @@ def test_el_aviso_legal_dice_bajo_que_licencia_se_publica():
 # texto. Cambiar una palabra de la página, o de la ficha que la página pinta,
 # sin cambiar esto deja la suite en rojo.
 
-FECHA_DE_LA_POLITICA = "28 de noviembre de 2026"
-HUELLA_DE_LA_POLITICA = "d9b8d8da3948091342ac3ae4a7a1c10ce8e235ab38491ea7874dce0a1e2f683c"
+FECHA_DE_LA_POLITICA = "3 de diciembre de 2026"
+HUELLA_DE_LA_POLITICA = "339b35e72b073f20ec14c9c86578e34dcc16ad93559a1a9a4d31ea1e586ef284"
 
 
 def _texto_de_la_politica() -> str:

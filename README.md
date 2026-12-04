@@ -6030,18 +6030,16 @@ llegaba, leída en el HTML probado: `pointerover`, `mouseover`, `pointermove` y
 ni dedo, ni rueda, ni arrastre. **El robot mueve el ratón**, y con
 `pointermove` entre los gestos el validador arrancaba mientras él leía.
 
-Así que el arranque espera a un gesto que el robot no hace: tocar, hacer clic,
-una tecla, la rueda o arrastrar un fichero (`alPrimerGesto`, en `glosa.js`).
-Quien solo pasa el ratón por encima arranca en el primer clic, antes de soltar
-una factura. El `scroll` tampoco cuenta, porque lo dispara la propia página al
-abrir una pregunta por su ancla. Lo vigila
-`tests/test_arranque_al_primer_gesto.py`, con la lista de lo que hizo el
-robot, y la comprobación de producción le da el gesto con un `keydown`,
-porque abierta por un script la página se quedaba esperando sin error.
-
-Publicado eso (25928a6), la prueba en directo de la portada y la del banco
+Con ese cambio el arranque esperaba un gesto, como un clic, una tecla
+o arrastrar un fichero. Publicado eso (25928a6), la prueba en directo de la portada y la del banco
 salieron bien el mismo día, a las 12:26 y a las 12:27, y la portada en
 producción seguía arrancando con una tecla, lista en 13,2 s.
+
+Desde la revisión del 03-12-2026, la portada arranca cuando recibe un archivo,
+un texto pegado o una petición de ejemplo. En el banco arranca al pulsar
+«Ejecutar las pruebas». Para comprobar ambos recorridos en el navegador se pulsan
+sus controles. Una tecla suelta o la rueda durante la lectura ya no descargan
+el motor. Los controles iniciales los vigila `tests/test_arranque_al_primer_gesto.py`.
 
 Y el mismo día las cinco páginas sin fecha propia (portada, banco, Sobre
 Glosa-e, aviso legal y catálogo) la llevan en el sitemap, de

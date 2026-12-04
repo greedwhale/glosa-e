@@ -1,23 +1,21 @@
 <article class="entrada"
   data-fecha="2026-10-26"
-  data-titulo="Dos versiones del validador oficial, dos veredictos: lo que cambia la 1.3.17 para una factura española"
-  data-entradilla="El CEN publicó el 12 de octubre la versión 1.3.17 de su validador. Admite por fin los códigos de exención de España y devuelve al IGIC y al IPSI sus nombres de antes, pero en CII los cruza, deja de aceptar el prefijo de Grecia y sigue rechazando el IGIC al 0 %. En octubre, Peppol aún usaba la 1.3.16, por lo que una misma factura podía dar dos resultados."
-  data-titulo-corto="Lo que cambia la 1.3.17 del validador del CEN para España"
+  data-titulo="Qué cambia para una factura española con los artefactos EN 16931 1.3.17"
+  data-entradilla="Los artefactos EN 16931 1.3.17 del CEN incorporan los códigos de exención españoles. En CII cruzan los nombres del IGIC y del IPSI y siguen rechazando el IGIC al 0 %. En octubre, Peppol todavía usaba la versión 1.3.16."
+  data-titulo-corto="Qué cambia con los artefactos EN 16931 1.3.17"
   data-descripcion="Qué cambia en EN 16931 1.3.17 para España y cuándo la incorpora Peppol BIS Billing 3.1.0.">
 
   <time datetime="2026-10-26">26 de octubre de 2026</time>
-  <h1>Dos versiones del validador oficial, dos veredictos: lo que cambia la
-  1.3.17 para una factura española</h1>
+  <h1>Qué cambia para una factura española con los artefactos EN 16931 1.3.17</h1>
   <p class="lema">El CEN publicó el 12 de octubre la versión 1.3.17 de su
   validador. Admite por fin los códigos de exención de España y devuelve al
   IGIC y al IPSI sus nombres de antes, pero en CII los cruza, deja de aceptar
   el prefijo de Grecia y sigue rechazando el IGIC al 0 %. En octubre, Peppol aún usaba la 1.3.16, por lo que una misma factura podía dar dos resultados.</p>
 
-  <p>El <b>esquematrón</b> es el validador oficial de la norma europea de
-  factura electrónica, la EN 16931: un fichero de reglas que publica el CEN,
-  el comité que la escribe, y que muchas herramientas usan tal cual o copiado
-  para decir si una factura cumple. Hay uno por sintaxis, UBL y CII, y cada
-  cierto tiempo sale una versión. La 1.3.17 salió el 12 de octubre de 2026, y
+  <p>El CEN publica los <b>artefactos de validación</b> de EN 16931 que
+  se comparan aquí. Incluyen reglas Schematron y hojas XSLT para UBL y CII.
+  Una herramienta puede aplicarlos junto con otras reglas, según el perfil.
+  La 1.3.17 se publicó el 12 de octubre de 2026, y
   sigue siendo la de la edición de 2017 de la norma. La Comisión Europea, que
   lleva el registro de estos ficheros, da el 16 de noviembre como el día en que
   quien siga la norma debe tenerla ya en uso.</p>
@@ -92,7 +90,12 @@
 
   <p>Se avisó al CEN en la
   <a href="https://github.com/ConnectingEurope/eInvoicing-EN16931/issues/532">issue
-  #532</a>, que sigue abierta y sin respuesta.</p>
+  #532</a>. El 7 de noviembre, otro colaborador reprodujo el fallo en CII,
+  factura UBL y abono UBL, con el Schematron y las XSLT de la versión
+  1.3.17. La incidencia seguía abierta el 3 de diciembre.</p>
+
+  <p><b>Actualizada el 3 de diciembre de 2026.</b> Se incorporó la
+  reproducción independiente de la incidencia #532.</p>
 
   <h2>Los códigos de exención de España</h2>
 

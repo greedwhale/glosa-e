@@ -96,7 +96,7 @@ def test_cada_glosa_del_folio_es_la_que_escribe_el_validador(glosa):
 def _muestras() -> list[tuple[str, str, str]]:
     pagina = INDEX.read_text(encoding="utf-8")
     return re.findall(
-        r'<li><button type="button" data-ejemplo="([^"]+)" disabled>([^<]+)</button> '
+        r'<li><button type="button" data-ejemplo="([^"]+)">([^<]+)</button> '
         r'<span>([^<]+)</span></li>', pagina)
 
 

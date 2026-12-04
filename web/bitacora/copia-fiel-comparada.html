@@ -1,25 +1,32 @@
 <article class="entrada"
   data-fecha="2026-11-06"
   data-titulo="Un Facturae y su copia para la AEAT, comparados campo a campo"
-  data-entradilla="Quien emita en Facturae por una plataforma privada mandará a la AEAT una copia de cada factura en UBL, y la orden no publica qué campo va en cuál. Glosa-e compara ahora las dos y dice en qué no coinciden, y también lo que no compara. Medido con 20 parejas de tres orígenes, entre ellas las de un conversor de código abierto ejecutado de verdad: ningún aviso falso."
+  data-entradilla="Glosa-e compara un Facturae y su copia en UBL, señala las diferencias y explica qué campos quedan fuera. En la medición del 1 de noviembre de 2026 revisé los avisos de 20 parejas de tres orígenes y no encontré falsos avisos en esa muestra."
   data-titulo-corto="Un Facturae y su copia en UBL, comparados campo a campo"
-  data-descripcion="Glosa-e compara un Facturae con su copia fiel en UBL y dice en qué no coinciden y qué no compara. Medido con 20 parejas: ningún aviso falso.">
+  data-descripcion="Qué compara Glosa-e entre Facturae y su copia fiel en UBL y qué quedó fuera al revisar 20 parejas de tres orígenes.">
 
   <time datetime="2026-11-06">6 de noviembre de 2026</time>
   <h1>Un Facturae y su copia para la AEAT, comparados campo a campo</h1>
-  <p class="lema">Quien emita en Facturae por una plataforma privada mandará a
-  la AEAT una copia de cada factura en UBL, y la orden no publica qué campo va
-  en cuál. Glosa-e compara ahora las dos y dice en qué no coinciden, y también
-  lo que no compara. Medido con 20 parejas de tres orígenes: <b>ningún aviso
-  falso</b>.</p>
+  <p class="lema">Si abres un Facturae y su copia en UBL a la vez, Glosa-e
+  señala en qué campos difieren y cuáles quedan fuera. El 1 de noviembre de
+  2026 revisé los avisos de 20 parejas de tres orígenes. En esa muestra no
+  encontré falsos avisos.</p>
 
-  <p>La Orden HAC/1028/2026 pide que, cuando la factura no se emite por la
-  solución pública, se le mande una <b>copia fiel</b>: la misma
-  factura, en UBL, con los conceptos que tengan <i>correspondencia semántica
-  equivalente</i> (artículo 4.2). Se pide desde el 6 de octubre de 2027. La
-  orden dice qué lleva
-  la copia, en su anexo I, pero no trae una tabla que diga a qué campo de UBL va
-  cada campo de Facturae. Esa traducción la hace cada uno.</p>
+  <aside class="correccion">
+    <b>Actualizada el 3 de diciembre de 2026.</b> El texto acota el
+    calendario y el alcance de la medición de avisos.
+  </aside>
+
+  <p>El <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587#a4">artículo
+  4 de la orden</a> regula la copia fiel en UBL cuando la emisión o la
+  interconexión se hace fuera de la solución pública. La copia recoge los
+  conceptos con equivalente semántico contemplados en esa sintaxis y
+  respeta el contenido mínimo y el anexo I.</p>
+  <p>La primera fase empieza el 6 de octubre de 2027. La
+  <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295#df-4">disposición
+  final cuarta del real decreto</a> distingue el grupo que supera los
+  ocho millones de euros de volumen de operaciones, el resto y la fecha
+  de efectos para las plataformas privadas.</p>
 
   <p>Una copia mal traducida no siempre da error. La de la
   <a href="./bitacora-copia-fiel-nadie-traduce.html">entrada del 21 de
@@ -71,7 +78,7 @@
 
   <div class="cuadro">
   <table>
-    <caption>Parejas comparadas con el código publicado el 1 de noviembre</caption>
+    <caption>20 parejas comparadas el 1 de noviembre de 2026</caption>
     <thead><tr><th>De dónde</th><th>Parejas</th><th>Avisos falsos</th></tr></thead>
     <tbody>
       <tr><td>Las Facturae de prueba que publica Invopop, pasadas a UBL por su conversor de código abierto, ejecutado</td><td>9</td><td>0</td></tr>

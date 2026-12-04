@@ -1280,12 +1280,25 @@ class InformeLote:
         def norma(codigo: str) -> str:
             return normas.norma(codigo)[0]
 
+        correctos, con_errores, sin_comprobar = self._cuenta_ficheros()
+        estados = [
+            (correctos, "sin errores en lo comprobado"),
+            (con_errores, "con errores"),
+            (sin_comprobar, "sin comprobar"),
+        ]
+        # Esta misma línea va al encabezado y al texto que se copia. Aquí se
+        # cuenta qué se pudo comprobar de cada fichero, igual en ambos sitios.
+        estado = " · ".join(
+            f"{cantidad} {'fichero' if cantidad == 1 else 'ficheros'} {resultado}"
+            for cantidad, resultado in estados if cantidad
+        ) or "No hay ficheros en el recuento."
+
         lineas = [
             "Recuento de Glosa-e",
             "Solo códigos y cuentas: no lleva nombres de fichero, NIF, números de "
             "factura, fechas, importes ni nombres. Léelo antes de enviarlo.",
             "",
-            self.resumen(),
+            estado,
             "",
             "Formatos:",
         ]
@@ -1327,10 +1340,10 @@ class InformeLote:
         if not anclas and self.firmados:
             alcance.append("No se ha comprobado de quién son las firmas: no había anclas de confianza.")
         lineas.extend(["", *alcance])
-        correctos, con_errores, sin_comprobar = self._cuenta_ficheros()
         # El resumen de pantalla toma las mismas cuentas seguras que el texto
         # para compartir, sin pasar los datos del informe individual al recuento.
         resumen = {
+            "estado": estado,
             "correctos": correctos, "con_errores": con_errores, "sin_comprobar": sin_comprobar,
             "formatos": [{"nombre": formato, "ficheros": formatos[formato]} for formato in formatos_ordenados],
             "codigos": [{"gravedad": g, "codigo": c, "documentos": en_documentos[g, c],

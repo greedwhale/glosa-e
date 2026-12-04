@@ -664,45 +664,20 @@ async function conVigilante(faena) {
   }
 }
 
-// Llama a `hacer` una vez, al primer gesto de una persona: tocar la pantalla,
-// hacer clic, pulsar una tecla, girar la rueda o arrastrar un fichero.
-//
-// Es para el arranque. La prueba en directo de Search Console, y con ella
-// Solicitar indexacion, falla con "Se ha producido un error" en una pagina que
-// pone en marcha el validador mientras el robot la lee. Medido el 26-10-2026
-// con copias publicadas de la portada y del banco: con estos oyentes fallaban,
-// y sin ellos, con todo lo demas igual, pasaban.
-//
-// Mover el raton no cuenta, y eso solo se supo midiendo: el robot lo mueve.
-// Una pagina que solo apuntaba lo que le llegaba recibio, a los 121 ms y una
-// vez cada uno, `pointerover`, `mouseover`, `pointermove` y `mousemove`, y dos
-// `resize`; ni clic, ni tecla, ni dedo, ni rueda, ni arrastre. Con
-// `pointermove` en esta lista el validador arrancaba igual que antes, 121 ms
-// mas tarde. Quien la abre de verdad arranca en el primer clic, tecla o giro
-// de rueda, antes de soltar una factura.
-//
-// El `scroll` tampoco: lo dispara la pagina sola, al abrir una pregunta por su
-// ancla. Se desplaza con la rueda, el dedo o el teclado, y esos si estan.
-const GESTOS = ["pointerdown", "touchstart", "keydown", "wheel", "dragenter"];
-
-function alPrimerGesto(hacer) {
-  let hecho = false;
-  const una = () => {
-    if (hecho) return;
-    hecho = true;
-    GESTOS.forEach((g) => removeEventListener(g, una, true));
-    hacer();
-  };
-  GESTOS.forEach((g) => addEventListener(g, una, { capture: true, passive: true }));
-}
-
 // Arranca el validador entero. `avisar(etiqueta, segundos)` se llama al
 // terminar cada fase, para que cada pagina lo cuente como quiera.
 //
 // Va envuelto en el vigilante para que una conexion que se muere a la mitad
 // salga por el `catch` de la pagina en vez de quedarse cargando para siempre.
 async function arrancar(avisar) {
-  return conVigilante(() => arrancarDeVerdad(avisar));
+  try {
+    return await conVigilante(() => arrancarDeVerdad(avisar));
+  } catch (error) {
+    // Un manifiesto pedido sin conexión queda vacío. En un reintento debe
+    // volver a pedirse para poder verificar las huellas de lo que se carga.
+    MANIFIESTO = null;
+    throw error;
+  }
 }
 
 async function arrancarDeVerdad(avisar) {
@@ -774,7 +749,7 @@ async function arrancarDeVerdad(avisar) {
   }));
   decir("Facturas de ejemplo", seg(performance.now() - t));
 
-  return { total: seg(performance.now() - cero), paquete: PAQUETE };
+  return { total: seg(performance.now() - cero), paquete: PAQUETE, rueda: elWheel };
 }
 
 // El informe, en estructurado.
@@ -1105,7 +1080,7 @@ async function _correrBancoAhora() {
 }
 
 window.Glosa = {
-  arrancar, alPrimerGesto, validar, validarEjemplo, correrBanco, puedeVender,
+  arrancar, validar, validarEjemplo, correrBanco, puedeVender,
   hayIdentificacion, fecha,
   titular: TITULAR,
   get paquete() { return PAQUETE; },

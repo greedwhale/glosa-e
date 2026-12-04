@@ -1626,6 +1626,21 @@ def _correo_del_titular(pagina: Path) -> str:
     return _ficha_del_titular(pagina).get("correo", "")
 
 
+_HUECO_TITULAR_SIN_JS = "<!--titular-sin-js-->"
+
+
+def _contacto_sin_javascript(pagina: Path) -> str:
+    ficha = _ficha_del_titular(pagina)
+    if not (ficha.get("nombre") and ficha.get("correo")):
+        return ""
+    titular = html.escape(ficha["nombre"])
+    correo = html.escape(ficha["correo"])
+    return (
+        f'<p>Titular y responsable del tratamiento: {titular}. '
+        f'Contacto: <a href="mailto:{correo}">{correo}</a>.</p>'
+    )
+
+
 def _nombre_del_titular(pagina: Path) -> str:
     """El nombre de la ficha de `glosa.js`, la misma del aviso legal.
 
@@ -1895,6 +1910,9 @@ def montar_sitio(
     # Y el nombre de la ficha de la portada, por lo mismo: se sabe ya si falta,
     # y si se descubre al final queda media carpeta montada.
     nombre_del_titular = _nombre_del_titular(pagina)
+    legal = pagina / "legal.html"
+    if legal.is_file() and legal.read_text(encoding="utf-8").count(_HUECO_TITULAR_SIN_JS) != 1:
+        raise SinPagina("legal.html necesita un único hueco para el titular sin JavaScript.")
 
     # El guía, por lo mismo. Lo que sabe se arma **aquí** y se escribe al
     # final: armarlo no toca el disco, y es donde saltan sus negativas (un
@@ -2054,6 +2072,8 @@ def montar_sitio(
             shutil.copy2(origen, destino / nombre)
             continue
         texto = origen.read_text(encoding="utf-8")
+        if nombre == "legal.html":
+            texto = texto.replace(_HUECO_TITULAR_SIN_JS, _contacto_sin_javascript(pagina))
         for busca, pon, constante in sellos:
             if busca in texto:
                 texto = texto.replace(busca, pon)

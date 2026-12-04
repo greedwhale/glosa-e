@@ -1,18 +1,22 @@
 <article class="entrada"
   data-fecha="2026-09-21"
-  data-titulo="Habrá que mandar a la AEAT una copia de cada factura en otro formato, y nadie publica cómo se traduce"
-  data-entradilla="Quien no emita a través de la solución pública tendrá que mandarle una copia fiel de cada factura, escrita en la sintaxis que ella define. Ni la orden ni el portal de la AEAT publican la correspondencia entre formatos. Y mientras tanto, el total del formato español significa otra cosa en la copia: en 6 de cada 14 facturas reales analizadas, copiarlo tal cual pondría un total que no es el suyo. Corregida el 26 de septiembre: ese total mal copiado no pasa las validaciones de la copia, como decía; lo que pasa sin error es el medio de pago. Actualizada el 7 de octubre: con la orden en el BOE, el recargo de equivalencia va dentro de la cuota de IVA, y de las dos cifras que cambiaban al copiar queda una, el total. Corregida el 30 de octubre: el 19 de la lista europea es un abono, no un adeudo. Corregida el 6 de noviembre: solo cita lo que cualquiera puede leer."
-  data-titulo-corto="La copia fiel para la AEAT, y nadie publica cómo se traduce"
-  data-descripcion="Fuera de la solución pública, cada factura irá a la AEAT copiada en otra sintaxis, y ni la orden ni el portal de la AEAT traen la correspondencia.">
+  data-titulo="Copia fiel para la AEAT: qué cambia al pasar de Facturae a UBL"
+  data-entradilla="Al pasar de Facturae a UBL, copiar un importe o un código tal cual puede cambiar lo que dice la factura. En 6 de las 14 facturas que revisé, la retención hacía que el total de Facturae no se pudiera trasladar tal cual al total UBL. El código 19 del medio de pago plantea otro problema."
+  data-titulo-corto="Copia fiel de Facturae a UBL"
+  data-descripcion="Qué cambia en el total, las retenciones y el medio de pago al pasar de Facturae a UBL para la copia fiel de la AEAT.">
 
   <time datetime="2026-09-21">21 de septiembre de 2026</time>
-  <h1>Habrá que mandar a la AEAT una copia de cada factura en otro formato, y
-  nadie publica cómo se traduce</h1>
-  <p class="lema">La factura original seguirá siendo la que es. A la Agencia
-  viajará <b>otro documento</b>, escrito en otra sintaxis, que tiene que decir
-  lo mismo. Quién decide qué campo va en qué campo es una pregunta sin
-  respuesta publicada: <b>ni la orden ni el portal de la AEAT traen esa
-  correspondencia</b>.</p>
+  <h1>Copia fiel para la AEAT: qué cambia al pasar de Facturae a UBL</h1>
+  <p class="lema">En 6 de las 14 facturas que revisé, la retención hacía que
+  el total de Facturae no se pudiera trasladar tal cual al total UBL. Y copiar
+  el código 19 del medio de pago cambia su significado, aunque la copia pase
+  las comprobaciones del ejemplo.</p>
+
+  <aside class="correccion">
+    <b>Actualizada el 3 de diciembre de 2026.</b> Quedan separados el
+    alcance de la búsqueda de correspondencias y lo que exige el artículo 4.2
+    de la orden.
+  </aside>
 
   <aside class="correccion">
     <b>Corregida el 6 de noviembre de 2026.</b> Esta entrada citaba respuestas
@@ -74,30 +78,22 @@
 
   <h2>La copia fiel, en dos párrafos</h2>
 
-  <p>El proyecto de orden de la Solución Pública de Facturación Electrónica
-  (la SPFE) lo dice así en la presentación que la propia AEAT dio el 10 de
-  septiembre de 2026:</p>
+  <p>El <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587#a4">artículo
+  4 de la Orden HAC/1028/2026</a> exige remitir una copia fiel a la solución
+  pública al emitir una factura, cuando corresponda y no se use esa solución
+  para emitirla o interconectarla.</p>
 
-  <blockquote><p>Cuando la emisión y la interconexión de FE NO se haga a
-  través de la SPFE, se debe enviar una COPIA FIEL a la SPFE simultáneamente
-  a la emisión.</p></blockquote>
-
-  <p>Y a continuación, la frase que abre todo lo que viene debajo: <i>la
-  semántica, sintaxis y especificaciones</i> de esa copia son <i>las
-  definidas por la SPFE</i>. Es decir: tu factura puede estar en Facturae, en
+  <p>El original puede estar en Facturae, en
   CII o en EDIFACT (el <a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-7295">Real
   Decreto 238/2026</a> admite las cuatro sintaxis), pero la copia que reciba la
   Agencia irá en la suya: <b>UBL</b>, con el contenido que describe el
   <b>anexo I</b> de la orden. Son dos documentos distintos, el que
   emites y el que se copia, y tienen que decir lo mismo.</p>
 
-  <p>Nada de esto obliga todavía a nadie. La orden ministerial de la que
-  cuelga se publicó en el BOE el <b>5 de octubre de 2026</b>, y de ella salen
-  los plazos que ya se contaron
-  <a href="./bitacora-edifact-reglas-de-2018.html">en la entrada
-  anterior</a>. Lo que sí se puede hacer hoy es la pregunta de ingeniería que
-  viene ahora, porque quien esté construyendo un sistema de facturación se la
-  está haciendo ya.</p>
+  <p>La orden se publicó el <b>5 de octubre de 2026</b> y entró en vigor el 6.
+  La <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295#df-4">disposición
+  final cuarta del real decreto</a> fija cuándo se aplica según el volumen de
+  operaciones y cuándo produce efectos para las plataformas privadas.</p>
 
   <h2>La pregunta: ¿quién escribe la traducción?</h2>
 
@@ -106,15 +102,16 @@
   otro</b>. No es un detalle de implantación: de esa correspondencia depende
   que la copia diga lo mismo que el original.</p>
 
-  <p>Esa tabla no está publicada. <b>La orden no trae la correspondencia entre
-  las sintaxis que la ley admite y los campos del anexo</b>, y el portal de la
-  AEAT para desarrolladores tampoco. Para la semántica europea existen las
+  <p>Al revisar la orden y la
+  <a href="https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Documentacion/Solucion_Publica_de_Facturacion_Electronica__SPFE_/Solucion_Publica_de_Facturacion_Electronica__SPFE_.html">documentación
+  pública de la AEAT</a> disponible
+  el 3 de diciembre de 2026, no encontré una tabla que lleve cada campo de
+  Facturae al anexo I. Para la semántica europea existen las
   partes de la norma que la vinculan a cada sintaxis (la
   <code>16931-3-2</code> para UBL, la <code>-3-3</code> para CII y la
   <code>-3-4</code> para EDIFACT), pero mapean la EN 16931 y no los campos
-  españoles del anexo. Para Facturae no hay ninguna. Así que cada plataforma
-  escribe la suya, y una correspondencia que cada uno se escriba a sí mismo no
-  es algo contra lo que un tercero pueda contrastar nada.</p>
+  españoles del anexo. Facturae queda fuera de esas tres correspondencias.
+  Quien prepara la copia tiene que documentar cómo traslada cada dato.</p>
 
   <h2>Por qué eso no es un detalle: un total que cambia por el camino</h2>
 
@@ -214,18 +211,15 @@
 
   <h2>Lo que la orden sí deja resuelto, y lo que no</h2>
 
-  <p>La orden resuelve un problema de verdad en su artículo 4.2: la copia
-  lleva los conceptos del original <i>que tengan correspondencia semántica
-  equivalente</i>. Lo que no la tenga no tiene campo en el anexo contra el que
-  comprobarlo. Dicho de otro modo: que a la copia le falte algo del original
-  <b>no es el incumplimiento de nadie</b>. Es una buena noticia y no era
-  evidente.</p>
+  <p>El artículo 4.2 pide trasladar los conceptos del original que tengan
+  un equivalente semántico y estén previstos en la sintaxis de la solución
+  pública. En todos los casos exige respetar el contenido mínimo de
+  facturación y ajustarse al anexo I.</p>
 
-  <p>Pero fíjate en lo que <b>no</b> cubre. Omitir está permitido; escribir
-  otra cifra no es omitir. El total de arriba no es un concepto que falte:
-  es un concepto que existe en los dos sitios y <b>significa cosas
-  distintas</b>. Para eso no hay permiso que valga, porque no hay nada roto que
-  perdonar: hay una traducción mal hecha.</p>
+  <p>Antes de omitir un dato hay que comprobar esas condiciones. El total
+  del ejemplo plantea otra cuestión: cada formato calcula su total de
+  forma distinta, así que el importe de Facturae no sirve directamente
+  para rellenar el total UBL.</p>
 
   <h2>Qué hacer hoy, si estás construyendo esto</h2>
 
@@ -236,25 +230,21 @@
     <li><b>La retención viaja aparte</b>, en el grupo que el anexo I tiene
     para ella, no dentro de la cuota de IVA. El recargo, en cambio, va en el
     desglose del IVA, con su cuota y su tipo.</li>
-    <li><b>Escribe tu correspondencia y escribe por qué</b>, campo a campo.
-    Nadie te la va a dar, y el día que haya que defender una copia, la
-    diferencia entre una decisión y una casualidad es que esté escrita.</li>
+    <li><b>Documenta la correspondencia campo a campo.</b> Apunta de qué
+    campo sale cada cifra y cómo la calculas en UBL.</li>
   </ul>
 
-  <p>Y una advertencia sobre el calendario: el anexo I publicado es ya el de
-  la orden, en el BOE del 5 de octubre de 2026, y no es el borrador de abril
-  sobre el que la AEAT presentó cambios el 10 de septiembre. Entre otras
-  cosas, cambia dónde va el recargo. Quien haya mapeado campos contra el de
-  abril tiene que repasarlos.</p>
+  <p>Si hiciste el mapa con el borrador de abril, revísalo contra el anexo I
+  del BOE del 5 de octubre. Entre otras cosas, cambió dónde va el recargo
+  de equivalencia.</p>
 
   <h2>Qué hace Glosa-e con esto, hoy</h2>
 
   <p>Cuando lee una factura en Facturae, dice qué le pasaría al copiarse:
   qué importe cambia, cuál es el que iría en la copia, y qué conceptos se
-  quedarían fuera. Son <code>NOTA</code>, nunca errores (la factura está
-  bien), y van rotuladas <b>de la casa</b>: es la correspondencia de este
-  validador, con su porqué escrito al lado, no una tabla oficial que no
-  existe. Prometer otra cosa sería justo lo que esta entrada critica.</p>
+  quedarían fuera. Las notas de previsión explican la correspondencia que
+  aplica Glosa-e. El informe de la factura recoge por separado los errores
+  y avisos que salgan al validarla.</p>
 
   <p>Es gratis, es código abierto y <b>corre entero en tu navegador</b>: el motor se descarga a tu ordenador y la factura no sale de
   él. No hay servidor que la reciba, ni copia que quede en ningún sitio.</p>
@@ -268,10 +258,9 @@
       <li><a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-7295">Real
       Decreto 238/2026</a>: artículo 7.1, las cuatro sintaxis admitidas.
       BOE-A-2026-7295, de 25 de marzo.</li>
-      <li><a href="https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Reuniones/Ejercicio_2026/Seminario_actualizacion_sobre_la_Solucion_Publica_de_Facturacion_Electronica__SPFE____10_09_2026/Seminario_actualizacion_sobre_la_Solucion_Publica_de_Facturacion_Electronica__SPFE____10_09_2026.html">Seminario
-      de la AEAT del 10-09-2026</a>, en el Portal de Entidades Desarrolladoras
-     : de ahí salen las dos frases citadas sobre la copia fiel y el anuncio de
-      los cambios del anexo I.</li>
+      <li><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Reuniones/2026/Actualizacion_proyecto_OM_Seminario_10-09-2026.pdf">Presentación
+      de la AEAT del 10-09-2026</a>, material anterior a la orden. El requisito
+      se cita del artículo 4 publicado en el BOE.</li>
       <li><a href="https://www.facturae.gob.es/content/dam/facturae/formato/versiones/Facturaev3_2_2.xml">Esquema
       oficial de Facturae 3.2.2</a>: la documentación de
       <code>TotalTaxOutputs</code> y de <code>InvoiceTotal</code>, citada

@@ -8,10 +8,15 @@
   <time datetime="2026-10-13">13 de octubre de 2026</time>
   <h1>La orden renumera los campos españoles del anexo, y su texto trae
   erratas</h1>
-  <p class="lema">Quien programó para la solución pública con el borrador de
-  abril delante tiene que rehacer casi todo lo español, y no puede fiarse del texto
-  publicado al pie de la letra. Esto es lo que cambió, dónde falla la orden,
-  qué decide Glosa-e donde el texto no basta y qué mide desde que salió.</p>
+  <p class="lema">Si tu integración usa los identificadores del borrador de
+  abril, revisa el anexo I de la orden: solo 2 de sus 33 números identifican
+  el mismo dato que antes. Aquí están los cambios y los casos en los que
+  el anexo del BOE y el corregido por la AEAT llevan a decisiones distintas.</p>
+
+  <aside class="correccion">
+    <b>Actualizada el 3 de diciembre de 2026.</b> El enlace al seminario
+    lleva ahora al PDF de la AEAT sobre los cambios del anexo I.
+  </aside>
 
   <aside class="correccion">
     <b>Corregida el 6 de noviembre de 2026.</b> Esta entrada citaba respuestas
@@ -168,7 +173,8 @@
       <tr><td>Dónde va la factura anulada en el mensaje de anulación</td><td>La
       anulación escrita al pie de la letra sale con el error del esquema, que
       es lo que tiene. Los datos de la factura anulada se buscan en los dos
-      sitios</td><td>El esquema de UBL 2.5, y el anexo del portal, que la pone
+      sitios</td><td>El <a href="https://docs.oasis-open.org/ubl/os-UBL-2.5/">esquema UBL 2.5</a>
+      y el <a href="https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Documentacion/Solucion_Publica_de_Facturacion_Electronica__SPFE_/Solucion_Publica_de_Facturacion_Electronica__SPFE_.html">anexo del portal</a>, que la pone
       en <code>cac:DocumentResponse</code>, como el anexo II</td></tr>
       <tr><td>Dónde va el nombre del vendedor en la anulación</td><td>Si va
       donde lo escribe la orden, se encuentra y sale un aviso</td><td>El anexo
@@ -182,7 +188,8 @@
       que no lleva <code>ubl:</code> pasa limpio, y el de la orden sale con un
       aviso. Hasta el 13, el de la orden pasaba limpio y el otro salía en una
       nota</td><td>El anexo del portal, que lo escribe sin <code>ubl:</code>,
-      como el resto de campos</td></tr>
+      frente a la fila <code>BT-23</code> del
+      <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587#ai">anexo I del BOE</a></td></tr>
       <tr><td>Si el calificador de las listas <code>L7</code>, <code>L8</code>
       y <code>L10</code> va delante del valor, porque las filas dan solo el
       valor</td><td>Un valor sin su calificador sale con un aviso, que es una
@@ -192,10 +199,12 @@
       <tr><td>Cómo se forma el código único, que la orden remite a un anexo que
       no lo dice</td><td>Los tres datos por separado: el NIF con ES o sin él,
       la serie seguida del número sin separador y la fecha en
-      AAAA-MM-DD</td><td>Criterio de Glosa-e, como en VeriFactu</td></tr>
+      AAAA-MM-DD</td><td>El <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587#a6">artículo 6</a>
+      enumera los componentes. La forma de leerlos en la factura es criterio de Glosa-e</td></tr>
       <tr><td>Qué cuota lleva <code>BT-ES-8</code> cuando un cargo tiene dos
-      impuestos, que la sintaxis no admite</td><td>Sale una nota</td><td>Ningún
-      texto publicado lo dice</td></tr>
+      impuestos, que la sintaxis no admite</td><td>Sale una nota</td><td>La
+      fila <code>BT-ES-8</code> del <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587#ai">anexo I</a>
+      no especifica qué cuota trasladar en ese caso</td></tr>
       <tr><td>Las siete rutas de la factura que tienen una sola
       corrección</td><td>Se leen corregidas</td><td>El esquema de UBL 2.5, y el
       anexo del portal, que las corrige</td></tr>
@@ -267,9 +276,9 @@
       <li><a href="https://www.hacienda.gob.es/sgt/normativadoctrina/proyectos/16042026-anexo-i-pom-factura-electronica.pdf">Anexo I
       del proyecto de orden ministerial</a> (PDF, Ministerio de Hacienda,
       16-04-2026): el borrador de abril.</li>
-      <li><a href="https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Reuniones/Ejercicio_2026/Seminario_actualizacion_sobre_la_Solucion_Publica_de_Facturacion_Electronica__SPFE____10_09_2026/Seminario_actualizacion_sobre_la_Solucion_Publica_de_Facturacion_Electronica__SPFE____10_09_2026.html">Seminario
-      de la AEAT del 10-09-2026</a>, en el Portal de Entidades
-      Desarrolladoras: donde se anunciaron los cambios.</li>
+      <li><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Reuniones/2026/Novedades_AnexoI_Seminario_10-9-26.pdf">Cambios
+      del anexo I presentados por la AEAT el 10-09-2026</a>. La tabla de esta
+      entrada compara el borrador de abril con el anexo que se publicó después.</li>
       <li><a href="https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Documentacion/Solucion_Publica_de_Facturacion_Electronica__SPFE_/Solucion_Publica_de_Facturacion_Electronica__SPFE_.html">Documentación
       de la solución pública</a>, en el Portal de Entidades Desarrolladoras de
       la AEAT: los anexos I y II corregidos, en ficheros del 21-10-2026.</li>

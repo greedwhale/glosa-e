@@ -383,14 +383,17 @@ class TestLaFechaDelUltimoCambio:
         with pytest.raises(bitacora.SinEntrada, match="marca de cambio imposible"):
             bitacora.leer_entradas(tmp_path)
 
-    def test_las_de_hoy_que_se_han_tocado_lo_dicen(self):
-        """Las que se tocaron el 30 de octubre y el 6 de noviembre, leídas de verdad."""
+    def test_las_revisadas_el_3_de_diciembre_lo_dicen(self):
+        """Se actualizó la fecha del cambio sin sustituir la de publicación."""
         por_nombre = {e.slug: e for e in bitacora.leer_entradas(ARTICULOS)}
-        for slug, dia in (("edifact-reglas-de-2018", "2026-10-30"),
-                          ("copia-fiel-nadie-traduce", "2026-11-06"),
-                          ("rectificativas-sin-bg-es-1", "2026-11-06"),
-                          ("orden-contra-el-borrador", "2026-11-06")):
-            assert por_nombre[slug].cambiada.isoformat() == dia, slug
+        for slug in (
+            "acuse-200-solucion-publica", "copia-fiel-comparada",
+            "copia-fiel-nadie-traduce", "desglose-igic-cii", "edifact-reglas-de-2018",
+            "lista-de-errores-y-reglas", "mismo-xml-distintas-reglas",
+            "orden-contra-el-borrador", "precios-con-iva-incluido",
+            "rectificativas-sin-bg-es-1", "validador-oficial-1-3-17",
+        ):
+            assert por_nombre[slug].cambiada.isoformat() == "2026-12-03", slug
             assert por_nombre[slug].cambiada > por_nombre[slug].fecha, slug
 
 

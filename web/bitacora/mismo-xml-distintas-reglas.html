@@ -1,15 +1,20 @@
 <article class="entrada"
   data-fecha="2026-12-02"
   data-titulo="El mismo XML puede pasar por reglas distintas"
-  data-entradilla="En seis facturas públicas, Glosa-e y el motor de Phorm coincidieron en los errores de EN 16931. Dos casos más, con Peppol y ZUGFeRD, muestran cómo cambia la lectura del resultado al cambiar el perfil."
+  data-entradilla="Glosa-e y las reglas EN 16931 que PHIVE distribuye para Phorm dieron los mismos códigos de error en seis facturas de perfil base. En otros dos archivos, Peppol y ZUGFeRD, la prueba posterior de la API mostró por qué conviene mirar primero el perfil."
   data-titulo-corto="El mismo XML puede pasar por reglas distintas"
-  data-descripcion="Tres ejemplos públicos para comparar lo que comprueban Glosa-e y el motor de Phorm con EN 16931, Peppol y ZUGFeRD.">
+  data-descripcion="Comparación de Glosa-e con las reglas EN 16931 de PHIVE y prueba separada de detección automática con la API de Phorm.">
   <time datetime="2026-12-02">2 de diciembre de 2026</time>
   <h1>El mismo XML puede pasar por reglas distintas</h1>
   <p class="lema">En la comparación del 30 de noviembre, seis facturas
   declaraban EN 16931 base. Glosa-e y PHIVE coincidieron en sus códigos de
   error europeos. Las otras dos declaraban Peppol y ZUGFeRD. El perfil cambió
   la forma de interpretar el resultado.</p>
+
+  <p><b>Actualizada el 3 de diciembre de 2026.</b> El 30 de noviembre ejecuté
+  por separado las hojas del CEN y las de PHIVE Rules 4.7.4 que usa Phorm.
+  El 2 de diciembre probé también la aplicación Phorm 3.0.0 y su API
+  autenticada, sin indicar un perfil en la petición.</p>
 
   <h2>Tres archivos para comprobarlo</h2>
 
@@ -57,7 +62,10 @@
   <footer class="fuentes">
     <ul>
       <li><a href="https://github.com/ConnectingEurope/eInvoicing-EN16931/tree/6e35e0ab8b09eb183f7d84b282e24ef95f9f5715">Ejemplos y reglas del CEN en la revisión comparada</a></li>
-      <li><a href="https://github.com/phax/phorm/releases/tag/phorm-3.0.0">Phorm 3.0.0</a></li>
+      <li><a href="https://github.com/phax/phive-rules">PHIVE Rules</a>, las
+      hojas de reglas de la versión 4.7.4 usadas en la comparación.</li>
+      <li><a href="https://github.com/phax/phorm/releases/tag/phorm-3.0.0">Phorm 3.0.0</a>,
+      la aplicación usada en la prueba HTTP.</li>
     </ul>
   </footer>
 </article>

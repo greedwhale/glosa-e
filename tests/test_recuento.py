@@ -68,13 +68,26 @@ def test_no_sale_ningun_texto_de_las_facturas(tmp_path, capsys):
     assert not fugados, f"el recuento enseña textos de las facturas: {fugados[:10]}"
 
 
+def test_el_estado_de_un_lote_mixto_se_puede_compartir(tmp_path):
+    ilegible = tmp_path / "ilegible.xml"
+    ilegible.write_text("<Invoice>", encoding="utf-8")
+    lote = factura.validar_lote([EJEMPLOS / "edi-0001.edi", EJEMPLOS / "f-0006.xml", ilegible])
+    texto, resumen = lote.recuento_y_resumen()
+    assert resumen["estado"] == (
+        "1 fichero sin errores en lo comprobado · 1 fichero con errores · 1 fichero sin comprobar"
+    )
+    assert resumen["estado"] in texto
+
+
 def test_cuenta_documentos_y_veces(tmp_path, capsys):
     """Las cuentas se comparan con las del lote, no con números escritos a mano."""
     nombres = _con_nombres_reconocibles(tmp_path)
     codigo, salida = _recuento(capsys, tmp_path)
     lote = factura.validar_lote(sorted(tmp_path.iterdir()), hoy=None)
     assert codigo == (0 if lote.conforme else 1)
-    assert lote.resumen() in salida
+    _, resumen = lote.recuento_y_resumen()
+    assert resumen["estado"] in salida
+    assert "correcto(s)" not in salida
     for _, informe in lote.informes:
         for incidencia in informe.incidencias:
             docs = sum(1 for _, i in lote.informes

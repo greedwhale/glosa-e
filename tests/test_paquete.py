@@ -370,6 +370,7 @@ PAGINA = """<!doctype html>
 </head><body>
 <h1>La de prueba</h1>
 <p class="lema"><b>Lo que dice la de prueba.</b></p>
+<noscript><!--titular-sin-js--></noscript>
 <a href="https://www.boe.es/uno">el BOE</a>
 <a href="./legal.html">de casa</a>
 <a href="https://aidoks.eu/dos" rel="nofollow">con rel</a>
@@ -701,6 +702,21 @@ class TestElSitioQueSePublica:
         # Y la página la pide tal cual, sin añadirle nada detrás.
         codigo = (repositorio / "sitio" / "glosa.js").read_text(encoding="utf-8")
         assert "conHuella(DIST + rueda" not in codigo
+
+    def test_legal_publica_el_contacto_tambien_sin_javascript(self, repositorio):
+        _montar(repositorio)
+        legal = (repositorio / "sitio" / "legal.html").read_text(encoding="utf-8")
+        ficha = paquete._ficha_del_titular(repositorio / "web")
+        sin_js = legal.split("<noscript>", 1)[1].split("</noscript>", 1)[0]
+        assert ficha["nombre"] in sin_js
+        assert f'mailto:{ficha["correo"]}' in sin_js
+
+    def test_legal_sin_hueco_para_el_contacto_no_se_monta(self, repositorio):
+        legal = repositorio / "web" / "legal.html"
+        texto = legal.read_text(encoding="utf-8")
+        legal.write_text(texto.replace("<!--titular-sin-js-->", ""), encoding="utf-8")
+        with pytest.raises(paquete.SinPagina, match="titular sin JavaScript"):
+            _montar(repositorio)
 
     def test_micropip_ya_no_viaja(self, repositorio):
         """Estaba solo para instalar un wheel que no tiene dependencias.
@@ -1532,7 +1548,7 @@ class TestParaQueSeLlegueDesdeFuera:
     def test_una_pagina_sin_cabecera_no_se_monta(self, repositorio):
         """`replace` sobre lo que no está no falla: devuelve el texto igual."""
         (repositorio / "web" / "legal.html").write_text(
-            "<!doctype html><title>x</title><h1>x</h1>", encoding="utf-8")
+            "<!doctype html><title>x</title><h1>x</h1><!--titular-sin-js-->", encoding="utf-8")
         with pytest.raises(paquete.SinPagina) as motivo:
             _montar(repositorio)
         assert "</head>" in str(motivo.value)
@@ -1540,7 +1556,7 @@ class TestParaQueSeLlegueDesdeFuera:
     def test_una_pagina_sin_descripcion_no_se_monta(self, repositorio):
         """En un buscador saldría sin resumen, que se ve y se ve mal."""
         (repositorio / "web" / "legal.html").write_text(
-            "<!doctype html><head><title>x</title></head><body><h1>x</h1></body>",
+            "<!doctype html><head><title>x</title></head><body><h1>x</h1><!--titular-sin-js--></body>",
             encoding="utf-8")
         with pytest.raises(paquete.SinPagina) as motivo:
             _montar(repositorio)

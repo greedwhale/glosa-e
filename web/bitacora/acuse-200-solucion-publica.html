@@ -1,16 +1,22 @@
 <article class="entrada"
   data-fecha="2026-11-16"
   data-titulo="Qué quiere decir un 200 en el acuse de la solución pública de la AEAT"
-  data-entradilla="La AEAT publicó el 10 de noviembre los ejemplos de casi todos los servicios de la solución pública. Con ellos se ve que el mismo acuse contesta a la remisión, a la anulación y a los estados de la factura, y que un 200 dice que se aceptó lo que se pedía, no que la factura se dio de alta. Lo que dicen los ejemplos, lo que hace su validador previo y las erratas que traen."
+  data-entradilla="Un 200 en el acuse de la solución pública no identifica la operación. Relaciona el acuse con la petición original y lee el resultado de cada factura. Los ejemplos de la AEAT muestran la diferencia entre remitir, anular y comunicar un estado."
   data-titulo-corto="Qué dice un 200 en el acuse de la solución pública"
-  data-descripcion="En la solución pública, el mismo acuse vale para la remisión, la anulación y los estados. Un 200 dice que se aceptó lo pedido, no que la factura esté de alta.">
+  data-descripcion="Cómo distinguir en un acuse de la AEAT el código de cabecera, el estado de cada factura y la operación solicitada.">
 
   <time datetime="2026-11-16">16 de noviembre de 2026</time>
   <h1>Qué quiere decir un 200 en el acuse de la solución pública de la AEAT</h1>
-  <p class="lema">El mismo acuse sirve para la remisión, para la anulación y para
-  los estados de la factura. Un 200 dice que <b>se aceptó lo que se pedía</b>, no
-  que la factura se diera de alta. Leído en los ejemplos que la AEAT publicó el
-  10 de noviembre.</p>
+  <p class="lema">Un <code>200</code> en la cabecera no identifica la
+  operación. Lee el estado de cada factura y relaciónalo con la petición
+  original. Los ejemplos de la AEAT del 10 de noviembre muestran que
+  remisión, anulación y comunicación de estado comparten el mismo acuse.</p>
+
+  <aside class="correccion">
+    <b>Actualizada el 3 de diciembre de 2026.</b> Se distingue el estado de
+    cada factura del código de cabecera y se enlaza la lista de errores
+    publicada después de los primeros ejemplos.
+  </aside>
 
   <p>El 10 de noviembre la AEAT publicó en su portal de desarrolladores la
   versión 0.1.5 del catálogo de servicios de la solución pública y ocho
@@ -49,8 +55,11 @@
 
   <p>La cabecera puede decir tres cosas, según el documento de formatos de
   entrada y salida (versión 0.1.2): <b>200</b> si se aceptó todo, <b>406</b> si
-  solo una parte y <b>400</b> si nada. De cada factura, el único estado
-  publicado es el 200; los demás códigos no tienen lista. El localizador, que
+  solo una parte y <b>400</b> si nada. En el documento de formatos revisado el
+  16 de noviembre, el único código que se detallaba para una factura era el
+  <code>200</code>. El 23 de noviembre la AEAT publicó
+  <a href="./bitacora-lista-de-errores-y-reglas.html">la lista de mensajes de
+  error</a> con códigos de rechazo. El localizador, que
   es con lo que luego se descarga la factura, solo viene en el acuse de la
   remisión: en los de anulación y estados va vacío.</p>
 

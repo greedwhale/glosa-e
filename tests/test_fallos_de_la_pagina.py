@@ -133,4 +133,4 @@ def test_las_paginas_ensenan_el_mensaje_sin_el_error_delante():
         "|| String(error)", "")
     assert "const motivo = (error) => (error && error.message) || String(error);" in portada
     banco = (WEB / "banco.html").read_text(encoding="utf-8")
-    assert '"No ha arrancado: " + (error.message || error)' in banco
+    assert '"No se pudo completar el banco. " + (error.message || error)' in banco

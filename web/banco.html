@@ -60,6 +60,8 @@
 .veredicto.si { border-left-color: var(--bien); background: var(--bien-flojo); color: var(--bien); }
 .veredicto.no { border-left-color: var(--error); background: var(--error-flojo); color: var(--error); }
 .veredicto.esperando { border-left-color: var(--aviso); color: var(--tinta-2); }
+#ejecutar-banco { padding: .55rem .9rem; border: 1px solid var(--acento); border-radius: 8px; background: var(--panel); color: var(--acento); font: inherit; cursor: pointer; }
+#ejecutar-banco:disabled { cursor: progress; opacity: .7; }
 #fases div, .trae div { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-bottom: 1px dashed var(--borde); }
 #fases div:last-child, .trae div:last-child { border-bottom: 0; }
 #fases .val, .trae .val { color: var(--tinta-2); font-family: var(--mono); font-size: var(--t1); text-align: right; }
@@ -127,16 +129,18 @@ tr:last-child td { border-bottom: 0; }
     revisar tus facturas. Si alguna falla, aquí puedes ver cuál.</p>
   </div>
 
-  <div id="veredicto" class="veredicto esperando">Arrancando…</div>
+  <noscript><p>Para ejecutar el banco de pruebas, activa JavaScript en el navegador.</p></noscript>
+  <p><button type="button" id="ejecutar-banco" hidden>Ejecutar las pruebas</button></p>
+  <div id="veredicto" class="veredicto" role="status" hidden></div>
 
   <div class="caja">
-    <p class="rotulo">Arranque en frío</p>
+    <p class="rotulo">Tiempo de preparación en este navegador</p>
     <div id="fases"></div>
   </div>
 
   <div class="caja">
-    <p class="rotulo">Lo que trae puesto</p>
-    <div class="trae" id="trae"><div><span>…</span></div></div>
+    <p class="rotulo">Versión, esquemas y listas de confianza</p>
+    <div class="trae" id="trae"><p>Se muestran cuando termina la preparación.</p></div>
     <p class="nota">Sin esto se comprobaría el contenido y nada más: la forma
     necesita los esquemas XSD y la firma necesita las anclas de confianza del
     Estado. Van dentro de la página, así que quién las eligió y de cuándo son
@@ -145,7 +149,7 @@ tr:last-child td { border-bottom: 0; }
 
   <div class="caja">
     <p class="rotulo">Comprobaciones</p>
-    <table><tbody id="tabla"><tr><td class="det">esperando a que arranque Python…</td></tr></tbody></table>
+    <table><tbody id="tabla"></tbody></table>
   </div>
 </main>
 
@@ -197,18 +201,19 @@ function fila(clave, valor, clase) {
          (clase || "") + "'>" + valor + "</span></div>";
 }
 
-function contarLoQueTrae(paquete) {
+function contarLoQueTrae(paquete, rueda) {
+  const compilacion = fila("Compilación del validador", escapar(rueda.replace(/^\.\/dist\//, "")));
   if (!paquete) {
     // La ausencia se cuenta diciendo **qué se deja de mirar**. Un «no se ha
     // podido cargar» a secas deja creyendo que falta un adorno.
-    $("trae").innerHTML =
+    $("trae").innerHTML = compilacion +
       fila("Esquemas XSD", "no están", "mal") +
       fila("Anclas de confianza", "no están", "mal") +
       fila("Entonces no se comprueba", "la forma ni de quién es el certificado", "mal") +
       fila("Para arreglarlo", "recarga la página", "");
     return;
   }
-  let filas =
+  let filas = compilacion +
     fila("Esquemas XSD", paquete.esquemas) +
     fila("Anclas de firma", paquete.anclas) +
     fila("Anclas de sellado de tiempo", paquete.anclas_de_sellos) +
@@ -251,7 +256,7 @@ function pintar(resultados, paquete) {
     // y las anclas sería contradecirse en dos líneas seguidas.
     caja.textContent = "Sí: las " + resultados.length +
       (paquete
-        ? " comprobaciones pasan. El validador funciona entero dentro del navegador, sin servidor."
+        ? " comprobaciones del banco pasan en este navegador."
         : " comprobaciones pasan, pero sin el paquete: aquí se comprueba el contenido y no la forma ni de quién es el certificado.");
   } else {
     caja.className = "veredicto no";
@@ -260,17 +265,36 @@ function pintar(resultados, paquete) {
   }
 }
 
-// Al primer gesto y no al abrir, como la portada: el porqué, en
-// `alPrimerGesto` de glosa.js.
-Glosa.alPrimerGesto(() => Glosa.arrancar(marcar).then(async ({ total, paquete }) => {
-  marcar("Total hasta poder validar", total);
-  contarLoQueTrae(paquete);
-  pintar(await Glosa.correrBanco(), paquete);
-}).catch((error) => {
-  $("veredicto").className = "veredicto no";
-  $("veredicto").textContent = "No ha arrancado: " + (error.message || error);
-  console.error(error);
-}));
+const ejecutar = $("ejecutar-banco");
+const veredicto = $("veredicto");
+let arranque = null;
+ejecutar.hidden = false;
+veredicto.hidden = false;
+veredicto.textContent = "Las pruebas se ejecutan al pulsar el botón.";
+ejecutar.addEventListener("click", async () => {
+  ejecutar.disabled = true;
+  $("tabla").replaceChildren();
+  veredicto.className = "veredicto esperando";
+  try {
+    if (!arranque) {
+      veredicto.textContent = "Preparando el validador…";
+      $("fases").replaceChildren();
+      arranque = await Glosa.arrancar(marcar);
+      marcar("Total hasta poder validar", arranque.total);
+      contarLoQueTrae(arranque.paquete, arranque.rueda);
+    }
+    veredicto.textContent = "Ejecutando las pruebas…";
+    pintar(await Glosa.correrBanco(), arranque.paquete);
+    ejecutar.textContent = "Volver a ejecutar";
+  } catch (error) {
+    veredicto.className = "veredicto no";
+    veredicto.textContent = "No se pudo completar el banco. " + (error.message || error);
+    ejecutar.textContent = "Reintentar";
+    console.error(error);
+  } finally {
+    ejecutar.disabled = false;
+  }
+});
 </script>
 </body>
 </html>

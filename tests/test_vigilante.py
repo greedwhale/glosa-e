@@ -66,7 +66,7 @@ class TestElVigilanteSigueAhi:
 
     def test_el_arranque_pasa_por_el_vigilante(self):
         codigo = _codigo()
-        assert "return conVigilante(() => arrancarDeVerdad(avisar));" in codigo, (
+        assert "return await conVigilante(() => arrancarDeVerdad(avisar));" in codigo, (
             "`arrancar` ya no delega en `conVigilante`: el arranque volvería a "
             "poder quedarse colgado sin decirlo"
         )

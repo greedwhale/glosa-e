@@ -99,24 +99,17 @@ def test_lo_que_no_cabe_se_deja_partir(plantilla, selector, como):
 
 # --- El orden de la portada ------------------------------------------------
 #
-# A 375x812 no caben en una pantalla el testigo y la zona de soltar, así que
-# hubo que elegir qué va primero, y el 23-09-2026 se eligió **el testigo** —lo
-# dice el comentario de arriba de `index.html`: la respuesta a «¿adónde va
-# esto?» en la primera pantalla—. La ficha, que estaba entre los dos, bajó
-# detrás de la herramienta.
-#
-# Primero se hizo con `display: contents` y `order`, y el orden que se veía ya
-# no era el del documento. Desde la portada B, ese mismo día, el documento ya
-# está en ese orden: la ficha va debajo de la herramienta también en ancho. Así
-# que esto mira el documento, y que nada lo reordene por encima. Dentro del
-# folio sí se mueve algo en estrecho, y eso va aparte, más abajo.
+# En un móvil interesa que los botones para empezar queden en la primera
+# pantalla. La indicación de lectura local va junto al selector y la medición
+# completa del testigo se lee después. Dentro del folio se comprueba aparte
+# el orden de lo que se puede enfocar.
 
 # Las piezas, con lo que las marca en index.html, en el orden en que se leen.
 PIEZAS = [
     ("titular", "<h1>"),
     ("lema", '<p class="lema">'),
-    ("testigo", '<aside class="testigo"'),
     ("herramienta", '<section id="herramienta"'),
+    ("testigo", '<aside class="testigo"'),
     ("ficha", '<dl class="ficha">'),
     ("resto", '<section id="que-hace">'),
 ]
@@ -139,8 +132,7 @@ def test_la_portada_se_lee_en_el_orden_del_documento():
     se_lee = sorted(donde, key=donde.get)
     assert se_lee == [nombre for nombre, _ in PIEZAS], (
         "La portada está escrita en este orden: " + ", ".join(se_lee) + ". "
-        "El testigo va delante de la herramienta por decisión —el comentario de "
-        "arriba de index.html— y la ficha detrás, antes que las secciones.")
+        "En móvil la herramienta va antes del testigo, y la ficha antes que las secciones.")
 
 
 def test_nada_reordena_la_portada_por_encima_del_documento():
