@@ -670,8 +670,8 @@ def test_el_aviso_legal_dice_bajo_que_licencia_se_publica():
 # texto. Cambiar una palabra de la página, o de la ficha que la página pinta,
 # sin cambiar esto deja la suite en rojo.
 
-FECHA_DE_LA_POLITICA = "3 de diciembre de 2026"
-HUELLA_DE_LA_POLITICA = "339b35e72b073f20ec14c9c86578e34dcc16ad93559a1a9a4d31ea1e586ef284"
+FECHA_DE_LA_POLITICA = "4 de diciembre de 2026"
+HUELLA_DE_LA_POLITICA = "4c13fe8ad0ff256cbfd0aa19ffd22b49815215e4e779eb945d5dfd044cef3e77"
 
 
 def _texto_de_la_politica() -> str:
