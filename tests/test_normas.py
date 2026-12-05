@@ -61,6 +61,12 @@ def test_lo_de_la_firma_no_es_un_problema_de_formato():
         assert normas.norma(codigo)[0] == "Firma electrónica", codigo
 
 
+def test_el_alcance_del_xsd_es_propio_y_los_incumplimientos_son_del_esquema():
+    for codigo in ("XSD-DEMASIADOS", "XSD-ESQUEMA-ROTO", "XSD-NO-APLICA", "XSD-SIN-ESQUEMA"):
+        assert normas.norma(codigo)[0] == "De la casa", codigo
+    assert normas.norma("XSD-FALTA")[0] == "Esquema XSD"
+
+
 def test_ningun_prefijo_tapa_a_otro():
     """Gana el primero que encaja, así que un prefijo dentro de otro decidiría
     por él sin que nadie lo hubiera querido.

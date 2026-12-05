@@ -164,7 +164,9 @@ class TestUnaFirmaDeVerdad:
 # Y `tarjetas.py`, desde el 19-11-2026: no lee XML. Su `.text` es el de
 # Pillow, `ImageDraw.text`, que pinta una línea en la tarjeta social; las
 # páginas que lee son el HTML que el propio montaje acaba de escribir.
-EXENTOS = {"edifact.py", "tarjetas.py"}
+# `auditoria_web.py` comprueba el HTML y el mapa del sitio que acaba de
+# construir el montaje. No recibe ninguna factura para validar.
+EXENTOS = {"edifact.py", "tarjetas.py", "auditoria_web.py"}
 
 # La palabra entera: `getcontext()` también acaba en «text()».
 _RUTA_CON_TEXT = re.compile(r"(?<!\w)text\(\)")

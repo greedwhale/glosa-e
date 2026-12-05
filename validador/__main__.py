@@ -485,6 +485,15 @@ def _montar_sitio(destino: Path, exigir_paquete: bool = False) -> int:
     """
     try:
         sitio = paquete.montar_sitio(destino, exigir_paquete=exigir_paquete)
+        if exigir_paquete:
+            from validador.auditoria_web import auditar
+
+            fallos = auditar(sitio.carpeta)
+            if fallos:
+                detalle = "\n  ".join(fallos[:20])
+                raise paquete.SitioNoConcuerda(
+                    f"El sitio montado no pasó la auditoría ({len(fallos)} incidencias):\n  {detalle}"
+                )
     # `paquete.NoSeMonta` y no la lista de las siete: la lista estaba escrita a
     # mano y `SinPolitica` se añadió sin tocarla, así que una página con un
     # `onclick=` salía con traza de Python y código 1 en vez de con la

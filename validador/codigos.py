@@ -373,6 +373,15 @@ def _leer(carpeta: Path | str | None) -> tuple[list[Codigo], list[SinLeer]]:
             donde.setdefault(codigo, (ruta.name, linea))
         huecos.extend(SinLeer(ruta.name, linea, patron) for linea, patron in sin_leer)
 
+    if raiz == Path(__file__).parent:
+        # La rama de nota comparte la tabla con los errores, pero solo se
+        # ejecuta si algún formato carece de un campo para ese dato.
+        from validador.en16931 import formatos_sin_campo_obligatorio
+
+        for codigo, formatos in formatos_sin_campo_obligatorio().items():
+            if not formatos and codigo in gravedades:
+                gravedades[codigo].discard("nota")
+
     salida = [
         Codigo(
             codigo=codigo,

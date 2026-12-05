@@ -332,7 +332,7 @@ def test_el_informe_el_banco_y_la_consola_llevan_sus_tildes(fuente):
 # que se cuela al escribir deprisa.
 #
 # Lo que no se publica se queda fuera: comentarios y docstrings; lo que solo lee
-# quien monta el sitio, que es `paquete.py`, `__main__.py` y las negativas que
+# quien monta el sitio (`paquete.py`, `__main__.py` y `auditoria_web.py`) y las negativas que
 # van en un `raise`; el texto del BOE tal y como viene, en `cius_es.py`, que se
 # limpia antes de enseñarse; las expresiones regulares que buscan esas
 # comillas en el BOE; y la tabla de la copia fiel, que es documentación en
@@ -341,7 +341,7 @@ ANGULARES = re.compile(r"[«»]")
 # `window.Glosa` y `Glosa.validar(...)` son el nombre de la interfaz de la
 # página en JavaScript, no la marca escrita para nadie.
 MARCA_A_MEDIAS = re.compile(r"\bGlosa\b(?!-e|\.\w|\s*=)")
-SOLO_PARA_QUIEN_MONTA = {"paquete.py", "__main__.py", "cius_es.py"}
+SOLO_PARA_QUIEN_MONTA = {"paquete.py", "__main__.py", "auditoria_web.py", "cius_es.py"}
 
 
 def _mensajes(fuente: Path) -> list[str]:

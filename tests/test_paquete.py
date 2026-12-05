@@ -2391,7 +2391,7 @@ class TestElInformeEnlazaSuFicha:
 
 
 class TestSigueLasNovedades:
-    """La línea con que acaba cada artículo y cada ficha, desde el 25-10-2026.
+    """La línea con que acaba cada artículo desde el 25-10-2026.
     Nombra solo lo que existe: X y el perfil de LinkedIn."""
 
     @staticmethod
@@ -2412,17 +2412,14 @@ class TestSigueLasNovedades:
         assert enlaces == [paquete.CUENTA_DE_LA_MARCA, paquete.PERFIL_DEL_TITULAR,
                            f"./{novedades.NOMBRE}"]
 
-    def test_cada_ficha_acaba_en_ella(self, sitio_con_catalogo):
+    def test_las_fichas_usan_el_pie_comun(self, sitio_con_catalogo):
         raiz = sitio_con_catalogo
         fichas = sorted(raiz.glob("codigo-*.html"))
         assert len(fichas) > 400
         for ficha in fichas:
             texto = ficha.read_text(encoding="utf-8")
-            bloque, _ = self._enlaces(texto)
-            assert "</article>" + bloque in texto, ficha.name
-            # El sitio monta las novedades, así que la línea las nombra (con
-            # la dirección limpia, como todo enlace del sitio montado).
-            assert 'href="./novedades"' in bloque, ficha.name
+            assert 'class="seguir"' not in texto, ficha.name
+            assert '<footer' in texto, ficha.name
         # El catálogo no es un artículo y no la lleva.
         assert 'class="seguir"' not in (raiz / "incidencias.html").read_text(
             encoding="utf-8")
@@ -2471,7 +2468,7 @@ class TestSigueLasNovedades:
             plantilla.read_text(encoding="utf-8").replace(
                 "</main>", "<article>Suelto.</article></main>", 1),
             encoding="utf-8")
-        with pytest.raises(paquete.SinPagina, match="Sigue las novedades"):
+        with pytest.raises(paquete.SinPagina, match="cierre de artículo en la plantilla"):
             _montar(repositorio)
         assert not (repositorio / "sitio").exists()
 

@@ -719,6 +719,10 @@ class SinPagina(NoSeMonta):
     """Falta el index.html, o ya no dice dónde busca sus cosas."""
 
 
+class SitioNoConcuerda(NoSeMonta):
+    """El sitio generado tiene enlaces, metadatos o fichas incoherentes."""
+
+
 class SinFecha(NoSeMonta):
     """`web/fechas.txt` no se puede leer, o nombra una página que no hay."""
 
@@ -1882,7 +1886,7 @@ def montar_sitio(
     # Las dos cosas que el montaje pone con las fichas de código, mirando la
     # plantilla y la portada antes de escribir nada: el hueco donde va la
     # lista de códigos con ficha, y que el armazón no traiga un `</article>`
-    # suyo, que es detrás de lo que va la línea de seguir en cada ficha.
+    # suyo. El único artículo de la ficha lo pone el generador.
     if (pagina / pagina_incidencias.NOMBRE).is_file():
         if indice.read_text(encoding="utf-8").count(HUECO_DE_LAS_FICHAS) != 1:
             raise SinPagina(_sin_hueco_de_las_fichas(indice.name))
@@ -1891,7 +1895,7 @@ def montar_sitio(
         cuantos = (pagina / pagina_incidencias.NOMBRE).read_text(
             encoding="utf-8").count(_FIN_DEL_ARTICULO)
         if cuantos:
-            raise SinPagina(_articulos_de_mas(pagina_incidencias.NOMBRE, cuantos + 1))
+            raise SinPagina(f"«{pagina_incidencias.NOMBRE}» ya trae un cierre de artículo en la plantilla")
 
     # Las novedades, por lo mismo: se leen y se cuadran con el catálogo antes
     # de escribir nada.
@@ -2149,8 +2153,7 @@ def montar_sitio(
             generada = salida.read_text(encoding="utf-8")
             for busca, pon, _ in sellos:
                 generada = generada.replace(busca, pon)
-            salida.write_text(_con_seguir(generada, nombre, con_novedades),
-                              encoding="utf-8")
+            salida.write_text(generada, encoding="utf-8")
         _con_las_fichas(destino / "index.html", fichas)
         escritas = set(fichas)
         _con_la_cifra(destino / "index.html", sum(

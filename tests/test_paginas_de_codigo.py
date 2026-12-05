@@ -26,6 +26,7 @@ Lo que se comprueba aquí es lo que puede salir mal al partirlo en 160:
 import html
 import pathlib
 import re
+import subprocess
 
 import pytest
 
@@ -49,6 +50,92 @@ def montadas(tmp_path_factory):
 
 
 class TestLasQueSalen:
+    def test_las_rutas_por_formato_son_las_que_lee_el_validador(self, montadas):
+        from validador.en16931 import campos_obligatorios_por_formato
+        from validador.sintaxis import SIN_MAPA
+
+        destino, _ = montadas
+        for codigo, (campo, por_linea, rutas) in campos_obligatorios_por_formato().items():
+            ficha = (destino / f"codigo-{codigo}.html").read_text(encoding="utf-8")
+            detalle = ficha.split("Dónde busca el dato según el formato</summary>", 1)[1]
+            detalle = detalle.split("</details>", 1)[0]
+            contexto = "desde cada línea" if por_linea else "desde el documento"
+            assert f"{html.escape(campo)}. Ruta {contexto}." in detalle
+            for formato, ruta in rutas.items():
+                texto = "Sin campo equivalente." if ruta == SIN_MAPA else f"<code>{html.escape(ruta)}</code>"
+                assert f"<dt>{formato}</dt><dd>{texto}" in detalle, (codigo, formato)
+        ficha = (destino / "codigo-BR-01.html").read_text(encoding="utf-8")
+        assert "./cbc:CustomizationID" in ficha
+        assert "S_FTX" in ficha
+        assert "<dt>Facturae</dt><dd>Sin campo equivalente.</dd>" in ficha
+
+    def test_las_fichas_propias_identifican_su_procedencia_y_que_revisar(self, montadas):
+        from validador import normas
+
+        destino, _ = montadas
+        for codigo in codigos_del_paquete():
+            if normas.norma(codigo.codigo)[0] != normas.CASA:
+                continue
+            texto = (destino / f"codigo-{codigo.codigo}.html").read_text(encoding="utf-8")
+            assert "<dt>De dónde viene</dt><dd>Código de Glosa-e." in texto, codigo.codigo
+            assert "<b>Qué revisar</b>" in texto, codigo.codigo
+            assert "Código de Glosa-e." in RE_DESCRIPCION.search(texto).group(1), codigo.codigo
+
+    def test_cada_ficha_con_fuente_externa_la_enlaza(self, montadas):
+        from validador import normas
+
+        destino, _ = montadas
+        for codigo in codigos_del_paquete():
+            texto = (destino / pagina_incidencias.nombre_de(codigo.codigo)).read_text(encoding="utf-8")
+            fuentes = re.findall(r'<a class="fuente-ficha" href="(https://[^"]+)"', texto)
+            assert bool(fuentes) == (normas.norma(codigo.codigo)[0] != normas.CASA), codigo.codigo
+
+    def test_la_nota_de_los_campos_obligatorios_solo_sale_si_hay_un_formato_sin_campo(self, montadas):
+        destino, _ = montadas
+        codigos = {c.codigo: c for c in codigos_del_paquete()}
+        assert codigos["BR-02"].gravedades == ("error",)
+        for codigo in ("BR-01", "BR-14", "BR-21"):
+            assert codigos[codigo].gravedades == ("error", "nota")
+            ficha = (destino / f"codigo-{codigo}.html").read_text(encoding="utf-8")
+            assert "El campo carece de correspondencia en Facturae." in ficha
+        ficha = (destino / "codigo-CU-04.html").read_text(encoding="utf-8")
+        assert "Cuándo cambia la gravedad" in ficha
+        assert "caracteres de control" in ficha and "caracteres fuera de ASCII" in ficha
+        assert codigos["SPFE-IMPUESTO-O-TASA"].gravedades == ("error", "aviso", "nota")
+        for codigo in codigos.values():
+            if len(codigo.gravedades) < 2:
+                continue
+            ficha = (destino / f"codigo-{codigo.codigo}.html").read_text(encoding="utf-8")
+            desglose = ficha.split("<h2>Cuándo cambia la gravedad</h2>", 1)[1].split("</dl>", 1)[0]
+            assert [g.lower() for g in re.findall(r"<dt>(.*?)</dt>", desglose)] == list(codigo.gravedades)
+
+    def test_enlaza_la_revision_solo_si_el_modulo_coincide(self, tmp_path):
+        carpeta = tmp_path / "validador"
+        carpeta.mkdir()
+        modulo = carpeta / "reglas.py"
+        modulo.write_bytes(b'Incidencia("PRUEBA-ENLACE", ERROR, "Ejemplo")\n')
+
+        def git(*orden):
+            return subprocess.check_output(["git", *orden], cwd=tmp_path, text=True).strip()
+
+        git("init", "-q")
+        git("add", "validador/reglas.py")
+        git("-c", "user.name=Prueba", "-c", "user.email=prueba@example.org",
+            "-c", "commit.gpgsign=false", "commit", "-qm", "Regla de prueba")
+        revision = git("rev-parse", "HEAD")
+        destino = tmp_path / "sitio"
+        destino.mkdir()
+        ficha = destino / "codigo-PRUEBA-ENLACE.html"
+        modulo.write_bytes(modulo.read_bytes().replace(b"\n", b"\r\n"))
+        pagina_incidencias.montar_fichas(PLANTILLA, destino, carpeta)
+        assert f"/blob/{revision}/validador/reglas.py#L1" in ficha.read_text(encoding="utf-8")
+
+        modulo.write_bytes(b"\n" + modulo.read_bytes())
+        pagina_incidencias.montar_fichas(PLANTILLA, destino, carpeta)
+        texto = ficha.read_text(encoding="utf-8")
+        assert "validador/reglas.py:2" in texto
+        assert "/blob/" not in texto
+
 
     def test_hay_una_por_cada_codigo_del_catalogo(self, montadas):
         _destino, escritas = montadas

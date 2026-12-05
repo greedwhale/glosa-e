@@ -687,9 +687,9 @@ def _pintar(nombre: str, texto: str, letra: Letra, fichas: set[str],
             _uno(_RE_GRAVEDADES, texto, nombre, "sus gravedades")))
         viene = _texto(_uno(_RE_VIENE, texto, nombre, "de dónde viene"))
         norma = viene.split(": ", 1)[0]
-        # "De la casa" se entiende en la página, donde lo explica la línea de
-        # al lado; suelto en una tarjeta no dice de qué casa.
-        if norma == "De la casa":
+        # La ficha puede añadir el ámbito de la comprobación propia. El rótulo
+        # de la tarjeta identifica a Glosa-e en una línea.
+        if norma == "De la casa" or viene.startswith("Código de Glosa-e."):
             norma = "Criterio de Glosa-e"
         mensaje = primera_frase(_texto(_uno(_RE_DICE, texto, nombre, "su explicación")))
         imagen = ficha(titulo, gravedades, norma, mensaje, letra)

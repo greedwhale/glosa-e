@@ -113,7 +113,7 @@ EN_ISO = {
     ("__main__.py", "_ver_revocaciones"): "inventario de consola",
     ("__main__.py", "_ver_tsl"): "inventario de consola",
     ("revocacion.py", "inventario"): "el de `--ver-revocaciones`",
-    ("bitacora.py", "_indice"): "el atributo `datetime` de `<time>`, que es para "
+    ("bitacora.py", "fila"): "el atributo `datetime` de `<time>`, que es para "
                                 "máquina",
     ("codigo_unico.py", "canonico"): "el código único, que se compara y no se lee",
     ("codigo_unico.py", "huella"): "lo que se resume para la huella",

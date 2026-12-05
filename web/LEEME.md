@@ -84,6 +84,50 @@ además, le añade un `?v=` a la URL del wheel: el nombre no cambia entre
 compilaciones de la misma versión, y sin eso el navegador puede servir el de su
 caché —todo verde, y no es lo que crees que has probado—.
 
+## Recorrido automatizado de la portada
+
+Desde la raíz del repositorio, con el sitio montado con `--exigir-paquete`:
+
+```powershell
+./.venv/Scripts/python.exe -m pip install playwright==1.62.0
+./.venv/Scripts/python.exe -m herramientas.probar_navegador sitio --navegador edge
+```
+
+El recorrido sirve esa carpeta en `127.0.0.1` y usa los ejemplos sintéticos del
+sitio. Comprueba el reintento tras una descarga fallida, la validación sin red,
+un lote mixto, el copiado y la persistencia del tema. También cuenta las
+descargas completas de WebAssembly en un contexto nuevo y en una segunda
+pestaña del mismo contexto.
+
+Para medir el cuerpo de WebAssembly que entrega el servidor en frío, en otra
+pestaña y tras cerrar y volver a abrir el navegador, ejecuta:
+
+```powershell
+./.venv/Scripts/python.exe -m herramientas.probar_navegador sitio --medir-cache
+```
+
+La medición usa Edge por defecto y admite la opción `--navegador`. Conserva el
+mismo perfil temporal y la misma dirección local en las tres validaciones.
+Cuenta los bytes del fichero, sin cabeceras HTTP.
+
+Para probar `chromium`, `firefox` o `webkit`, instala el motor correspondiente
+con `python -m playwright install <motor>` y pásalo en `--navegador`. La lectura
+del portapapeles con permisos concedidos se comprueba en Edge y Chromium. La
+selección manual cuando se deniega la copia se prueba en todos los recorridos.
+
+Para comprobar el recorrido con WebKit, tamaño de iPhone 13 y entrada táctil:
+
+```powershell
+./.venv/Scripts/python.exe -m playwright install webkit
+./.venv/Scripts/python.exe -m herramientas.probar_navegador sitio --navegador webkit --iphone
+```
+
+Playwright emula el dispositivo. En WebKit para Windows se bloquean las
+peticiones HTTP y HTTPS durante la validación sin red. El modo sin conexión de
+Playwright también bloqueó la lectura de un archivo local en una página vacía.
+La prueba en Safari y la del selector de archivos de iOS se hacen en dispositivos
+Apple.
+
 ## Qué mirar
 
 Arriba, el tiempo de arranque. Abajo, 46 comprobaciones que deben salir todas

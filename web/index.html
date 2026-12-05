@@ -852,7 +852,7 @@ details.documento > summary > header .estado { grid-column: 1; }
               <strong id="arranque-titulo">El validador se descargará al empezar</strong>
               <span id="arranque-nota">Los archivos del validador se descargan desde Glosa-e.</span>
             </div>
-            <button type="button" class="boton" id="reintentar" hidden>Reintentar</button>
+            <button type="button" class="boton" id="reintentar" aria-describedby="arranque-titulo" hidden>Reintentar</button>
             <div class="riel"><i id="riel"></i></div>
             <div class="fases" id="fases"></div>
           </div>
@@ -1937,7 +1937,7 @@ function pintarInforme(datos) {
              : "<span>" + escapar(datos.resumen_recuento.estado) + "</span>") +
       "</p>" +
       (acuse ? "<p class='rotulo'>Resultado de Glosa-e</p>" : "") +
-      "<h3>" + titulo + "</h3>" +
+      "<h3 id='titulo-informe' tabindex='-1'>" + titulo + "</h3>" +
       (notas ? "<p>" + plural(notas, "nota de alcance o contexto", "notas de alcance o contexto") + ".</p>" : "") +
       "<p class='red' id='red-informe'></p>" +
       pintarAcuse(acuse) +
@@ -2138,6 +2138,13 @@ async function soltar(ficheros, aclaracion = "", ejemplo = "") {
 
   // Se reserva la entrada antes de esperar al motor. Dos gestos durante la
   // descarga no pueden acabar pintando dos informes en el mismo sitio.
+  const origenDelFoco = document.activeElement;
+  const llevarFoco = (destino, preventScroll = false) => {
+    // Si la persona siguió navegando durante la espera, respetamos ese foco.
+    if (document.activeElement === origenDelFoco || document.activeElement === document.body) {
+      destino.focus({ preventScroll });
+    }
+  };
   ocuparse(true);
   reintentarEntrada = null;
   try {
@@ -2153,6 +2160,7 @@ async function soltar(ficheros, aclaracion = "", ejemplo = "") {
         $("informe").innerHTML =
           "<div class='veredicto no'><h3>No se ha podido validar</h3>" +
           "<p>El validador no llegó a arrancar. Pulsa <b>Reintentar</b> para preparar esta misma entrada.</p></div>";
+        llevarFoco($("reintentar"));
         return;
       }
     }
@@ -2170,10 +2178,12 @@ async function soltar(ficheros, aclaracion = "", ejemplo = "") {
     };
     pintarInforme(await (ejemplo ? Glosa.validarEjemplo(ejemplo) : Glosa.validar(ficheros, avance)));
     if (aclaracion) $("informe").insertAdjacentHTML("afterbegin", aclaracion);
+    llevarFoco($("titulo-informe"), true);
   } catch (error) {
     $("informe").innerHTML =
-      "<div class='veredicto no'><h3>No se ha podido leer</h3><p>" +
+      "<div class='veredicto no'><h3 id='titulo-informe' tabindex='-1'>No se ha podido leer</h3><p>" +
       escapar(motivo(error)) + "</p></div>";
+    llevarFoco($("titulo-informe"));
     console.error(error);
   } finally {
     ocuparse(false);

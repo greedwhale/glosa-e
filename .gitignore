@@ -59,6 +59,7 @@ listas/
 # --sitio`, asi que versionarlo seria guardar una copia de lo que ya hay,
 # con el riesgo de que se quede vieja y nadie lo note.
 sitio/
+/generated/
 
 
 # El interprete de Python para WebAssembly, que se sirve con la pagina para que

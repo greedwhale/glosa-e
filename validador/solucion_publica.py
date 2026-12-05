@@ -2796,16 +2796,15 @@ def _cuota_del_impuesto(fila: str, lugar: str, base, tipo, cuota) -> list[Incide
         mensaje = ("La cuota del impuesto o tasa no sale de aplicar el tipo a la "
                    f"base ({cuenta}), que es como la define la orden en la fila "
                    f"{fila}.")
-    return [
-        Incidencia(
-            "SPFE-IMPUESTO-O-TASA",
-            gravedad,
-            mensaje,
-            campo=_donde(f"Cuota del impuesto o tasa ({fila})", [lugar]),
-            esperado=calculada,
-            encontrado=cifras.tiene(cuota),
-        )
-    ]
+    campo = _donde(f"Cuota del impuesto o tasa ({fila})", [lugar])
+    encontrado = cifras.tiene(cuota)
+    # Las dos ramas dejan sus gravedades explícitas para que el catálogo
+    # pueda leerlas sin ejecutar la comprobación de una factura.
+    if gravedad == NOTA:
+        return [Incidencia("SPFE-IMPUESTO-O-TASA", NOTA, mensaje, campo=campo,
+                           esperado=calculada, encontrado=encontrado)]
+    return [Incidencia("SPFE-IMPUESTO-O-TASA", ERROR, mensaje, campo=campo,
+                       esperado=calculada, encontrado=encontrado)]
 
 
 def _cuadre_de_las_retenciones(raiz) -> list[Incidencia]:

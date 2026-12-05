@@ -37,11 +37,13 @@ tabla sería cobrar carísimo por nada.
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import re
+import subprocess
 from pathlib import Path
 
-from validador import errores_de_la_aeat, normas
+from validador import en16931, errores_de_la_aeat, normas
 from validador.codigos import (
     Codigo,
     SinLeer,
@@ -49,6 +51,7 @@ from validador.codigos import (
     sin_leer_del_paquete,
 )
 from validador.glosario import explicar
+from validador.sintaxis import SIN_MAPA
 
 __all__ = ["montar_pagina", "montar_fichas", "nombre_de", "NOMBRE"]
 
@@ -316,15 +319,10 @@ def _resumen(uno: Codigo) -> str:
     gravedad = (
         ", ".join(gs[:-1]) + " o " + gs[-1] if len(gs) > 1 else (gs or ["aviso"])[0]
     )
-    # «De la casa» es el rótulo de la tabla, donde va solo y en su columna. En
-    # una frase queda «aviso de De la casa», que es de las cosas que hacen
-    # pensar que la página la escribió una máquina — y son las tres únicas que
-    # no responden a ninguna norma, o sea justo las que más falta hace que se
-    # lean bien.
-    de_quien = (
-        "propio de este validador" if etiqueta == "De la casa" else f"de {etiqueta}"
-    )
-    cabeza = f"{uno.codigo} en una factura electrónica: {gravedad} {de_quien}."
+    # La procedencia va en su propia frase: pegarle una preposición a un
+    # rótulo de tabla produce fórmulas como «aviso de De la casa».
+    origen = "Código de Glosa-e" if etiqueta == normas.CASA else etiqueta
+    cabeza = f"{uno.codigo}: {gravedad}. {origen}."
     if not texto:
         return f"{cabeza} Qué gravedad tiene y de dónde sale la exigencia."
     sitio = 158 - len(html.escape(cabeza))
@@ -402,7 +400,259 @@ def _hermanos(uno: Codigo, todos: list[Codigo]) -> str:
     )
 
 
-def _ficha(uno: Codigo, todos: list[Codigo]) -> str:
+_REVISION_DE_LA_FICHA = {
+    "BR-01": (
+        "En UBL, revisa CustomizationID. En CII, revisa el identificador de la guía de especificación. "
+        "Si el informe lo muestra como nota en Facturae, ese formato no tiene un campo equivalente.",
+        "./bitacora-mismo-xml-distintas-reglas.html",
+        "Cómo influye el perfil en la validación",
+    ),
+    "SPFE-RECTIFICATIVA": (
+        "En una rectificativa 384 o 471, comprueba los justificativos BG-24 del tipo y la modalidad. "
+        "Si emitiste una sola factura por sustitución, revisa también los justificativos de los importes rectificados.",
+        "./bitacora-rectificativas-sin-bg-es-1.html",
+        "Ejemplos y fuentes de las rectificativas",
+    ),
+    "COPIA-PAGO-MEDIO": (
+        "Compara el significado del medio de pago en Facturae con el de BT-81 en la copia UBL. "
+        "El código 19 significa pago con tarjeta en Facturae y abono de cámara de compensación en UNCL4461.",
+        "./bitacora-copia-fiel-nadie-traduce.html",
+        "Correspondencia de los medios de pago",
+    ),
+}
+
+
+def _implementaciones(carpeta: Path, modulos: set[str]) -> dict[str, str]:
+    """Enlaza solo archivos cuyo contenido coincide con el commit de montaje."""
+    raiz = carpeta.parent
+    if carpeta.name != "validador":
+        return {}
+    try:
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=raiz, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+        arbol = subprocess.check_output(
+            ["git", "ls-tree", "-r", revision, "--", "validador"],
+            cwd=raiz, text=True, stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        return {}
+
+    enlaces = {}
+    for entrada in arbol.splitlines():
+        cabecera, _, ruta = entrada.partition("\t")
+        _, tipo, huella = cabecera.split()
+        modulo = ruta.removeprefix("validador/")
+        if tipo != "blob" or modulo not in modulos:
+            continue
+        contenido = (carpeta / modulo).read_bytes()
+        # Git puede entregar CRLF en Windows. La normalización no cambia
+        # las líneas que el enlace tiene que señalar.
+        for candidato in (contenido, contenido.replace(b"\r\n", b"\n")):
+            blob = f"blob {len(candidato)}\0".encode("ascii") + candidato
+            if hashlib.sha1(blob, usedforsecurity=False).hexdigest() == huella:
+                enlaces[modulo] = f"https://github.com/greedwhale/glosa-e/blob/{revision}/{ruta}"
+                break
+    return enlaces
+
+
+_CUANDO_CAMBIA_LA_GRAVEDAD = {
+    "CU-04": (
+        ("Error", "El número de factura contiene caracteres de control."),
+        ("Aviso", "El número contiene caracteres fuera de ASCII, como letras acentuadas."),
+    ),
+    "REVOCACION-POSTERIOR": (
+        ("Aviso", "La fecha de firma la declara el firmante."),
+        ("Nota", "Un sello de tiempo acredita que la firma existía antes de la revocación."),
+    ),
+    "SPFE-PROCESO": (
+        ("Error", "Falta el tipo de proceso o su valor queda fuera de los dos que contempla esta comprobación."),
+        ("Aviso", "El valor coincide con el texto publicado en el BOE y difiere del anexo del portal de la AEAT."),
+    ),
+    "SPFE-RECTIFICATIVA": (
+        ("Error", "Por ejemplo, falta un justificativo obligatorio o su contenido es inválido."),
+        ("Aviso", "Entre otros casos, hay importes rectificados repetidos o informados con la modalidad por diferencias."),
+        ("Nota", "La sustitución no trae importes rectificados y el XML no permite saber si se emitió una sola factura."),
+    ),
+    "SPFE-CATEGORIA": (
+        ("Error", "La categoría de IVA queda fuera de la lista L4."),
+        ("Nota", "La lista L4 admite N, D o F. Las comprobaciones que dependen de esas categorías en la edición de 2026 quedan fuera del informe."),
+    ),
+    "SPFE-ESPECIFICACION": (
+        ("Error", "Se reconoce la declaración del borrador de abril y la comprobación del anexo encuentra un identificador distinto del exigido en BT-24."),
+        ("Aviso", "El identificador menciona a la AEAT, pero el validador no reconoce un perfil al que pueda aplicar las reglas del anexo."),
+    ),
+    "SPFE-FECHA-DE-PAGO": (
+        ("Error", "Entre otros casos, se informa más de una fecha efectiva de pago, o el pago es posterior a la expedición o anterior a la operación."),
+        ("Nota", "La fecha se admite, pero sigue pendiente comunicar el pago. También sale como nota si solo consta un periodo y falta una fecha de operación con la que comparar."),
+    ),
+    "SPFE-FICHERO-EMBEBIDO": (
+        ("Error", "El validador encuentra un fichero embebido fuera de la salvedad que aplica a la firma."),
+        ("Aviso", "Por ejemplo, un PDF ocupa el lugar reservado a la firma, o la copia fiel lleva una firma y la orden no aclara esa salvedad para las copias."),
+    ),
+    "SPFE-IMPUESTO-O-TASA": (
+        ("Error", "Por ejemplo, falta un código de la lista L9, el código queda fuera de la lista o la cuota difiere entre los dos campos que deben coincidir."),
+        ("Aviso", "Por ejemplo, un cargo incluye varios impuestos. El BOE los admite, mientras que el anexo del portal de la AEAT indica uno como máximo."),
+        ("Nota", "La cuota calculada y la declarada difieren dentro del margen que Glosa-e toma de la regla del IVA."),
+    ),
+    "SPFE-MENSAJE-ESTADO": (
+        ("Error", "Por ejemplo, falta una fecha exigida, varias condiciones comparten una sola fecha o se repite una condición."),
+        ("Aviso", "El mensaje trae un valor de estado que su tabla de la orden no prevé."),
+    ),
+    "SPFE-MENSAJE-FACTURA": (
+        ("Error", "Por ejemplo, falta la referencia a la factura, aparecen varias donde se exige una o el NIF del emisor es inválido."),
+        ("Aviso", "Por ejemplo, el nombre del emisor de una anulación va en RegistrationName de PartyTaxScheme, o el identificador fiscal pertenece a otro país."),
+    ),
+    "SPFE-QR": (
+        ("Error", "El justificativo del QR está repetido, carece de dirección o lleva una descripción fuera de las previstas."),
+        ("Nota", "El justificativo usa el identificador del borrador de abril y queda fuera de la comprobación del QR fiscal."),
+    ),
+    "SPFE-QR-URL": (
+        ("Aviso", "Por ejemplo, la dirección queda fuera de las de cotejo publicadas o uno de sus parámetros difiere de la factura."),
+        ("Nota", "La factura está en otra moneda y el informe deja sin comparar el importe de la dirección del QR."),
+    ),
+    "SPFE-RETENCION": (
+        ("Error", "Por ejemplo, faltan datos obligatorios o el importe o la suma de retenciones no cuadran."),
+        ("Nota", "El validador admite la diferencia dentro del margen que toma de la regla del IVA, o deja sin comparar la suma porque el documento no detalla las retenciones."),
+    ),
+    "SPFE-TOTAL-A-PAGAR": (
+        ("Aviso", "El total no cuadra al restar las retenciones con el criterio que aplica Glosa-e."),
+        ("Nota", "El total cuadra con ese criterio, o el informe deja sin comprobar el cuadre porque los importes de otras líneas de cobro no tienen un lugar indicado en la orden."),
+    ),
+}
+
+
+_REVISION_DE_CODIGOS_PROPIOS = {
+    "COPIA-CARGO-IVA": "Comprueba cómo se reparte el cargo o descuento general entre los tipos de impuesto.",
+    "COPIA-COMPARADA": "Si hay diferencias, abre los avisos de la pareja y revisa los campos señalados.",
+    "COPIA-DATOS": "Compara los datos generales de la factura que señala el informe con los del original.",
+    "COPIA-DESGLOSE": "Compara cada base y cuota con la entrada del mismo impuesto y tipo en el original.",
+    "COPIA-DESGLOSE-CERO": "Comprueba qué categoría corresponde a la operación antes de trasladar el tipo cero.",
+    "COPIA-DIRECCION": "Separa la población y el código postal al trasladar la dirección a UBL.",
+    "COPIA-FACTURA-PREVIA": "Comprueba el número y la serie de la factura referenciada y revisa si consta su fecha.",
+    "COPIA-IMPORTES": "Compara primero el total que señala el informe y luego sus líneas, ajustes e impuestos.",
+    "COPIA-LINEA-NETO": "Contrasta BT-131 con GrossAmount de la línea original y comprueba sus cargos y descuentos.",
+    "COPIA-LINEA-UNIDAD": "Busca el equivalente de la unidad de Facturae en la lista que utiliza la copia UBL.",
+    "COPIA-LINEAS": "Revisa las líneas señaladas y compara cantidad, precio, neto e impuestos con el original.",
+    "COPIA-MONEDA-DEL-IVA": "Comprueba si la moneda de contabilización del IVA difiere de la moneda de la factura.",
+    "COPIA-NOMBRE": "Comprueba que la copia conserva el nombre y los apellidos de la persona.",
+    "COPIA-PAGO": "Compara el vencimiento, el medio de pago o la cuenta de abono que indique el informe.",
+    "COPIA-PARTES": "Contrasta la dirección o el dato de contacto señalado con el de la misma parte del original.",
+    "COPIA-REFERENCIAS": "Conserva el original para consultar las referencias que no tienen campo en la copia.",
+    "COPIA-SEPARADOR": "Comprueba que la serie y el número siguen identificando la misma factura.",
+    "COPIA-SERIE": "Comprueba que BT-1 conserva la serie y el número del original.",
+    "COPIA-SIN-PAREJA": "Carga el Facturae original junto con la copia y comprueba el NIF del emisor y la numeración.",
+    "COPIA-SIN-SITIO": "Identifica los conceptos señalados y conserva el original para poder consultarlos.",
+    "COPIA-SUPLIDO": "Revisa cómo se representa el suplido y si se ha incluido en el total que corresponde.",
+    "COPIA-TEXTOS": "Compara el concepto o el motivo del ajuste que indica el aviso con el texto del original.",
+    "COPIA-TOTAL": "Si hay retenciones, revisa por separado el total con impuestos y el importe a pagar.",
+    "COPIA-VENCIMIENTOS": "Comprueba que el vencimiento de la copia coincide con uno de los del original.",
+    "CUENTA-DISTINTA": "Confirma con el emisor por un canal conocido qué cuenta corresponde a cada factura.",
+    "IVA-AJUSTES-SIN-DETALLAR": "Revisa el detalle de los descuentos y cargos de documento y el tipo al que corresponde cada uno.",
+    "IVA-BASE": "Recalcula la base de la categoría y el tipo señalados con sus líneas y sus ajustes.",
+    "IVA-BASE-ESQUEMATRON": "Revisa el descuadre junto al error BR-IG-08 o BR-IP-08 que lo identifica.",
+    "IVA-BASE-TOLERADA": "Contrasta la diferencia con el redondeo aplicado a las líneas y los ajustes.",
+    "IVA-CATEGORIA-A-CERO": "Comprueba qué clase de operación hay detrás del tipo cero antes de asignarle una categoría.",
+    "IVA-CATEGORIA-RARA": "Revisa el código de categoría y la lista que corresponde al perfil de la factura.",
+    "IVA-CATEGORIA-SIN-DESGLOSE": "Comprueba si el desglose incluye la categoría que aparece en los conceptos señalados.",
+    "IVA-CATEGORIA-SIN-MAPA": "Lee el alcance del informe para saber qué comprobaciones quedaron fuera por el formato.",
+    "IVA-CERO-ESQUEMATRON": "Si otro validador discrepa sobre el IGIC al 0 %, compara las versiones de las reglas que aplicó cada uno.",
+    "IVA-CUOTA-REDONDEO": "Comprueba si la diferencia se explica al comparar el redondeo por línea con el del desglose.",
+    "IVA-PREFIJO-EL": "Conserva la forma del identificador griego que usa el documento y comprueba el número si aparece otro aviso.",
+    "IVA-SIN-CATEGORIA": "Revisa la categoría de IVA de los conceptos señalados antes de contrastar el desglose.",
+    "IVA-SIN-TOTAL": "Comprueba si el documento declara la cuota total de impuestos para poder cuadrar los importes.",
+    "IVA-TIPO": "Contrasta el tipo detectado con el aplicable a la operación y a su territorio.",
+    "IVA-TIPO-SIN-DESGLOSE": "Comprueba si el desglose recoge el tipo señalado dentro de su categoría.",
+    "IVA-VATEX-ES": "Revisa que el motivo de exención corresponda a la operación, además de comprobar el código.",
+    "NIF-RECEPTOR": "Contrasta el identificador fiscal del receptor con el que figura en sus datos de facturación.",
+    "PERFIL-NO-MEDIDO": "Consulta el alcance del informe y comprueba las reglas del perfil declarado con una herramienta que lo cubra.",
+    "PERFIL-SIN-EN16931": "Comprueba que el identificador declara el perfil que el destinatario espera recibir.",
+    "RESPUESTA-NO-MEDIDA": "Comprueba qué mensaje indica el XML y consulta su documentación antes de interpretar el resultado.",
+    "SIN-SOPORTE": "Lee el motivo del aviso para ver si afecta al formato o a la posibilidad de leer el documento.",
+    "VALIDADOR-SE-ATRAGANTA": "Si se repite, comparte el diagnóstico con el código y la versión para que se pueda revisar el fallo.",
+    "XML-ENTIDADES": "Pide una exportación XML que incluya los datos directamente, sin declaraciones de entidades.",
+    "XSD-DEMASIADOS": "Corrige los primeros errores del esquema y vuelve a validar para ver qué queda pendiente.",
+    "XSD-ESQUEMA-ROTO": "Si aparece en la web, comparte el diagnóstico con soporte. En consola, revisa el esquema instalado.",
+    "XSD-NO-APLICA": "Consulta los avisos EDI del informe si necesitas revisar la estructura del mensaje.",
+    "XSD-SIN-ESQUEMA": "Comprueba el formato y la versión detectados. En consola, revisa si está instalado su esquema.",
+}
+
+
+def _detalle_de_gravedad(uno: Codigo, sin_campo: tuple[str, ...]) -> str:
+    casos = _CUANDO_CAMBIA_LA_GRAVEDAD.get(uno.codigo)
+    if sin_campo:
+        casos = (
+            ("Error", "Falta el dato requerido en un formato que tiene dónde escribirlo."),
+            ("Nota", f"El campo carece de correspondencia en {', '.join(sin_campo)}."),
+        )
+    if not casos:
+        return ""
+    filas = "".join(f"<div><dt>{gravedad}</dt><dd>{html.escape(texto)}</dd></div>"
+                    for gravedad, texto in casos)
+    return f'<h2>Cuándo cambia la gravedad</h2><dl class="procedencia">{filas}</dl>'
+
+
+def _detalle_de_campo(campo_por_formato: tuple[str, bool, dict[str, str]] | None) -> str:
+    if campo_por_formato is None:
+        return ""
+    campo, por_linea, rutas = campo_por_formato
+    contexto = "desde cada línea" if por_linea else "desde el documento"
+    filas = []
+    for formato, ruta in rutas.items():
+        if ruta == SIN_MAPA:
+            donde = "Sin campo equivalente."
+        else:
+            donde = f"<code>{html.escape(ruta)}</code>"
+            if formato == "EDIFACT":
+                donde += " <span>Ruta en el árbol que Glosa-e construye a partir de los segmentos.</span>"
+        filas.append(f"<div><dt>{html.escape(formato)}</dt><dd>{donde}</dd></div>")
+    return (
+        f'<details><summary>Dónde busca el dato según el formato</summary>'
+        f'<p>{html.escape(campo)}. Ruta {contexto}.</p>'
+        f'<dl class="procedencia">{"".join(filas)}</dl></details>'
+    )
+
+
+_ORDEN = "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20587"
+_FACTURAE = ("Especificaciones de Facturae", "https://www.facturae.gob.es/formato")
+_PORTAL_AEAT = (
+    "Documentación técnica de la SPFE (AEAT)",
+    "https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Documentacion/"
+    "Solucion_Publica_de_Facturacion_Electronica__SPFE_/"
+    "Solucion_Publica_de_Facturacion_Electronica__SPFE_.html",
+)
+_FUENTES_DE_LA_FICHA = {
+    normas.EUROPEA: ((f"Reglas del CEN {normas.VERSION_DE_LA_EN16931} para UBL y CII",
+                     "https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/"
+                     f"validation-{normas.VERSION_DE_LA_EN16931}"),),
+    normas.ESPANOLA: (("Real Decreto 238/2026 (BOE)",
+                      "https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295"),),
+    normas.SOLUCION_PUBLICA: (("Orden HAC/1028/2026 (BOE)", _ORDEN), _PORTAL_AEAT),
+    normas.ESTADOS: (("Orden HAC/1028/2026 (BOE)", _ORDEN),),
+    normas.MENSAJES: (("Orden HAC/1028/2026 (BOE)", _ORDEN),),
+    normas.ACUSES: (("Catálogo de servicios web de la SPFE (AEAT)",
+                    "https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/"
+                    "EEDD/Facturacion-electronica/CatalogoServicios.pdf"), _PORTAL_AEAT),
+    normas.FORMA: (_FACTURAE, ("Esquemas de UBL 2.5 (OASIS)",
+                               "https://docs.oasis-open.org/ubl/os-UBL-2.5/xsd/"),
+                   ("Referencia al esquema CII D16B (UN/CEFACT)",
+                    "https://unece.org/fileadmin/DAM/cefact/cf_plenary/2018_plenary/"
+                    "ECE_TRADE_C_CEFACT_2018_12E.pdf#page=3")),
+    normas.NACIONAL: (_FACTURAE,),
+    normas.CONTRATOS: (("Ley 9/2017, disposición adicional 32.ª (BOE)",
+                       "https://www.boe.es/buscar/act.php?id=BOE-A-2017-12902#da-32"),
+                      ("Validaciones de los códigos DIR3 (BOE)",
+                       "https://www.boe.es/buscar/doc.php?id=BOE-A-2015-8844")),
+    normas.SELLO: (("Reglamento eIDAS (EUR-Lex)", "https://eur-lex.europa.eu/eli/reg/2014/910/oj?locale=es"),
+                   ("Normas de firma electrónica (ETSI)", "https://www.etsi.org/technical-groups/esi/")),
+    normas.SINTAXIS_EDI: (("Sintaxis de EDIFACT (UNECE)", "https://unece.org/DAM/trade/untdid/texts/d423.htm"),),
+}
+
+
+def _ficha(uno: Codigo, todos: list[Codigo], implementacion: str | None = None,
+           campo_por_formato: tuple[str, bool, dict[str, str]] | None = None) -> str:
     texto, propia = explicar(uno.codigo, uno.familia)
     etiqueta, detalle = _norma(uno.codigo)
 
@@ -432,32 +682,50 @@ def _ficha(uno: Codigo, todos: list[Codigo]) -> str:
             "de la solución pública también empiezan por SPFE-, pero acaban en "
             "un número, como SPFE-CORE-18; los de Glosa-e no llevan números."
         )
-    if len(uno.gravedades) > 1:
-        matices.append(
-            "Sale con más de una gravedad según el caso, y eso no es un "
-            "descuido: el mismo hecho vale distinto según con qué esté "
-            "probado."
-        )
     matiz = "".join(f'<p class="matiz">{m}</p>' for m in matices)
+    revision = _REVISION_DE_LA_FICHA.get(uno.codigo)
+    detalle_revision = ""
+    if revision:
+        que, enlace, rotulo = revision
+        detalle_revision = (
+            f'<div class="probar"><b>Qué revisar</b><p>{html.escape(que)}</p>'
+            f'<p><a href="{enlace}">{html.escape(rotulo)}</a>.</p></div>'
+        )
+    elif etiqueta == normas.CASA and uno.codigo in _REVISION_DE_CODIGOS_PROPIOS:
+        que = _REVISION_DE_CODIGOS_PROPIOS[uno.codigo]
+        detalle_revision = f'<div class="probar"><b>Qué revisar</b><p>{html.escape(que)}</p></div>'
+    procedencia = f"{etiqueta}: {detalle}"
+    if etiqueta == normas.CASA:
+        tema = {
+            "COPIA": "Correspondencia entre Facturae y la copia UBL.",
+            "IVA": "Comprobaciones y notas del desglose fiscal.",
+        }.get(uno.familia, "")
+        procedencia = ("Código de Glosa-e. " + tema).rstrip()
+    lugar = f"<code>validador/{html.escape(uno.modulo)}:{uno.linea}</code>"
+    if implementacion:
+        lugar = f'<a href="{html.escape(implementacion, quote=True)}#L{uno.linea}">{lugar}</a>'
+    fuentes = _FUENTES_DE_LA_FICHA[etiqueta] if etiqueta != normas.CASA else ()
+    enlaces = " · ".join(
+        f'<a class="fuente-ficha" href="{html.escape(url, quote=True)}">{html.escape(nombre)}</a>'
+        for nombre, url in fuentes
+    )
+    fila_de_fuentes = f"<div><dt>Fuentes</dt><dd>{enlaces}</dd></div>" if enlaces else ""
+    rutas = campo_por_formato[2] if campo_por_formato else {}
+    sin_campo = tuple(nombre for nombre, ruta in rutas.items() if ruta == SIN_MAPA)
 
     return (
         '<article class="ficha-codigo">'
-        f'<p class="migas"><a href="./{NOMBRE}">Todos los códigos</a> '
+        f'<p class="migas"><a href="./{NOMBRE}">Catálogo de códigos</a> '
         f"&middot; familia {html.escape(uno.familia)}</p>"
         f"<h1>{html.escape(uno.codigo)}</h1>"
         f'<p class="gravedades">{_chips(uno.gravedades)}</p>'
         f"{dice}{matiz}"
         '<dl class="procedencia">'
-        f"<div><dt>De dónde viene</dt><dd>{html.escape(etiqueta)}: "
-        f"{html.escape(detalle)}</dd></div>"
-        f"<div><dt>Puede salir como</dt><dd>{', '.join(uno.gravedades) or 'según el caso'}"
-        "</dd></div>"
-        f"<div><dt>En el código de Glosa-e</dt><dd><code>validador/{html.escape(uno.modulo)}"
-        f":{uno.linea}</code></dd></div></dl>"
-        '<div class="probar"><b>Míralo en tu propia factura</b>'
-        "<p>Suéltala en la herramienta y te dice si este código sale y por "
-        "qué. Se lee en tu navegador: el fichero no se sube a ningún sitio. "
-        '<a href="./">Ir a la herramienta</a>.</p></div>'
+        f"<div><dt>De dónde viene</dt><dd>{html.escape(procedencia)}</dd></div>"
+        f"{fila_de_fuentes}"
+        f"<div><dt>Primera aparición en el código</dt><dd>{lugar}</dd></div></dl>"
+        f"{_detalle_de_gravedad(uno, sin_campo)}{detalle_revision}{_detalle_de_campo(campo_por_formato)}"
+        '<p><a href="./#herramienta">Ir al validador</a></p>'
         f"{_hermanos(uno, todos)}"
         "</article>"
     )
@@ -515,6 +783,11 @@ def montar_fichas(plantilla: Path, destino: Path,
         )
 
     escritos = []
+    implementaciones = _implementaciones(
+        carpeta if carpeta is not None else Path(__file__).parent,
+        {c.modulo for c in codigos},
+    )
+    campos = en16931.campos_obligatorios_por_formato() if carpeta is None else {}
     for uno in codigos:
         nombre = nombre_de(uno.codigo)
         (destino / nombre).write_text(
@@ -522,7 +795,8 @@ def montar_fichas(plantilla: Path, destino: Path,
                 texto,
                 f"{uno.codigo} · qué significa y de dónde sale",
                 _resumen(uno),
-                _ficha(uno, codigos),
+                _ficha(uno, codigos, implementaciones.get(uno.modulo),
+                       campos.get(uno.codigo)),
             ),
             encoding="utf-8",
         )

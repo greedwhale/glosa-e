@@ -322,6 +322,25 @@ _DE_LINEA: tuple[tuple[str, str, str, str], ...] = (
 )
 
 
+def campos_obligatorios_por_formato() -> dict[str, tuple[str, bool, dict[str, str]]]:
+    """Nombre del campo, contexto por línea y ruta que aplica cada formato."""
+    campos = [(codigo, atributo, campo, False) for codigo, atributo, campo, *_ in _OBLIGATORIOS]
+    campos += [(codigo, atributo, campo, True) for codigo, atributo, campo, _ in _DE_LINEA]
+    return {
+        codigo: (campo, por_linea, {nombre: getattr(sintaxis, atributo)
+                                  for nombre, sintaxis in SINTAXIS.items()})
+        for codigo, atributo, campo, por_linea in campos
+    }
+
+
+def formatos_sin_campo_obligatorio() -> dict[str, tuple[str, ...]]:
+    """Formatos que pueden recibir una nota por falta de correspondencia."""
+    return {
+        codigo: tuple(nombre for nombre, ruta in rutas.items() if ruta == SIN_MAPA)
+        for codigo, (_, _, rutas) in campos_obligatorios_por_formato().items()
+    }
+
+
 def _reglas_campos_de_linea(raiz, sintaxis: Sintaxis) -> list[Incidencia]:
     """BR-22, BR-23 y BR-26: lo que toda línea tiene que traer.
 

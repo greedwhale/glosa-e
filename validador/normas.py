@@ -142,6 +142,12 @@ NORMAS: tuple[tuple[str, str, str], ...] = (
     ("SPFE-", SOLUCION_PUBLICA,
      "el contenido mínimo de las facturas de la solución pública: el anexo I de la "
      "Orden HAC/1028/2026"),
+    # Estos códigos explican por qué falta la comprobación o se abrevia el
+    # informe. El esquema oficial solo es la fuente de los fallos que detecta.
+    ("XSD-DEMASIADOS", CASA, "el límite de incidencias que muestra Glosa-e"),
+    ("XSD-ESQUEMA-ROTO", CASA, "el esquema está presente y Glosa-e no pudo compilarlo"),
+    ("XSD-NO-APLICA", CASA, "la comprobación XSD no se realiza en EDIFACT"),
+    ("XSD-SIN-ESQUEMA", CASA, "Glosa-e carece del esquema para este documento"),
     ("XSD-", FORMA, "el esquema oficial del formato"),
     ("FE-DIR3-", CONTRATOS,
      "la disposición adicional 32.ª de la Ley de Contratos del Sector "
