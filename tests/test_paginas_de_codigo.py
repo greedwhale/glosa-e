@@ -109,7 +109,12 @@ class TestLasQueSalen:
             desglose = ficha.split("<h2>Cuándo cambia la gravedad</h2>", 1)[1].split("</dl>", 1)[0]
             assert [g.lower() for g in re.findall(r"<dt>(.*?)</dt>", desglose)] == list(codigo.gravedades)
 
-    def test_enlaza_la_revision_solo_si_el_modulo_coincide(self, tmp_path):
+    def test_enlaza_la_revision_solo_si_el_modulo_coincide(self, tmp_path, monkeypatch):
+        # Un gancho de Git fija el repositorio en el entorno. El `git init`
+        # de esta prueba tiene que crear otro, aunque se ejecute desde el gancho.
+        variables = subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True)
+        for variable in variables.splitlines():
+            monkeypatch.delenv(variable, raising=False)
         carpeta = tmp_path / "validador"
         carpeta.mkdir()
         modulo = carpeta / "reglas.py"
