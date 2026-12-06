@@ -2118,7 +2118,7 @@ def montar_sitio(
             if busca in texto_bitacora:
                 firmadas[constante] += 1
         publicadas = bitacora.montar_bitacora(
-            plantilla_bitacora, pagina / bitacora.CARPETA, destino
+            plantilla_bitacora, pagina / bitacora.CARPETA, destino, DOMINIO
         )
         # La huella se pone después de generar, sobre cada fichero ya montado.
         for nombre in [bitacora.NOMBRE] + [e.nombre for e in publicadas]:

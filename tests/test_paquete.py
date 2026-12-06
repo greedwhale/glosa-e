@@ -2214,7 +2214,10 @@ class TestLoUltimoEnLaPortada:
         assert ids == [f"{paquete.DOMINIO}/bitacora-{s}"
                        for s in ("nueva", "tres", "dos", "vieja")]
         pagina = (carpeta / novedades.NOMBRE).read_text(encoding="utf-8")
-        assert f'data-copiar="{paquete.DOMINIO}/{bitacora.CANAL}"' in pagina
+        indice = (carpeta / bitacora.NOMBRE).read_text(encoding="utf-8")
+        for html_generado in (pagina, indice):
+            assert f'readonly value="{paquete.DOMINIO}/{bitacora.CANAL}"' in html_generado
+            assert f'<a href="./{bitacora.CANAL}"' not in html_generado
 
     def test_el_lastmod_solo_en_la_bitacora_y_con_el_ultimo_cambio(self, con_bitacora):
         mapa = (_montar(con_bitacora).carpeta / "sitemap.xml").read_text(encoding="utf-8")
@@ -2515,7 +2518,8 @@ class TestLasNovedadesSeMontan:
         destinos = re.findall(r'<p class="opcion"><a href="([^"]+)"', boton.group(0))
         # Este repositorio de prueba no trae bitácora, así que tampoco su canal.
         assert destinos == [paquete.BOLETIN_DE_LINKEDIN,
-                            paquete.CUENTA_DE_LA_MARCA, "./novedades.xml"]
+                            paquete.CUENTA_DE_LA_MARCA]
+        assert '<summary>Canal Atom de las novedades</summary>' in boton.group(0)
         assert "Boletín" in boton.group(0)
 
     def test_un_codigo_sin_apuntar_no_deja_montar(self, repositorio):

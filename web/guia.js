@@ -367,20 +367,9 @@
   }
 
   raizDelGuia.append(panel, lanzador);
+  document.body.appendChild(raizDelGuia);
   const pantallaEstrecha = window.matchMedia("(max-width: 34rem)");
   const barra = document.querySelector("header .barra");
-  function colocarGuia() {
-    const vaEnBarra = pantallaEstrecha.matches && barra !== null;
-    const destino = vaEnBarra ? barra : document.body;
-    raizDelGuia.classList.toggle("guia-en-barra", vaEnBarra);
-    barra?.classList.toggle("barra-con-guia", vaEnBarra);
-    if (raizDelGuia.parentElement === destino) return;
-    const activo = document.activeElement;
-    destino.appendChild(raizDelGuia);
-    if (raizDelGuia.contains(activo)) activo.focus({preventScroll: true});
-  }
-  colocarGuia();
-  pantallaEstrecha.addEventListener("change", colocarGuia);
 
   // --- Abrir, cerrar, cambiar de pestaña ------------------------------------
 

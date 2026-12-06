@@ -296,8 +296,8 @@ def leer_entradas(carpeta: Path) -> list[Entrada]:
 _PORTADA = """<div class="portada">
   <h1>Blog</h1>
   <p class="entrada-lema">Pruebas con facturas, reglas y respuestas de la solución pública.</p>
-  <p><a href="./bitacora.xml">Canal Atom del blog</a> ·
-  <a href="./novedades.html">Cambios del validador</a></p>
+  <p><a href="./novedades.html">Cambios del validador</a></p>
+  <!-- AQUI VA COMO SEGUIR EL BLOG -->
 </div>
 """
 
@@ -316,12 +316,17 @@ _RESUMEN_DEL_INDICE = {
 }
 
 
-def _indice(entradas: list[Entrada]) -> str:
+def _indice(entradas: list[Entrada], dominio: str) -> str:
     """La lista del índice. Sin entradas dice que no hay, en vez de callar."""
     if not entradas:
-        return _PORTADA + (
+        return _PORTADA.replace("<!-- AQUI VA COMO SEGUIR EL BLOG -->", "") + (
             '<p class="vacio">Todavía no hay ninguna entrada publicada.</p>'
         )
+    portada = _PORTADA.replace(
+        "<!-- AQUI VA COMO SEGUIR EL BLOG -->",
+        atom.suscripcion("Canal Atom del blog", f"{dominio}/{CANAL}") + atom.GUION_DE_COPIA,
+    )
+
     def fila(e: Entrada) -> str:
         revisada = (
             f'<span>Revisado el <time datetime="{e.cambiada.isoformat()}">'
@@ -339,7 +344,7 @@ def _indice(entradas: list[Entrada]) -> str:
         )
     asignadas = {slug for _, slugs in _TEMAS for slug in slugs}
     temas = (*_TEMAS, ("Otros artículos", tuple(e.slug for e in entradas if e.slug not in asignadas)))
-    bloques = [_PORTADA]
+    bloques = [portada]
     for titulo, slugs in temas:
         filas = [fila(e) for e in entradas if e.slug in slugs]
         if filas:
@@ -377,7 +382,7 @@ def _cuadros_con_teclado(cuerpo: str) -> str:
     )
 
 
-def montar_bitacora(plantilla: Path, carpeta: Path, destino: Path) -> list[Entrada]:
+def montar_bitacora(plantilla: Path, carpeta: Path, destino: Path, dominio: str) -> list[Entrada]:
     """Escribe el índice y una página por entrada. Devuelve lo publicado.
 
     `destino` es la carpeta del sitio montado, no un fichero: de aquí salen
@@ -398,7 +403,7 @@ def montar_bitacora(plantilla: Path, carpeta: Path, destino: Path) -> list[Entra
             "Blog",
             "Lo que Glosa-e va midiendo sobre facturas y normas reales, "
             "con la fecha en que se midió y la fuente al lado.",
-            _indice(entradas),
+            _indice(entradas, dominio),
         ),
         encoding="utf-8",
     )

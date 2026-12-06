@@ -80,9 +80,6 @@
 .destinos .opcion a:hover, .destinos .opcion a:focus-visible { color: var(--acento); text-decoration: underline; text-underline-offset: .18em; }
 .destinos .cada { font-size: var(--t0); text-transform: uppercase; letter-spacing: .1em; font-weight: 600; color: var(--tenue); white-space: nowrap; }
 .destinos li > p:not(.opcion) { margin: .25rem 0 0; font-size: var(--t1); color: var(--tinta-2); }
-.copiar { margin: .55rem 0 0; padding: .3rem .65rem; font: inherit; font-size: var(--t0); border: 1px solid var(--borde); border-radius: 6px; background: transparent; color: var(--tinta); cursor: pointer; }
-.copiar:hover, .copiar:focus-visible { border-color: var(--acento); color: var(--acento); }
-.destinos code { display: block; margin: .55rem 0 0; font-family: var(--mono); font-size: var(--t0); color: var(--tinta); overflow-wrap: anywhere; user-select: all; }
 .novedades { list-style: none; padding: 0; margin: 2.5rem 0 0; max-width: 46rem; }
 .novedad { display: grid; grid-template-columns: 9rem minmax(0, 1fr); column-gap: 1.75rem; padding: 1.5rem 0; border-top: 1px solid var(--borde); scroll-margin-top: 5rem; }
 .novedad:last-child { border-bottom: 1px solid var(--borde); }
@@ -188,38 +185,5 @@
     <p class="firma-pie">© 2026 Glosa-e</p>
   </div>
 </footer>
-<script>
-// Copia la dirección de un canal, que es lo que se pega en un lector de
-// noticias. Sin guion los botones no se ven y queda el enlace al canal; si el
-// navegador no deja copiar, se muestra la dirección junto al botón y se
-// selecciona para que se pueda copiar desde el menú del navegador.
-for (const boton of document.querySelectorAll("button.copiar")) {
-  const estado = document.createElement("p");
-  estado.setAttribute("role", "status");
-  estado.hidden = true;
-  boton.after(estado);
-  let direccion;
-  boton.hidden = false;
-  boton.addEventListener("click", async () => {
-    estado.hidden = false;
-    try {
-      await navigator.clipboard.writeText(boton.dataset.copiar);
-      estado.textContent = "Enlace copiado.";
-    } catch {
-      if (!direccion) {
-        direccion = document.createElement("input");
-        direccion.readOnly = true;
-        direccion.value = boton.dataset.copiar;
-        direccion.setAttribute("aria-label", boton.textContent.replace("Copiar enlace", "Enlace"));
-        direccion.style.maxWidth = "100%";
-        estado.before(direccion);
-      }
-      direccion.select();
-      direccion.focus();
-      estado.textContent = "El enlace está seleccionado. Puedes copiarlo desde el menú del navegador.";
-    }
-  });
-}
-</script>
 </body>
 </html>

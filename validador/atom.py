@@ -20,9 +20,41 @@ from __future__ import annotations
 
 import datetime as _dt
 from dataclasses import dataclass
+from html import escape as _html
 from xml.sax.saxutils import escape as _xml
 
-__all__ = ["Entrada", "canal", "direccion"]
+__all__ = ["Entrada", "canal", "direccion", "suscripcion", "GUION_DE_COPIA"]
+
+
+def suscripcion(titulo: str, url: str, descripcion: str = "") -> str:
+    """Ofrece la dirección del canal para copiarla en un lector de noticias."""
+    descripcion = f"{_html(descripcion)} " if descripcion else ""
+    return (
+        f'<details class="canal-atom"><summary>{_html(titulo)}</summary>'
+        f"<p>{descripcion}Copia esta dirección y añádela a tu lector de noticias.</p>"
+        f'<input type="text" readonly value="{_html(url)}" aria-label="Dirección del {_html(titulo)}">'
+        '<button type="button" hidden>Copiar enlace</button><p role="status"></p></details>'
+    )
+
+
+GUION_DE_COPIA = """<script>
+for (const canal of document.querySelectorAll('.canal-atom')) {
+  const boton = canal.querySelector('button');
+  const campo = canal.querySelector('input');
+  const estado = canal.querySelector('[role="status"]');
+  boton.hidden = false;
+  boton.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(campo.value);
+      estado.textContent = 'Enlace copiado.';
+    } catch {
+      campo.focus();
+      campo.select();
+      estado.textContent = 'El enlace está seleccionado. Puedes copiarlo desde el menú del navegador.';
+    }
+  });
+}
+</script>"""
 
 
 @dataclass(frozen=True)

@@ -169,11 +169,10 @@ class TestPanel:
 
     def test_sin_boletin_x_y_los_dos_canales(self):
         hecho = novedades.panel(DOMINIO, X, "bitacora.xml")
-        assert self._destinos(hecho) == [
-            (X, "Glosa-e en X"),
-            ("./novedades.xml", "Canal Atom de las novedades"),
-            ("./bitacora.xml", "Canal Atom del blog"),
-        ]
+        assert self._destinos(hecho) == [(X, "Glosa-e en X")]
+        assert re.findall(r'<summary>(Canal Atom [^<]+)</summary>', hecho) == [
+            "Canal Atom de las novedades", "Canal Atom del blog"]
+        assert not re.search(r'href="[^\"]+\.xml"', hecho)
         assert "Boletín" not in hecho
         assert hecho.startswith('<details class="seguirlas"><summary>')
 
@@ -185,31 +184,30 @@ class TestPanel:
 
     def test_sin_bitacora_no_ofrece_su_canal(self):
         hecho = novedades.panel(DOMINIO, X, None)
-        assert [t for _, t in self._destinos(hecho)] == [
-            "Glosa-e en X", "Canal Atom de las novedades"]
+        assert [t for _, t in self._destinos(hecho)] == ["Glosa-e en X"]
+        assert "Canal Atom de las novedades" in hecho
         assert "bitacora" not in hecho
 
     def test_cada_canal_copia_su_direccion_entera(self):
         # Lo que se pega en un lector es la dirección entera: una relativa
         # no le sirve de nada fuera de la página.
         hecho = novedades.panel(DOMINIO, X, "bitacora.xml")
-        assert re.findall(r'data-copiar="([^"]+)"', hecho) == [
+        assert re.findall(r'readonly value="([^"]+)"', hecho) == [
             f"{DOMINIO}/novedades.xml", f"{DOMINIO}/bitacora.xml"]
         # Sin guion no hay con qué copiar: el botón nace escondido y la
         # plantilla lo enseña.
-        assert " hidden>Copiar enlace Atom de novedades</button>" in hecho
-        assert " hidden>Copiar enlace Atom del blog</button>" in hecho
+        assert hecho.count(" hidden>Copiar enlace</button>") == 2
 
     def test_la_plantilla_de_verdad_lleva_su_hueco_y_el_guion_de_copiar(self):
         plantilla = (WEB / novedades.NOMBRE).read_text(encoding="utf-8")
         assert plantilla.count(novedades.HUECO_DE_SEGUIR) == 1
-        guion = plantilla[plantilla.rindex("<script>"):]
-        assert 'querySelectorAll("button.copiar")' in guion
+        guion = novedades.panel(DOMINIO, X, None).split("<script>", 1)[1]
+        assert "querySelectorAll('.canal-atom')" in guion
         assert "boton.hidden = false" in guion
-        assert "navigator.clipboard.writeText(boton.dataset.copiar)" in guion
+        assert "navigator.clipboard.writeText(campo.value)" in guion
         # Si el navegador no deja copiar, la dirección se enseña: un botón que
         # no hace nada al tocarlo es peor que no tenerlo.
-        assert "catch" in guion and "direccion.select()" in guion
+        assert "catch" in guion and "campo.select()" in guion
 
 
 class TestCanal:

@@ -185,7 +185,7 @@ class TestLoQueNoSePublica:
         destino = tmp_path / "salida"
         destino.mkdir()
         with pytest.raises(bitacora.SinEntrada, match="HUECO|AQUI VA EL CUERPO"):
-            bitacora.montar_bitacora(plantilla, articulos, destino)
+            bitacora.montar_bitacora(plantilla, articulos, destino, "https://www.glosa-e.com")
         assert not list(destino.iterdir()), (
             "se ha negado, pero ha dejado ficheros escritos a medias")
 
@@ -196,7 +196,7 @@ class TestLoQueNoSePublica:
 def montado(tmp_path_factory) -> pathlib.Path:
     """El sitio de verdad: la plantilla y los artículos que hay publicados."""
     destino = tmp_path_factory.mktemp("bitacora")
-    bitacora.montar_bitacora(PLANTILLA, ARTICULOS, destino)
+    bitacora.montar_bitacora(PLANTILLA, ARTICULOS, destino, "https://www.glosa-e.com")
     return destino
 
 

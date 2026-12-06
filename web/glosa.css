@@ -437,6 +437,21 @@ footer .firma-pie { margin-top: 1.1rem; }
 .seguir { margin: 2.5rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--borde); max-width: 65ch; font-size: var(--t1); color: var(--tinta-2); }
 .seguir b { color: var(--tinta); }
 
+.canal-atom > summary { color: var(--acento); cursor: pointer; }
+.canal-atom > summary:hover { text-decoration: underline; }
+.canal-atom p { margin: .5rem 0; font-size: var(--t1); color: var(--tinta-2); }
+.canal-atom input {
+  display: block; width: 100%; max-width: 34rem; box-sizing: border-box;
+  padding: .45rem .65rem; border: 1px solid var(--borde); border-radius: 6px;
+  background: var(--papel); color: var(--tinta); font: 1rem/1.4 var(--sans);
+}
+.canal-atom button {
+  margin-top: .5rem; padding: .45rem .65rem; font: inherit; font-size: var(--t1);
+  border: 1px solid var(--borde); border-radius: 6px;
+  background: var(--panel); color: var(--tinta); cursor: pointer;
+}
+.canal-atom button:hover { color: var(--acento); border-color: var(--acento); }
+
 
 /* --- El guía ----------------------------------------------------------------
    El asistente de la esquina, que pinta `guia.js` en todas las páginas. Desde
@@ -677,14 +692,10 @@ footer .firma-pie { margin-top: 1.1rem; }
 }
 @keyframes guia-entra { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 34rem) {
-  .guia { right: 1rem; bottom: 1rem; }
-  /* El lanzador ocupa su sitio en la barra para dejar libres los controles
-     de la página, incluso al recorrer el informe con Tab. */
-  .barra-con-guia { gap: .45rem; padding-inline: 1rem; }
-  .guia-en-barra { position: relative; right: auto; bottom: auto; flex: none; }
-  .guia-en-barra .guia-lanzador { width: 2.4rem; height: 2.4rem; }
-  .guia-en-barra .guia-signo { width: 1.2rem; }
-  .guia-en-barra .guia-aviso { display: none; }
+  html { scroll-padding-bottom: 5rem; }
+  .guia { right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .guia-lanzador { width: 3.25rem; height: 3rem; }
+  .guia-aviso, .guia[data-abierto] .guia-lanzador { display: none; }
   .guia-panel {
     position: fixed; left: .5rem; right: .5rem; bottom: auto;
     top: calc(var(--guia-ventana-arriba, 0px) + .5rem);

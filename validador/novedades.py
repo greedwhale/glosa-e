@@ -279,14 +279,10 @@ def _chips(codigos, fichas: set[str], clase: str) -> str:
 # boletín que no hay es un cartel. Basta con darle su dirección a `panel`.
 
 
-def _opcion(titulo: str, enlace: str, texto: str, cuando: str,
-            copiar: str | None = None, nombre_canal: str = "") -> str:
-    boton = ("" if copiar is None else
-             f'<button type="button" class="copiar" data-copiar="{html.escape(copiar)}" '
-             f'hidden>Copiar enlace Atom {html.escape(nombre_canal)}</button>')
+def _opcion(titulo: str, enlace: str, texto: str, cuando: str) -> str:
     return (f'<li><p class="opcion"><a href="{html.escape(enlace)}">{html.escape(titulo)}</a>'
             f'<span class="cada">{html.escape(cuando)}</span></p>'
-            f"<p>{html.escape(texto)}</p>{boton}</li>")
+            f"<p>{html.escape(texto)}</p></li>")
 
 
 def panel(dominio: str, cuenta_en_x: str, bitacora: str | None,
@@ -302,20 +298,16 @@ def panel(dominio: str, cuenta_en_x: str, bitacora: str | None,
     opciones += [
         _opcion("Glosa-e en X", cuenta_en_x,
                 "Lo que se va publicando allí, el día que sale.", "a diario"),
-        _opcion("Canal Atom de las novedades", f"./{CANAL}",
-                "Cada regla nueva o retirada, en un lector de noticias, sin que "
-                "nadie tenga que acordarse de avisar.", "cada regla",
-                copiar=f"{dominio}/{CANAL}", nombre_canal="de novedades"),
+        "<li>" + atom.suscripcion("Canal Atom de las novedades", f"{dominio}/{CANAL}",
+                                   "Recibe las reglas nuevas y retiradas.") + "</li>",
     ]
     if bitacora:
-        opciones.append(_opcion(
-            "Canal Atom del blog", f"./{bitacora}",
-            "Cada artículo nuevo del blog, en el mismo lector.",
-            "cada artículo", copiar=f"{dominio}/{bitacora}", nombre_canal="del blog"))
+        opciones.append("<li>" + atom.suscripcion("Canal Atom del blog", f"{dominio}/{bitacora}",
+                                                  "Recibe los artículos nuevos del blog.") + "</li>")
     return ('<details class="seguirlas"><summary>Seguir las novedades '
             '<svg class="galon" viewBox="0 0 10 6" aria-hidden="true">'
             '<path d="M1 1l4 4 4-4"/></svg></summary>'
-            '<ul class="destinos">' + "".join(opciones) + "</ul></details>")
+            '<ul class="destinos">' + "".join(opciones) + "</ul></details>" + atom.GUION_DE_COPIA)
 
 
 def pagina(plantilla: str, novedades: Novedades, fichas: set[str], catalogo: int,

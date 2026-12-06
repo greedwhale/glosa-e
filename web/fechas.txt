@@ -9,6 +9,6 @@
 
 index.html        2026-12-05  0cd7a0639707
 banco.html        2026-12-04  920ab021540b
-sobre.html        2026-12-04  33b9447a5dca
+sobre.html        2026-12-06  0f2a1b7b120e
 legal.html        2026-12-04  be38feb95a51
 incidencias.html  2026-12-05  f8c591676957
