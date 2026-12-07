@@ -304,7 +304,8 @@ _PORTADA = """<div class="portada">
 _TEMAS = (
     ("Leer un acuse de la AEAT", ("acuse-200-solucion-publica", "lista-de-errores-y-reglas")),
     ("Comparar una factura y su copia", ("copia-fiel-comparada", "copia-fiel-nadie-traduce")),
-    ("Entender un error de validación", ("mismo-xml-distintas-reglas", "validador-oficial-1-3-17",
+    ("Entender un error de validación", ("tres-pruebas-con-glosa-e", "mismo-xml-distintas-reglas",
+                                        "validador-oficial-1-3-17",
                                         "desglose-igic-cii", "precios-con-iva-incluido")),
     ("Consultar formatos y reglas españolas", ("orden-contra-el-borrador",
                                                 "rectificativas-sin-bg-es-1", "edifact-reglas-de-2018")),

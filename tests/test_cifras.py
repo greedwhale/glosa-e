@@ -290,9 +290,8 @@ def _documentos():
 def test_lo_que_se_lee_va_con_coma():
     """En el mensaje y en «Debería ser», ninguna cifra con punto decimal.
 
-    «Tiene» sí puede llevarlo: va tal cual está en el fichero. Y las
-    versiones («UBL 2.1», «Facturae 3.2.2») tendrían que estar aquí escritas
-    con su porqué si alguna saliera; con estos documentos no sale ninguna.
+    «Tiene» sí puede llevarlo: va tal cual está en el fichero. Las versiones
+    de los dos documentos de la AEAT citados en el acuse conservan sus puntos.
     """
     con_punto = []
     codigos = set()
@@ -300,7 +299,10 @@ def test_lo_que_se_lee_va_con_coma():
         for i in factura.validar(datos, hoy=HOY).incidencias:
             codigos.add(i.codigo)
             for campo in ("mensaje", "esperado"):
-                for trozo in _con_punto(getattr(i, campo) or ""):
+                texto = getattr(i, campo) or ""
+                if i.codigo == "SPFE-ACUSE-ALCANCE" and campo == "mensaje":
+                    texto = re.sub(r"\bversión \d+\.\d+\.\d+\b", "versión", texto)
+                for trozo in _con_punto(texto):
                     con_punto.append(f"{i.codigo} ({nombre}), {campo}: …{trozo}…")
     # Que el corpus siga trayendo las cuentas: si un constructor cambia y deja
     # de romperlas, esto pasaría en verde sin mirar nada.

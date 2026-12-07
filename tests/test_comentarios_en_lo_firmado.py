@@ -101,10 +101,13 @@ def test_hay_de_cada_sintaxis():
 
 
 @pytest.mark.parametrize("nombre", XML)
-def test_un_ejemplo_dice_lo_mismo_con_comentarios(nombre):
+def test_un_ejemplo_dice_lo_mismo_con_comentarios(nombre, esquemas_del_paquete):
+    from validador.esquema import Catalogo
+
+    catalogo = Catalogo(esquemas_del_paquete)
     datos = (EJEMPLOS / nombre).read_bytes()
-    antes = factura.validar(datos, hoy=HOY)
-    despues = factura.validar(con_comentarios(datos), hoy=HOY)
+    antes = factura.validar(datos, hoy=HOY, catalogo=catalogo)
+    despues = factura.validar(con_comentarios(datos), hoy=HOY, catalogo=catalogo)
     assert antes.validado and despues.validado
     assert lo_que_dice(despues) == lo_que_dice(antes)
     assert despues.firma == antes.firma

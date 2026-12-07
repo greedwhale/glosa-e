@@ -289,7 +289,7 @@ En Chrome, sobre esta máquina, con Pyodide 314.0.6:
 | Arranque con la CDN ya cacheada | 11,25 s |
 | Arranque con la caché ya caliente | ~4,8 s |
 | Validar una factura de una línea | 17–23 ms (el 15-09: 416–463) |
-| Validar los 10 de `ejemplos/` | 363 ms, mediana de 7 (el 06-09: 798) |
+| Validar los 10 ficheros de la medición original | 363 ms, mediana de 7 (el 06-09: 798) |
 | Validar una factura de 1.000 líneas | 1,1 s (el 15-09: 5,7) |
 | Validar una factura de 4.000 líneas | 4,2–5,3 s (el 15-09: 20,5–23,8) |
 | Verificar una firma XAdES | 17 ms |
@@ -333,6 +333,9 @@ fuera un dato del validador. Lo que descartó la sospecha de que el código
 hubiera empeorado fue cambiar solo la rueda en el mismo navegador: la de antes
 del binding tarda 1.367 ms y la de ahora 829, así que va más rápido, no más
 lento.
+
+La carpeta `ejemplos/` contiene hoy 14 ficheros. Los cuatro XML nuevos de la
+guía del blog se añadieron después de esa medición.
 
 Cuidado con los tiempos de arranque, que son tres cosas distintas: la primera
 visita de verdad baja los 14,71 MB; con la CDN cacheada solo se pagan los

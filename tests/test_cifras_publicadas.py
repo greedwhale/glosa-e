@@ -107,12 +107,8 @@ CIFRAS = (
           "las comprobaciones del banco"),
     Cifra(r"en verde; (\d+) están marcadas como \*\*críticas\*\*",
           _criticas_del_banco, "las comprobaciones críticas del banco"),
-    Cifra(r"Validar los (\d+) de `ejemplos/`", _ficheros_de_ejemplos,
+    Cifra(r"La carpeta `ejemplos/` contiene hoy (\d+) ficheros", _ficheros_de_ejemplos,
           "los ficheros de `ejemplos/`"),
-    Cifra(r"el wheel y los (\d+) ejemplos", _ficheros_de_ejemplos,
-          "los ejemplos que se bajan al arrancar"),
-    Cifra(r"La fila de los (\d+) ejemplos se midió", _ficheros_de_ejemplos,
-          "los ejemplos de la fila cronometrada"),
     Cifra(r"Los (\d+) resultados coinciden", _comprobaciones_del_banco,
           "los resultados del banco comparados con Python nativo"),
     Cifra(r"No basta con que las (\d+) salgan verdes",
@@ -222,6 +218,10 @@ CEPO = re.compile(
 # Escribirlo aquí cuesta, y ese es el precio: lo que no se puede medir se dice
 # en voz alta en vez de colarse.
 SIN_VIGILAR: dict[str, str] = {
+    "La fila de los 10 ejemplos se midió el 06-09-2026 sobre `www.glosa-e.com`, con":
+        "tamaño del lote de la medición de septiembre, anterior a la guía del blog",
+    "así que 1,2 MB (el paquete, el wheel y los 10 ejemplos) **no se podían":
+        "describe lo que descargaba aquella versión antes de corregir la caché",
     "Eran 9,4 hasta el 11-09-2026, cuando entraron los 18 esquemas de UBL 2.5. El":
         "es lo que entró el 11-09-2026, no lo que va hoy: lo de hoy lo dice "
         "la frase de «hoy van», que sí se vigila",

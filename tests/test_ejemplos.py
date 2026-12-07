@@ -69,6 +69,11 @@ HOY = datetime.date(2026, 9, 20)
 # desde el fichero no se sabe si la firma viaja aparte. No cambia ningún
 # `conforme`, porque es una nota.
 ESPERADO: dict[str, tuple[bool, tuple[str, ...]]] = {
+    "caso-acuse-anulacion-200.xml": (True, ("SPFE-ACUSE-ACEPTADA", "SPFE-ACUSE-ALCANCE",
+                                           "SPFE-ACUSE-RESULTADO")),
+    "caso-copia-ubl-fecha-cambiada.xml": (True, ("FIRMA-POR-FUERA",)),
+    "caso-ubl-cuadre-corregido.xml": (True, ("FIRMA-POR-FUERA",)),
+    "caso-ubl-cuadre-error.xml": (False, ("BR-CO-10", "FIRMA-POR-FUERA", "IVA-BASE-TOLERADA")),
     "cii-A-0001.xml": (False, ("BR-S-08", "FIRMA-POR-FUERA",
                                 "IVA-TIPO-SIN-DESGLOSE")),
     "edi-0001.edi": (True, ("FIRMA-POR-FUERA",)),
@@ -117,11 +122,13 @@ def test_la_tabla_cubre_la_carpeta_entera():
 
 
 @pytest.mark.parametrize("nombre", sorted(ESPERADO))
-def test_cada_ejemplo_dice_lo_que_tiene_que_decir(nombre):
+def test_cada_ejemplo_dice_lo_que_tiene_que_decir(nombre, esquemas_del_paquete):
     from validador import factura
+    from validador.esquema import Catalogo
 
     conforme, codigos = ESPERADO[nombre]
-    informe = factura.validar_archivo(str(EJEMPLOS / nombre), hoy=HOY)
+    catalogo = Catalogo(esquemas_del_paquete) if nombre.startswith("caso-") else None
+    informe = factura.validar_archivo(str(EJEMPLOS / nombre), hoy=HOY, catalogo=catalogo)
     assert informe.validado, (
         f"{nombre} no se ha llegado a mirar. Sobre un fichero que no se mira, "
         "`conforme` contesta que sí porque no hay errores, así que sin esta "
@@ -136,6 +143,17 @@ def test_cada_ejemplo_dice_lo_que_tiene_que_decir(nombre):
         f"{nombre}: conforme={informe.conforme}, se esperaba {conforme}.\n"
         + informe.detalle()
     )
+
+
+def test_la_pareja_del_blog_seniala_solo_la_fecha(esquemas_del_paquete):
+    from validador import factura
+    from validador.esquema import Catalogo
+
+    original = EJEMPLOS / "fe-0001.xml"
+    copia = EJEMPLOS / "caso-copia-ubl-fecha-cambiada.xml"
+    lote = factura.validar_lote([original, copia], hoy=HOY, catalogo=Catalogo(esquemas_del_paquete))
+    assert [i.codigo for i in lote.cruzadas] == ["COPIA-COMPARADA", "COPIA-DATOS"]
+    assert "fecha de expedición (BT-2): 2026-03-02 en el original y 2026-03-03 en la copia" in lote.cruzadas[1].mensaje
 
 
 def test_el_duplicado_de_f_0002_es_el_que_enciende_cu_10():
