@@ -5,10 +5,10 @@ A qué se aplica
 A cada `cac:DocumentResponse` de un `ApplicationResponse` cuyo
 `cbc:ResponseCode` sea QUERYBYID, DOWNLOADBYID o DOWNLOADBYLOC: la consulta por
 identificador, la descarga por identificador y la descarga por localizador.
-Son los tres servicios del catálogo de servicios de la AEAT (versión 0.1.6,
-del 24-11-2026, apartados 6.4, 6.6 y 6.7) cuya entrada es un
-`ApplicationResponse`, y así vienen en los ejemplos que la AEAT publicó ese
-día. La consulta por filtro de fechas no tiene documento: sus filtros van en
+Son los tres servicios del catálogo de servicios de la AEAT (versión 0.1.7,
+del 30-11-2026, apartados 6.4, 6.6 y 6.7) cuya entrada es un
+`ApplicationResponse`, y así vienen en los ejemplos publicados por la AEAT.
+La consulta por filtro de fechas no tiene documento: sus filtros van en
 el sobre ebXML (apartado 6.5.1), que aquí no llega.
 
 La orden no tiene tabla para ninguno de los tres, porque no son mensajes de la

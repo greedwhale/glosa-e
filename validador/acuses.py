@@ -5,8 +5,8 @@ A qué se aplica
 A todo `DocumentStatus` de UBL. Es el documento con que la solución pública
 contesta a sus servicios, a todos menos a las dos descargas: lo dicen el
 documento de formatos de entrada y salida de la AEAT (versión 0.1.2, del
-20-10-2026, apartado 5.1.1) y su catálogo de servicios (versión 0.1.6, del
-24-11-2026, que da el mismo documento de salida a la remisión, la anulación,
+20-10-2026, apartado 5.1.1) y su catálogo de servicios (versión 0.1.7, del
+30-11-2026, que da el mismo documento de salida a la remisión, la anulación,
 las dos consultas y las dos comunicaciones de estado). El acuse no dice de
 quién es ni a qué servicio contesta: eso va en el sobre ebXML que lo acompaña,
 en su `Action`, y el sobre aquí no llega. Se lee como acuse de la solución
@@ -256,8 +256,8 @@ def _alcance(raiz, es_consulta: bool = False) -> Incidencia:
         "ha leído con lo que la AEAT ha publicado en su Portal de "
         "Desarrolladores: el documento de formatos de entrada y salida "
         "(versión 0.1.2, del 20-10-2026), el catálogo de servicios (versión "
-        "0.1.6, del 24-11-2026) y los ejemplos de remisión, anulación y "
-        "comunicación de estados que publicó con él.",
+        "0.1.7, del 30-11-2026) y los ejemplos publicados de remisión, "
+        "anulación y comunicación de estados.",
         "Con este mismo acuse contesta la solución pública a la remisión, a "
         "la anulación y a las comunicaciones de estado, y con otra cabecera a "
         "las consultas, y el acuse no dice a cuál: eso va en el sobre ebXML "
@@ -296,7 +296,7 @@ def _consulta(raiz, cabecera) -> Incidencia:
     """La respuesta a una consulta: qué dice su cabecera y qué encontró.
 
     No se dice nada de cada factura, una por una: una consulta por filtro trae
-    hasta 1.000 (catálogo 0.1.6, apartado 6.5.3), y lo que trae de cada una
+    hasta 1.000 (catálogo 0.1.7, apartado 6.5.3), y lo que trae de cada una
     es su estado, que no es un rechazo ni un fallo. Se cuentan por estado, y
     los estados van tal cual: el catálogo dice que son «los estados finales
     que pueda tener por parte del emisor y/o destinatario», y no publica sus
@@ -368,7 +368,7 @@ def sobre(version: str) -> Incidencia:
         "la AEAT: su WSDL del 29-10-2026 dice que es un servicio SOAP 1.2 "
         "document/literal, sin mensajería ebXML, cuyo Body es el "
         "DocumentStatus, y así viene en su ejemplo del 10-11-2026. Es lo que "
-        "su catálogo de servicios (versión 0.1.6, apartado 6.10) llama "
+        "su catálogo de servicios (versión 0.1.7, apartado 6.10) llama "
         "devolverlo directamente."
         + (" Este sobre es SOAP 1.1, y ese WSDL dice SOAP 1.2: si viene de "
            "ese validador, no es como él lo describe." if version == "1.1" else "")

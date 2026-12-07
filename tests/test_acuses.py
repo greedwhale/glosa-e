@@ -332,8 +332,8 @@ class TestNoTodoAcuseEsUnaRemision:
 
     def test_la_nota_cita_el_catalogo_de_hoy(self):
         nota = una(medir(ANULACION), "SPFE-ACUSE-ALCANCE")
-        assert "0.1.6" in nota.mensaje
-        assert "24-11-2026" in nota.mensaje
+        assert "0.1.7" in nota.mensaje
+        assert "30-11-2026" in nota.mensaje
         assert "anulación" in nota.mensaje
 
 
@@ -466,7 +466,7 @@ class TestLaNota:
     def test_va_siempre_y_dice_de_donde_sale(self):
         nota = una(medir(acuse()), "SPFE-ACUSE-ALCANCE")
         assert nota.gravedad == NOTA
-        assert "20-10-2026" in nota.mensaje and "24-11-2026" in nota.mensaje
+        assert "20-10-2026" in nota.mensaje and "30-11-2026" in nota.mensaje
         assert "ebXML" in nota.mensaje
 
     def test_cuenta_lo_que_no_se_lee(self, catalogo):
@@ -740,11 +740,15 @@ class TestLoQueDicenLosWsdl:
         assert "no trae nada" not in deteccion.motivo
 
     def test_un_fallo_soap_dice_su_motivo(self):
-        deteccion = detectar(fallo_soap().encode("utf-8"))
-        assert not deteccion
-        assert "SOAP Fault" in deteccion.motivo
-        assert "Error interno del servicio" in deteccion.motivo
-        assert "no de la factura" in deteccion.motivo
+        for codigo, motivo in (("Receiver", "Error interno del servicio"),
+                               ("Sender", "Petición incorrecta")):
+            xml = fallo_soap(motivo).replace("env:Receiver", f"env:{codigo}")
+            informe = medir(xml)
+            assert not informe.validado and informe.acuse is None
+            assert "SOAP Fault" in informe.deteccion.motivo
+            assert motivo in informe.deteccion.motivo
+            assert f"env:{codigo}" in informe.deteccion.motivo
+            assert "no de la factura" in informe.deteccion.motivo
 
     def test_un_sobre_vacio_de_otro_sigue_diciendo_lo_de_antes(self):
         vacio = f'<env:Envelope xmlns:env="{SOAP_12}"><env:Body/></env:Envelope>'

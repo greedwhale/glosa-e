@@ -103,6 +103,8 @@ class TestLoQueContesta:
             "¿Qué significa el error 4028?": ["pregunta-spfe-4028"],
             "¿Por qué la factura todavía no está disponible para su descarga?": ["pregunta-spfe-4028"],
             "¿Un SOAP Fault significa que la AEAT rechazó mi factura?": ["pregunta-spfe-soap"],
+            "¿Qué hago si recibo env:Sender?": ["pregunta-spfe-soap"],
+            "¿Qué significa env:Receiver?": ["pregunta-spfe-soap"],
             "¿Qué hago con un error técnico 5XXX de la AEAT?": ["pregunta-spfe-soap"],
             "¿Por qué dos validadores dan resultados distintos con el mismo XML?":
                 ["pregunta-validadores-distintos"],

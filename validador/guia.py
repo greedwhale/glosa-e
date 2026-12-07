@@ -771,6 +771,7 @@ _CONSULTAS_DIRECTAS = (
     ("pregunta-spfe-4028", (r"\bfactura\b", _sin_acentos(r"\b(?:no (?:está|se encuentra) disponible|todavía no)\b"),
                             r"\bdescarg\w*\b")),
     ("pregunta-spfe-soap", (r"\b(?:soap[ -]+fault|(?:env:)?(?:client|server)\s+fault)\b",)),
+    ("pregunta-spfe-soap", (r"\benv\s*:\s*(?:sender|receiver)\b",)),
     ("pregunta-spfe-soap", (_sin_acentos(r"\b(?:aeat|spfe|solución pública)\b"), r"\b[45]xxx\b")),
     ("pregunta-validadores-distintos", (
         r"\b(?:validadores|otr[oa]s? validador(?:a|es)?|phorm)\b",
@@ -853,6 +854,8 @@ _PREGUNTAS_DE_COMPROBACION = (
     "como saber si mi factura cumple con hacienda?",
     "¿Qué significa el error 4028?",
     "¿Un SOAP Fault significa que la AEAT rechazó mi factura?",
+    "¿Qué hago si recibo env:Sender?",
+    "¿Qué significa env:Receiver?",
     "¿Por qué dos validadores dan resultados distintos con el mismo XML?",
     "Otro validador me da errores diferentes para la misma factura",
     "¿Por qué Phorm y Glosa-e no coinciden al validar mi factura?",

@@ -1049,8 +1049,9 @@ details.documento > summary > header .estado { grid-column: 1; }
             <span class="a"><span class="corta">Mira el código técnico</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
           </summary>
           <div class="r">
-            <p>Un SOAP Fault indica un error técnico al procesar la petición. El resultado de cada factura y sus códigos de negocio se leen en el acuse. Si el error técnico es 4XXX (cliente), revisa la petición y corrige la causa antes de reintentar. Si es 5XXX (servidor), la AEAT recomienda espaciar cada vez más los reintentos.</p>
-            <p><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/Validaciones_Factura_Electronica.pdf">Validaciones de factura electrónica de la AEAT, apartado 5</a></p>
+            <p>Un SOAP Fault indica un error al procesar la petición. En SOAP 1.2, si <code>Code</code> trae <code>env:Sender</code>, lee <code>Reason</code> y corrige la petición antes de repetirla. Para <code>env:Receiver</code>, el catálogo indica reenviar por un fallo del servidor. El resultado de cada factura se lee en el acuse.</p>
+            <p>Si el error técnico es 4XXX (cliente), revisa la petición y corrige la causa antes de reintentar. Si es 5XXX (servidor), la AEAT recomienda espaciar cada vez más los reintentos.</p>
+            <p><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/CatalogoServicios.pdf">Catálogo de servicios de la AEAT, apartado 5.1</a> · <a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/Validaciones_Factura_Electronica.pdf">Validaciones de factura electrónica de la AEAT, apartado 5</a></p>
           </div>
         </details>
 
