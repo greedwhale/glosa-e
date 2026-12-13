@@ -111,7 +111,7 @@ PIEZAS = [
     ("herramienta", '<section id="herramienta"'),
     ("testigo", '<aside class="testigo"'),
     ("ficha", '<dl class="ficha">'),
-    ("resto", '<section id="que-hace">'),
+    ("resto", '<section id="que-hace" class="recorridos">'),
 ]
 
 

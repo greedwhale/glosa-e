@@ -137,6 +137,7 @@ def test_la_lista_del_menu_se_ancla_a_la_barra():
     assert not any("position" in m for m in menus), (
         "la pestaña vuelve a ser el ancla de la lista: con el botón de tema a "
         "su derecha, en el móvil se corta por la izquierda")
-    lista = re.search(r"^\.menu > nav \{([^}]*)\}", hoja, re.M)[1]
-    assert "right: 1.5rem;" in lista, (
+    assert "padding-inline: var(--aire);" in hoja
+    lista = re.search(r"^\s*\.menu\[open\] \+ \.principal \{([^}]*)\}", hoja, re.M)[1]
+    assert "position: absolute;" in lista and "right: var(--aire);" in lista, (
         "la lista del menú ya no acaba en el margen derecho de la barra")

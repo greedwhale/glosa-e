@@ -1,16 +1,25 @@
 <article class="entrada"
   data-fecha="2026-09-21"
-  data-titulo="Copia fiel para la AEAT: qué cambia al pasar de Facturae a UBL"
-  data-entradilla="Al pasar de Facturae a UBL, copiar un importe o un código tal cual puede cambiar lo que dice la factura. En 6 de las 14 facturas que revisé, la retención hacía que el total de Facturae no se pudiera trasladar tal cual al total UBL. El código 19 del medio de pago plantea otro problema."
-  data-titulo-corto="Copia fiel de Facturae a UBL"
-  data-descripcion="Qué cambia en el total, las retenciones y el medio de pago al pasar de Facturae a UBL para la copia fiel de la AEAT.">
+  data-titulo="Al pasar de Facturae a UBL, ¿qué total hay que comparar?"
+  data-entradilla="En el ejemplo, los totales difieren en 150 € por la retención. El pago plantea otra dificultad. El código 19 tiene significados distintos en las dos listas. Conviene revisar ambos campos por separado."
+  data-titulo-corto="Cómo comparar los totales de Facturae y UBL"
+  data-descripcion="En el ejemplo, los totales difieren en 150 € por la retención.">
 
   <time datetime="2026-09-21">21 de septiembre de 2026</time>
-  <h1>Copia fiel para la AEAT: qué cambia al pasar de Facturae a UBL</h1>
-  <p class="lema">En 6 de las 14 facturas que revisé, la retención hacía que
-  el total de Facturae no se pudiera trasladar tal cual al total UBL. Y copiar
-  el código 19 del medio de pago cambia su significado, aunque la copia pase
-  las comprobaciones del ejemplo.</p>
+  <h1>Al pasar de Facturae a UBL, ¿qué total hay que comparar?</h1>
+  <p class="lema">En el ejemplo, los totales difieren en 150 € por la retención. El pago plantea otra dificultad. El código 19 tiene significados distintos en las dos listas. Conviene revisar ambos campos por separado.</p>
+
+  <p class="metodo"><b>Actualizada el 13 de diciembre de 2026.</b></p>
+  <div class="cuadro"><table>
+    <caption>Ejemplo con retención de 150 €</caption>
+    <thead><tr><th>Dato</th><th>Facturae</th><th>Copia UBL</th></tr></thead>
+    <tbody>
+      <tr><td>Base</td><td>1.000 €</td><td>1.000 € (BT-109)</td></tr>
+      <tr><td>IVA y recargo</td><td>210 € + 52 €</td><td>262 € (BT-110)</td></tr>
+      <tr><td>Retención</td><td>150 €</td><td>Grupo separado</td></tr>
+      <tr><td>Total</td><td>1.112 €</td><td>1.262 € (BT-112)</td></tr>
+      <tr><td>Saldo aritmético del ejemplo</td><td>1.112 €</td><td>BT-115 se comprueba aparte. Glosa-e no lo coteja</td></tr>
+    </tbody></table></div><p>La tabla refleja la correspondencia que usa Glosa-e. En la primera muestra, la retención afectó a 6 de 14 facturas. La <a href="./bitacora-copia-fiel-comparada.html">prueba posterior con 20 parejas</a> estudió los avisos del comparador. Son muestras distintas.</p>
 
   <aside class="correccion">
     <b>Actualizada el 3 de diciembre de 2026.</b> Quedan separados el
@@ -180,9 +189,7 @@
   Esos importes son los suplidos y demás cargos en nombre de un tercero, sus
   minoraciones y las retenciones. Lo que no dice es dónde se escriben:
   <code>BT-179</code> es un término de la edición de 2026 de la norma y la
-  orden no le da ruta en UBL. Así que la cuenta hoy <b>no se puede
-  comprobar</b>. Aquí se dice así, en vez de elegir una respuesta y
-  presentarla como la buena.</p>
+  orden no le da ruta en UBL. Por ese motivo, la versión ensayada de Glosa-e no comprueba ese saldo.</p>
 
   <h2>Cuántas facturas están en ese caso</h2>
 
@@ -221,7 +228,7 @@
   forma distinta, así que el importe de Facturae no sirve directamente
   para rellenar el total UBL.</p>
 
-  <h2>Qué hacer hoy, si estás construyendo esto</h2>
+  <h2>Cómo repetir el cálculo, si estás construyendo esto</h2>
 
   <ul>
     <li><b>No copies el total.</b> Recalcúlalo con la definición europea:
@@ -238,7 +245,7 @@
   del BOE del 5 de octubre. Entre otras cosas, cambió dónde va el recargo
   de equivalencia.</p>
 
-  <h2>Qué hace Glosa-e con esto, hoy</h2>
+  <h2>Qué comprobó Glosa-e en la prueba</h2>
 
   <p>Cuando lee una factura en Facturae, dice qué le pasaría al copiarse:
   qué importe cambia, cuál es el que iría en la copia, y qué conceptos se
@@ -246,14 +253,8 @@
   aplica Glosa-e. El informe de la factura recoge por separado los errores
   y avisos que salgan al validarla.</p>
 
-  <p>Es gratis, es código abierto y <b>corre entero en tu navegador</b>: el motor se descarga a tu ordenador y la factura no sale de
-  él. No hay servidor que la reciba, ni copia que quede en ningún sitio.</p>
-
-  <p>Está <b>en desarrollo y en pruebas</b>. Si encuentras algo mal o tienes
-  alguna propuesta, <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20">escríbeme</a>.</p>
-
   <footer class="fuentes">
-    <h2>De dónde sale</h2>
+    <h2>Fuentes y método</h2>
     <ul>
       <li><a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-7295">Real
       Decreto 238/2026</a>: artículo 7.1, las cuatro sintaxis admitidas.
@@ -288,5 +289,6 @@
     el recargo en el desglose del IVA, y de lo que salió se miraron las
     reglas de cuentas de la norma, las <code>BR-CO</code>.</p>
   </footer>
+  <p class="siguiente-caso"><a href="./bitacora-copia-fiel-comparada.html">Comparar el original y la copia en un lote</a></p>
 
 </article>

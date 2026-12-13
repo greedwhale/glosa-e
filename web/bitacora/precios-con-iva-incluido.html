@@ -1,17 +1,22 @@
 <article class="entrada"
   data-fecha="2026-10-19"
-  data-titulo="Precios con el IVA dentro: los céntimos que la factura electrónica no sabe repartir"
-  data-entradilla="En siete facturas sintéticas de libros al 4 %, redondear el precio neto antes de multiplicar abrió diferencias en la base. En el caso de 25.000 ejemplares, redondear a dos decimales dejó la base 27,69 € por debajo."
-  data-titulo-corto="Precios con el IVA dentro: los céntimos que no cuadran"
-  data-descripcion="Siete ejemplos sintéticos de libros al 4 % muestran cómo el redondeo del precio sin IVA cambia la base al multiplicar por la cantidad.">
+  data-titulo="Precios con IVA incluido. Cuándo redondear cambia el total"
+  data-entradilla="En siete facturas de prueba con libros al 4 %, redondear el precio neto antes de multiplicarlo produjo diferencias de hasta 27,69 €. Repite una línea con más decimales y compara los resultados."
+  data-titulo-corto="El redondeo de los precios con IVA incluido"
+  data-descripcion="En siete facturas de prueba con libros al 4 %, redondear el precio neto antes de multiplicarlo produjo diferencias de hasta 27,69 €.">
 
   <time datetime="2026-10-19">19 de octubre de 2026</time>
-  <h1>Precios con el IVA dentro: los céntimos que la factura electrónica no
-  sabe repartir</h1>
-  <p class="lema">Preparé siete facturas sintéticas de libros al 4 % para
-  medir qué pasa al calcular el precio sin IVA. Con 25.000 ejemplares, al
-  redondear el precio neto a dos decimales antes de multiplicar, la base
-  quedó 27,69 € por debajo.</p>
+  <h1>Precios con IVA incluido. Cuándo redondear cambia el total</h1>
+  <p class="lema">En siete facturas de prueba con libros al 4 %, redondear el precio neto antes de multiplicarlo produjo diferencias de hasta 27,69 €. Repite una línea con más decimales y compara los resultados.</p>
+
+  <p class="metodo"><b>Actualizada el 13 de diciembre de 2026.</b></p>
+  <div class="cuadro"><table>
+    <caption>Una línea ficticia de 100 libros a 12,00 € por unidad, con un 4 % de IVA incluido</caption>
+    <thead><tr><th>Precio neto unitario</th><th>Multiplicación</th><th>Base tras redondear la línea</th></tr></thead>
+    <tbody>
+      <tr><td>12 / 1,04 a dos decimales</td><td>100 × 11,54 €</td><td>1.154,00 €</td></tr>
+      <tr><td>12 / 1,04 a cuatro decimales</td><td>100 × 11,5385 €</td><td>1.153,85 €</td></tr>
+    </tbody></table></div><p>Estos 15 céntimos se deben al momento del redondeo. En el ensayo de tres líneas y 25.000 libros, la resta fue 383.557,69 € menos 383.530,00 €. Que la diferencia pase una tolerancia técnica no decide cómo debe registrarse la operación. La referencia alemana describe el caso de Alemania estudiado en octubre de 2026.</p>
 
   <aside class="correccion">
     <b>Actualizada el 3 de diciembre de 2026.</b> Se identifica la muestra
@@ -104,7 +109,7 @@
   para cuando se puede afirmar. En EDIFACT y Facturae tampoco, porque Glosa-e
   no lee ahí la cantidad a la que se refiere el precio.</p>
 
-  <h2>Qué hacer hoy</h2>
+  <h2>Cómo repetir el cálculo</h2>
 
   <ul>
     <li><b>Más decimales en el precio sin IVA.</b> La norma no limita los
@@ -134,13 +139,8 @@
   remita a un adjunto legible con las líneas. Es una medida alemana.
   El anexo español define el precio unitario neto en <code>BT-146</code>.</p>
 
-  <p>Glosa-e es gratis, es código abierto y <b>corre entero en tu
-  navegador</b>: la factura no sale de tu ordenador. Está <b>en desarrollo y en
-  pruebas</b>. Si encuentras algo mal o tienes alguna propuesta,
-  <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20">escríbeme</a>.</p>
-
   <footer class="fuentes">
-    <h2>De dónde sale</h2>
+    <h2>Fuentes y método</h2>
     <ul>
       <li><a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20587">Orden
       HAC/1028/2026</a>, anexo I: las filas <code>BT-146</code> (precio neto,
@@ -170,5 +170,6 @@
     mismas facturas están en las pruebas del repositorio. Ninguna factura de
     terceros.</p>
   </footer>
+  <p class="siguiente-caso"><a href="./#tab-validar">Comprobar los importes de una factura</a></p>
 
 </article>

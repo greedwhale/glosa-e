@@ -53,6 +53,7 @@ MODULOS_COPIADOS = {
 
 # Palabras que caen en la red sin ser de nadie. Cada una con su motivo.
 NO_SON_VERBOS = {
+    "próximos": "adjetivo que modifica a «pasos» en el botón «Ver mis próximos pasos»",
     "tramos": "sustantivo: los tramos de una numeración que faltan",
     "céntimos": "sustantivo: los céntimos del redondeo, en la entrada de los precios con IVA",
 }

@@ -1,15 +1,22 @@
 <article class="entrada"
   data-fecha="2026-12-02"
-  data-titulo="El mismo XML puede pasar por reglas distintas"
-  data-entradilla="Glosa-e y las reglas EN 16931 que PHIVE distribuye para Phorm dieron los mismos códigos de error en seis facturas de perfil base. En otros dos archivos, Peppol y ZUGFeRD, la prueba posterior de la API mostró por qué conviene mirar primero el perfil."
-  data-titulo-corto="El mismo XML puede pasar por reglas distintas"
-  data-descripcion="Comparación de Glosa-e con las reglas EN 16931 de PHIVE y prueba separada de detección automática con la API de Phorm.">
+  data-titulo="Por qué dos validadores pueden discrepar con el mismo XML"
+  data-entradilla="En seis facturas con perfil base coincidieron los códigos de error europeos. En los dos casos restantes hubo que mirar qué perfil detectó cada herramienta y qué reglas ejecutó."
+  data-titulo-corto="El mismo XML con reglas distintas"
+  data-descripcion="En seis facturas con perfil base coincidieron los códigos de error europeos.">
   <time datetime="2026-12-02">2 de diciembre de 2026</time>
-  <h1>El mismo XML puede pasar por reglas distintas</h1>
-  <p class="lema">En la comparación del 30 de noviembre, seis facturas
-  declaraban EN 16931 base. Glosa-e y PHIVE coincidieron en sus códigos de
-  error europeos. Las otras dos declaraban Peppol y ZUGFeRD. El perfil cambió
-  la forma de interpretar el resultado.</p>
+  <h1>Por qué dos validadores pueden discrepar con el mismo XML</h1>
+  <p class="lema">En seis facturas con perfil base coincidieron los códigos de error europeos. En los dos casos restantes hubo que mirar qué perfil detectó cada herramienta y qué reglas ejecutó.</p>
+
+  <p class="metodo"><b>Actualizada el 13 de diciembre de 2026.</b></p>
+  <div class="cuadro"><table>
+    <caption>Ocho facturas agrupadas por perfil. Ensayo de reglas del 30 de noviembre y detección del 2 de diciembre de 2026</caption>
+    <thead><tr><th>Archivos y declaración</th><th>Perfil en la prueba</th><th>Reglas ejecutadas</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>6 de base EN 16931</td><td>Base seleccionada para el ensayo</td><td>CEN, PHIVE y controles europeos de Glosa-e</td><td>Coinciden los códigos europeos</td></tr>
+      <tr><td>1 UBL Peppol</td><td>Phorm detectó BIS Billing 2026.5</td><td>Phorm comprobó esquema, EN y perfil. Glosa-e dejó pendiente el perfil</td><td>HTTP 200 y tres controles superados según el JSON</td></tr>
+      <tr><td>1 CII ZUGFeRD 1.0 Comfort</td><td>Phorm detectó CII sin asignar perfil</td><td>Phorm se detuvo antes de validar. Glosa-e aplicó controles europeos</td><td>HTTP 400 en Phorm. PERFIL-SIN-EN16931 en Glosa-e</td></tr>
+    </tbody></table></div><p>El estado HTTP indica cómo respondió la API. Consulta en el cuerpo de la respuesta qué reglas se ejecutaron. <a href="./sobre.html#cobertura">Ver la cobertura de Glosa-e</a>.</p>
 
   <p><b>Actualizada el 3 de diciembre de 2026.</b> El 30 de noviembre ejecuté
   por separado las hojas del CEN y las de PHIVE Rules 4.7.4 que usa Phorm.
@@ -60,7 +67,7 @@
   reglas. El cuerpo de la respuesta permite distinguir ambos casos.</p>
 
   <footer class="fuentes">
-    <ul>
+    <h2>Fuentes y método</h2><ul>
       <li><a href="https://github.com/ConnectingEurope/eInvoicing-EN16931/tree/6e35e0ab8b09eb183f7d84b282e24ef95f9f5715">Ejemplos y reglas del CEN en la revisión comparada</a></li>
       <li><a href="https://github.com/phax/phive-rules">PHIVE Rules</a>, las
       hojas de reglas de la versión 4.7.4 usadas en la comparación.</li>

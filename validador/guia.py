@@ -60,6 +60,7 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import html
+from validador import secciones
 import json
 import math
 import re
@@ -102,7 +103,7 @@ _FUENTES_OFICIALES = ("https://www.boe.es/",)
 # El día en que se leyeron las fuentes de los temas y el
 # cuestionario. Cuando se vuelvan a leer, se cambia aquí, y si dicen otra cosa,
 # también el texto de los temas.
-TEMAS_LEIDOS_EL = _dt.date(2026, 11, 27)
+TEMAS_LEIDOS_EL = _dt.date(2026, 12, 13)
 # Cuánto vale esa lectura. Todo lo demás que sabe el guía sale de lo publicado
 # y se rehace en cada montaje; los temas y el cuestionario no, porque los
 # escribe una persona leyendo el BOE. Si la norma cambia (otra orden, un
@@ -181,7 +182,7 @@ def _temas() -> list[dict]:
             "id": "tema-fechas",
             "titulo": "Desde cuándo es obligatoria la factura electrónica entre empresas",
             "texto": (
-                f"Depende de tu volumen de operaciones del año natural anterior. "
+                f"En España depende del volumen de operaciones del año natural inmediato anterior. "
                 f"Si pasó de 8 millones de euros, desde el {grandes}. Para el "
                 f"resto de empresarios y profesionales, desde el {resto}. Son doce "
                 f"y veinticuatro meses contados desde el {_en_letra(ORDEN_EN_VIGOR)}, "
@@ -222,8 +223,9 @@ def _temas() -> list[dict]:
                 "excluir otras operaciones, en principio de forma temporal. Y el "
                 "real decreto no se aplica a las actividades reguladas del "
                 "operador del mercado eléctrico, a las funciones del operador del "
-                "mercado organizado de gas ni a las operaciones liquidadas en las "
-                "cámaras de compensación de la IATA."
+                "mercado organizado de gas ni a su filial de futuros. La excepción de la "
+                "IATA exige factura electrónica y liquidación por CASS, BSP o SIS-ICH "
+                "según el calendario de la plataforma."
             ),
             "palabras": "excepción excepciones excluida exenta fuera simplificada "
                         "tique ticket electrico gas iata libra",
@@ -497,7 +499,7 @@ def _principio(texto: str, tope: int = 320) -> str:
     if len(texto) <= tope:
         return texto
     corte = texto.rfind(". ", 0, tope)
-    if corte < 80:
+    if corte < 0:
         corte = texto.rfind(" ", 0, tope)
         return texto[:corte].rstrip(",;:") + "…"
     return texto[:corte + 1]
@@ -656,13 +658,18 @@ def _fichas_del_blog(entradas) -> list[dict]:
         "id": f"blog-{e.slug}",
         "tipo": "articulo",
         "titulo": e.titulo,
-        "pie": f"blog, {cifras.fecha(e.fecha)}",
+        "pie": f"Caso práctico · {cifras.fecha(e.fecha)}",
         "texto": e.entradilla,
         "url": _limpia(e.nombre),
         "enlace": "Leer el artículo",
         "_titulo": e.titulo,
         "_cuerpo": f"{e.entradilla} {_llano(e.cuerpo)}",
     } for e in entradas]
+
+
+def _vencimiento_es() -> str:
+    """Fecha ISO que compara el navegador antes de mostrar la orientación nacional."""
+    return (TEMAS_LEIDOS_EL + _dt.timedelta(days=TEMAS_VALEN_DIAS)).isoformat()
 
 
 def _fichas_de_temas() -> list[dict]:
@@ -677,9 +684,10 @@ def _fichas_de_temas() -> list[dict]:
                 "que sin la cita no hay forma de comprobar lo que dice.")
         fichas.append({
             "id": tema["id"],
-            "tipo": "tema",
+            "tipo": "tema", "ambito": "ES",
+            "vence": _vencimiento_es(),
             "titulo": tema["titulo"],
-            "pie": f"leído en el BOE el {cifras.fecha(TEMAS_LEIDOS_EL)}",
+            "pie": f"España · BOE revisado el {cifras.fecha(TEMAS_LEIDOS_EL)}",
             "texto": tema["texto"],
             "fuentes": [list(f) for f in fuentes],
             "aviso": _NO_CERTIFICA,
@@ -767,6 +775,7 @@ def _referencias(datos: dict, consulta: str) -> list[str]:
 # Se publican los mismos patrones en JS. Exigir dos señales evita que una
 # mención de factura, rechazo o código decida por sí sola qué se preguntó.
 _CONSULTAS_DIRECTAS = (
+    ("sobre-que-es", (r"\bque es (?:una )?glosa\b",)),
     ("pregunta-spfe-4028", (r"\b4028\b",)),
     ("pregunta-spfe-4028", (r"\bfactura\b", _sin_acentos(r"\b(?:no (?:está|se encuentra) disponible|todavía no)\b"),
                             r"\bdescarg\w*\b")),
@@ -780,7 +789,7 @@ _CONSULTAS_DIRECTAS = (
     ("tema-plazo-rechazo", (_sin_acentos(r"\b(?:hasta cuándo|plazo|cuántos días|cuánto tiempo)\b"),
                             r"\brechaz\w*\b")),
     ("uso-rechazo-iva", (r"\brechaz\w*\b", r"\biva\b")),
-    ("pregunta-sube", (r"\b(?:guard\w*|almacen\w*|no quiero (?:subir|enviar))\b",
+    ("pregunta-sube", (r"\b(?:guard\w*|almacen\w*|suben|no quiero (?:subir|enviar))\b",
                        r"\b(?:mis facturas?|mi factura|mis datos)\b")),
     ("pregunta-formatos", (r"\bpdf\b", r"\b(?:subir|acepta\w*|admite\w*|validar|formato)\b")),
     ("pregunta-firma", (r"\bfirma\b", r"\b(?:valid\w*|verific\w*|comprob\w*)\b")),
@@ -788,7 +797,7 @@ _CONSULTAS_DIRECTAS = (
                             r"\b(?:significa\w*|interpret\w*|entend\w*|explica\w*|donde|consult\w*)\b")),
     ("pregunta-gravedades", (r"\b(?:resultado|informe|validacion)\b",
                              r"\b(?:interpret\w*|entend\w*|explica\w*|que hago)\b")),
-    ("tema-fechas", (r"\b(?:desde cuando|a partir de cuando)\b", r"\boblig\w*\b")),
+    ("tema-fechas", (r"\b(?:cuando|a partir de que fecha)\b", r"\boblig\w*\b")),
     ("tema-ambito", (r"\b(?:obligad\w*|obligatori\w*)\b",
                      r"\bfactur\w*\b")),
     ("uso-validar", (r"\b(?:facturas?|xml|en 16931)\b",
@@ -800,16 +809,35 @@ _PROBLEMA_DE_USO = r"\b(?:no (?:me )?abre|no (?:puedo|funciona)|no se abre)\b"
 _RECHAZO_AMBIGUO = r"^[¿¡ ]*(?:rechazo|rechazo de (?:una |la )?factura)[?!. ]*$"
 
 
+# La lista solo sirve para descartar respuestas españolas. No acredita cobertura.
+# El usuario confirma la operación antes de ver un plazo, incluso sin coincidencias.
+_OTROS_TERRITORIOS = (
+    r"\b(?:alemania|austria|belgica|bulgaria|chipre|croacia|dinamarca|eslovaquia|"
+    r"eslovenia|estonia|finlandia|francia|grecia|hungria|irlanda|italia|letonia|"
+    r"lituania|luxemburgo|malta|paises bajos|holanda|polonia|portugal|chequia|"
+    r"republica checa|rumania|suecia|suiza|noruega|reino unido|inglaterra|"
+    r"islandia|liechtenstein|andorra|monaco|san marino|ucrania|serbia|albania|"
+    r"montenegro|macedonia|bosnia|kosovo|moldavia|bielorrusia|rusia|turquia|"
+    r"georgia|armenia|azerbaiyan|vaticano|europa|extranjero|transfronteriza|"
+    r"germany|france|italy|uk|deutschland|switzerland|netherlands|norway)\b"
+)
+
+
 def buscar(datos: dict, consulta: str) -> list[int]:
     """Las fichas que contestan a una consulta, la mejor primero.
 
     Es la referencia: `web/guia.js` hace lo mismo y las comprobaciones del
     fichero vigilan que lo siga haciendo. Vacía quiere decir «no lo sé».
     """
+    destino = datos.get("destinos", {}).get(" ".join(_sin_acentos(consulta).strip(" ¿?¡! .").split()))
+    if destino is not None:
+        return [destino]
     referencias = _referencias(datos, consulta)
     if referencias:
         return [datos["referencias"][c] for c in referencias if c in datos["referencias"]]
     texto = _sin_acentos(consulta)
+    if re.search(datos["otros_territorios"], texto):
+        return []
     if re.match(datos["rechazo_ambiguo"], texto):
         return []
     for numero, patrones in datos["consultas_directas"]:
@@ -926,6 +954,19 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
             una = _ficha_de_pagina(nombre, ruta.read_text(encoding="utf-8"))
             if una:
                 fichas.append(una)
+    destinos = {}
+    for clave, (titulo, url, texto, alias) in secciones.DESTINOS.items():
+        archivo = url.split("#")[0][2:] or "index"
+        if not (pagina / (archivo + ".html")).is_file():
+            continue
+        identificador = "pagina-" + clave
+        if not any(f["id"] == identificador for f in fichas):
+            fichas.append({"id": identificador, "tipo": "pagina", "titulo": titulo,
+                           "pie": "Sección de Glosa-e", "url": url, "texto": texto,
+                           "enlace": "Ver opciones" if clave == "contacto" else "Abrir " + titulo,
+                           "_titulo": "", "_cuerpo": ""})
+        for nombre in (titulo, *alias):
+            destinos[_sin_acentos(nombre)] = identificador
     fichas += _fichas_del_blog(entradas)
     fichas += _fichas_de_familias(codigos, catalogo)
     fichas += _fichas_de_codigos(codigos, nombre_de)
@@ -951,7 +992,9 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
     for codigo, mensajes in errores_de_la_aeat.REGLAS.items():
         enlace = _limpia(CATALOGO, ancla_de_rechazo(codigo))
         if codigo in referencias:
-            fichas[referencias[codigo]]["rechazo_aeat"] = enlace
+            ficha = fichas[referencias[codigo]]
+            ficha["rechazo_aeat"] = enlace
+            ficha["mensajes_aeat"] = list(mensajes)
             continue
         referencias[codigo] = len(fichas)
         fichas.append({
@@ -975,7 +1018,10 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
         "patron_desconocido": _PATRON_DESCONOCIDO,
         "fuera_de_codigos": _FUERA_DE_CODIGOS,
         "problema_de_uso": _PROBLEMA_DE_USO,
+        "otros_territorios": _OTROS_TERRITORIOS,
+        "vence_es": _vencimiento_es(),
         "rechazo_ambiguo": _RECHAZO_AMBIGUO,
+        "destinos": {nombre: por_id[clave] for nombre, clave in destinos.items()},
         "consultas_directas": [[por_id[clave], patrones] for clave, patrones in _CONSULTAS_DIRECTAS
                                if clave in por_id],
         "vacias": sorted(VACIAS),
@@ -989,7 +1035,9 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
     }
     datos["comprobaciones"] = [
         [pregunta, [datos["fichas"][n]["id"] for n in buscar(datos, pregunta)]]
-        for pregunta in _PREGUNTAS_DE_COMPROBACION
+        for pregunta in (*_PREGUNTAS_DE_COMPROBACION, *destinos,
+                         "Factura obligatoria en Alemania", "Plazos entre Portugal y España",
+                         "¿Desde cuándo en Suiza?", "¿Cuándo es obligatoria en España?")
     ]
     return datos
 

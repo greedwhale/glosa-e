@@ -198,11 +198,7 @@ header {
   border-bottom: 1px solid var(--borde);
   position: sticky; top: 0; z-index: 10;
 }
-/* El papel translúcido va en un pseudoelemento y no en la propia cabecera, y
-   no es manía: `backdrop-filter` convierte al elemento en el marco de
-   referencia de todo lo que lleve dentro en `position: fixed`. Con el filtro
-   puesto en <header>, la tapa que cierra el menú al pulsar fuera se medía
-   contra la barra y solo cubría la barra. Se ve más abajo, en `.menu .tapa`. */
+/* El filtro se mantiene separado de los controles de la cabecera. */
 header::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: color-mix(in srgb, var(--papel) 88%, transparent);
@@ -254,93 +250,66 @@ header::before {
 .marca:hover .nombre { color: var(--acento); }
 .marca:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; border-radius: 4px; }
 
-/* --- La barra y la pestaña ---------------------------------------------
-   Hasta el 25-10-2026 la barra llevaba solo la marca y una pestaña, y todo
-   lo demás se desplegaba: la barra había llegado a cuatro enlaces y el pie a
-   seis, y cada página nueva alargaba las dos. Pero lo escondido no se ve, y
-   quien llegaba no sabía qué había en el sitio sin abrir la pestaña. Desde el
-   25-10-2026, por decisión del titular, la barra enseña cinco entradas fijas
-   y el pie lleva todas: la barra deja de crecer porque lo nuevo va al pie, no
-   porque se esconda. Que no pase de cinco lo vigila una prueba.
-
-   En el móvil cinco no caben, y ahí sigue la pestaña con las mismas cinco.
-   Es un <details>, no un menú de JavaScript. Se abre con el teclado por su
-   cuenta, no espera a que cargue nada y no puede quedarse trabado: si algo
-   fallara, lo peor que sale es una lista abierta. Las páginas de consulta no
-   cargan ni una línea de código a propósito, y esto no las obliga a empezar.
-
-   En la pestaña los enlaces llevan una línea debajo diciendo qué hay al otro
-   lado: en el móvil hay sitio a lo alto, y un menú que hay que probar
-   entrando no es un menú. */
-.principal { margin-left: auto; display: flex; align-items: center; gap: .15rem; font-size: var(--t1); }
-.principal a {
-  color: var(--tinta-2); text-decoration: none; white-space: nowrap;
-  padding: .45rem .65rem; border-radius: 8px;
-}
-.principal a:hover { color: var(--acento); background: var(--panel-2); }
-.principal a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-/* Escribir es lo único que no lleva a otra página del sitio, y por eso se
-   distingue: el mismo trazo que los botones de la herramienta. */
-.principal a.escribeme {
-  margin-left: .5rem; color: var(--acento); font-weight: 600;
-  background: var(--acento-flojo); border: 1px solid var(--acento);
-}
-.principal a.escribeme:hover { background: var(--panel); }
-.menu { display: none; }
-/* El corte, medido el 25-10-2026: las cinco entradas ocupan 520 px y la marca
-   110, y con los márgenes la barra entera pide unos 700. A 47rem (752 px) cabe
-   con aire; por debajo, la pestaña. En rem y no en px, para que quien agranda
-   la letra pase a la pestaña antes de que la barra se desborde. */
-@media (max-width: 47rem) {
-  .principal { display: none; }
-  .menu { display: block; }
-}
-/* La lista se ancla a la barra y no a la pestaña. Anclada a la pestaña se
-   abría hacia la izquierda desde su borde derecho, y eso valía mientras la
-   pestaña era lo último de la barra. Con el botón de tema a su derecha, a
-   393 px la lista empezaba en -23 px y se cortaba por la izquierda (visto
-   por el titular en un Android el 27-10-2026, y medido en el panel). Ahora
-   su borde derecho es el de la columna, el mismo que el del botón de tema,
-   y su ancho, el de la ventana menos los dos márgenes: cabe siempre. */
+/* Una sola navegación. Los grupos se abren también sin JavaScript. */
 .barra { position: relative; }
-.menu { margin-left: auto; font-size: var(--t1); }
-.menu > summary {
-  display: inline-flex; align-items: center; gap: .45rem; cursor: pointer;
-  padding: .35rem .7rem; border: 1px solid var(--borde); border-radius: 8px;
-  background: var(--panel); color: var(--tinta-2); list-style: none;
-  -webkit-user-select: none; user-select: none;
+.principal { margin-left: auto; display: flex; gap: .3rem; }
+.grupo { position: relative; }
+.menu { display: none; margin-left: auto; }
+.barra summary {
+  list-style: none; display: flex; align-items: center; gap: .6rem; cursor: pointer;
+  border-radius: .6rem; padding: .7rem .85rem; color: var(--tinta-2);
+  font: 550 var(--t1)/1.3 var(--sans); user-select: none;
 }
-.menu > summary::-webkit-details-marker { display: none; }
-.menu > summary:hover { color: var(--acento); border-color: var(--borde-fuerte); }
-.menu[open] > summary { color: var(--tinta); border-color: var(--borde-fuerte); }
-.galon { width: .55rem; height: auto; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform .15s ease; }
-.menu[open] .galon { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .galon { transition: none; } }
-
-/* La tapa. Mientras el menú está abierto cubre la ventana entera y, como vive
-   dentro del <summary>, pulsarla cuenta como pulsar el botón: cierra. Es
-   «cerrar al pulsar fuera» sin una línea de código. El <nav> va por encima
-   con su `z-index`, que si no la tapa se comería sus propios enlaces. */
-.menu .tapa { display: none; }
-.menu[open] .tapa { display: block; position: fixed; inset: 0; }
-
-.menu > nav {
-  position: absolute; right: 1.5rem; top: calc(100% - .5rem); z-index: 1;
-  width: min(24rem, calc(100vw - 3rem));
-  display: flex; flex-direction: column;
-  background: var(--panel); border: 1px solid var(--borde);
-  border-radius: 12px; box-shadow: var(--sombra); overflow: hidden;
+.barra summary::-webkit-details-marker { display: none; }
+.barra summary::after {
+  content: ""; width: .35rem; height: .35rem; margin-top: -.18rem;
+  border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg);
 }
-.menu > nav a {
-  padding: .7rem .9rem; text-decoration: none; color: var(--tinta);
-  border-top: 1px solid var(--borde);
+.barra details[open] > summary::after { transform: translateY(.18rem) rotate(225deg); }
+.barra details[open] > summary, .barra summary:hover { color: var(--acento); background: var(--acento-flojo); }
+.barra :is(summary, .destinos a):focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.destinos, .menu[open] + .principal {
+  background: var(--panel); border: 1px solid var(--borde); border-radius: 1rem;
+  padding: .45rem; box-shadow: 0 16px 38px -10px rgb(10 32 52 / .22), var(--sombra);
+  max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain;
 }
-.menu > nav a:first-child { border-top: 0; }
-.menu > nav a:hover, .menu > nav a:focus-visible { background: var(--panel-2); }
-.menu > nav b { display: block; font-weight: 600; }
-.menu > nav span {
-  display: block; color: var(--tenue); font-size: var(--t0);
-  line-height: 1.45; margin-top: .1rem;
+.destinos { position: absolute; top: calc(100% + .5rem); width: 21rem; left: 0; }
+.grupo:nth-last-child(-n+2) .destinos { left: auto; right: 0; }
+.grupo[open]::after { content: ""; position: absolute; top: 100%; height: .55rem; inset-inline: 0; }
+.destinos a {
+  display: flex; gap: .8rem; align-items: center; text-decoration: none; padding: .8rem;
+  border-radius: .65rem; font: 400 var(--t1)/1.4 var(--sans); color: var(--tinta);
+}
+.destinos a:is(:hover,:focus-visible) { background: var(--acento-flojo); color: var(--acento); }
+.destinos b { font-weight: 600; }
+.destinos small { display: block; font-size: .8rem; color: var(--tinta-2); margin-top: .1rem; }
+.destinos svg, .guia-salida > .guia-emblema {
+  flex: none; width: 2.4rem; height: 2.4rem; padding: .56rem; border-radius: .7rem;
+  stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linejoin: round; stroke-linecap: round;
+  background: var(--acento-flojo); color: var(--acento);
+}
+.destinos a:is(:hover,:focus-visible) svg, .guia-salida:is(:hover,:focus-visible) > .guia-emblema {
+  background: var(--acento); color: var(--sobre-acento);
+}
+@media (max-width: 53rem) {
+  .menu { display: block; }
+  .menu > summary { border: 1px solid var(--borde); padding: .55rem .7rem; }
+  .principal { display: none; }
+  .menu[open] + .principal {
+    display: block; position: absolute; right: var(--aire); top: calc(100% - .35rem);
+    width: min(24rem, 100vw - 2 * var(--aire));
+  }
+  .grupo[open]::after { display: none; }
+  .grupo > summary { justify-content: space-between; padding: .9rem; font-size: 1rem; }
+  .grupo + .grupo { border-top: 1px solid var(--borde); }
+  .grupo .destinos { position: static; padding: .25rem 0; box-shadow: none; border: none;
+    width: auto; overflow: visible; max-height: none; }
+  .destinos a { padding: .65rem; gap: .6rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .barra summary::after { transition: transform .18s; }
+  .grupo[open] .destinos, .menu[open] + .principal { animation: desplegar .18s ease-out; }
+  @keyframes desplegar { from { transform: translateY(-5px); opacity: 0; } }
 }
 
 /* --- El botón de tema -----------------------------------------------------
@@ -431,12 +400,6 @@ footer .firma-pie { margin-top: 1.1rem; }
   .portada { padding-top: 3rem; }
 }
 
-/* Sigue las novedades: la línea con que acaban cada artículo y cada ficha. La
-   pone el montaje (`paquete._con_seguir`). Va aparte del texto, con un filete,
-   para que no se lea como la última frase del artículo. */
-.seguir { margin: 2.5rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--borde); max-width: 65ch; font-size: var(--t1); color: var(--tinta-2); }
-.seguir b { color: var(--tinta); }
-
 .canal-atom > summary { color: var(--acento); cursor: pointer; }
 .canal-atom > summary:hover { text-decoration: underline; }
 .canal-atom p { margin: .5rem 0; font-size: var(--t1); color: var(--tinta-2); }
@@ -454,13 +417,7 @@ footer .firma-pie { margin-top: 1.1rem; }
 
 
 /* --- El guía ----------------------------------------------------------------
-   El asistente de la esquina, que pinta `guia.js` en todas las páginas. Desde
-   el 17-11-2026. La forma es la que la gente ya conoce de otros sitios (un
-   botón redondo abajo a la derecha, un panel con pestañas abajo), y lo de
-   dentro es de aquí: el signo de la marca en el botón, la cabecera del color
-   de los botones llenos, y cada respuesta con el filete al margen, que es el
-   gesto de la glosa. No hay caras ni nombres de personas: no contesta nadie,
-   se consulta un texto. */
+   Acceso compartido en las páginas montadas por Glosa-e. */
 .guia {
   position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 50;
   display: flex; flex-direction: column; align-items: flex-end; gap: .75rem;
@@ -472,93 +429,95 @@ footer .firma-pie { margin-top: 1.1rem; }
   fill: none; stroke: currentColor; stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round;
 }
-.guia .guia-signo { width: 1.7rem; height: 1.45rem; stroke-width: 3.5; }
 .guia button:focus-visible, .guia a:focus-visible, .guia textarea:focus-visible {
   outline: 2px solid var(--acento); outline-offset: 2px;
 }
 
-/* El botón es un globo de mensaje con el signo dentro, desde el 17-11-2026
-   por decisión del titular (antes, un círculo). El globo es un dibujo y no
-   un `border-radius`: con esquinas solo sale un rectángulo con una esquina
-   picada, y lo que hace que se lea como un mensaje es la cola. La sombra va
-   en el dibujo con `drop-shadow` porque `box-shadow` sombrearía la caja del
-   botón, que es un rectángulo, y no el globo. */
+/* El Guía se despliega desde la brújula y deja libre el resto de la página. */
 .guia-lanzador {
-  position: relative; width: 3.75rem; height: 3.5rem; padding: 0;
-  border: 0; border-radius: 14px; cursor: pointer;
-  background: none; color: var(--sobre-acento);
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  border: 1px solid #41648b; border-radius: 2rem; cursor: pointer;
+  color: white; background: #153f69; box-shadow: 0 6px 18px -5px rgb(12 41 69 / .38);
+  font: 600 var(--t2)/1 var(--sans); min-height: 3.15rem; padding: .55rem 1.2rem .55rem .85rem;
 }
-.guia-globo {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  fill: var(--acento); stroke: none;
-  filter: drop-shadow(0 8px 12px rgba(20,24,28,.3)) drop-shadow(0 1px 2px rgba(20,24,28,.12));
-}
-.guia-lanzador:hover .guia-globo { fill: color-mix(in srgb, var(--acento) 86%, var(--tinta)); }
-/* En el centro del cuerpo del globo y no del botón, porque la cola ocupa la
-   parte de abajo: el cuerpo mide 44 de los 56 de alto, y 22 de 56 es 39,3 %. */
-.guia-lanzador .guia-signo, .guia-lanzador .guia-bajar {
-  position: absolute; left: 50%; top: 39.3%; transform: translate(-50%, -50%);
-}
-.guia-lanzador:focus-visible { outline-offset: 3px; }
-.guia-lanzador .guia-bajar { display: none; width: 1.5rem; height: 1.5rem; stroke-width: 2.4; }
-.guia[data-abierto] .guia-lanzador .guia-signo { display: none; }
-.guia[data-abierto] .guia-lanzador .guia-bajar { display: block; }
-
-/* El aviso del minuto. */
-.guia-aviso {
-  display: flex; align-items: center; gap: .15rem;
-  /* La esquina de abajo a la derecha, casi recta: es la que da al globo, que
-     es quien lo dice. */
-  background: var(--panel); border: 1px solid var(--borde); border-radius: 12px 12px 4px 12px;
-  padding: .3rem .3rem .3rem 1rem;
-  box-shadow: 0 10px 28px -12px rgba(20,24,28,.35), var(--sombra);
-}
-.guia-aviso-texto {
-  font: 600 var(--t2)/1.3 var(--sans); color: var(--tinta);
-  background: none; border: 0; padding: .45rem 0; cursor: pointer; text-align: left;
-}
-.guia-aviso-texto:hover { color: var(--acento); }
-.guia-aviso-quitar {
-  width: 2.25rem; height: 2.25rem; border: 0; border-radius: 8px; cursor: pointer;
-  display: grid; place-items: center; background: none; color: var(--tenue);
-}
-.guia-aviso-quitar:hover { background: var(--panel-2); color: var(--tinta); }
-.guia-aviso-quitar .guia-dibujo { width: 1rem; height: 1rem; }
-
-/* El panel. */
+.guia-lanzador:hover { background: #225687; }
+.guia-lanzador:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+.guia .guia-signo, .barra .guia-signo { width: 1.75rem; height: 1.75rem; stroke-width: 1.8; color: #a9e9dd; }
+.guia[data-abierto] .guia-lanzador { display: none; }
 .guia-panel {
-  width: min(23.5rem, calc(100vw - 2rem));
-  height: min(40rem, calc(100vh - 7.5rem));
+  width: min(27rem, calc(100vw - 3rem)); height: min(40rem, calc(100dvh - 3rem));
   display: flex; flex-direction: column; overflow: hidden;
-  background: var(--papel); border: 1px solid var(--borde); border-radius: 16px;
-  box-shadow: 0 24px 56px -20px rgba(20,24,28,.45), var(--sombra);
+  background: var(--papel); border: 1px solid var(--borde); border-radius: 1.3rem;
+  box-shadow: 0 18px 56px -12px rgb(10 32 52 / .28), 0 3px 12px -3px rgb(10 32 52 / .12);
 }
 .guia-cabeza {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
-  padding: .85rem .85rem 1.1rem 1.25rem;
-  background: var(--acento); color: var(--sobre-acento);
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+  padding: .9rem 1rem 1.3rem 1.35rem; color: white; position: relative; isolation: isolate;
+  background: linear-gradient(112deg, #102d50, #194971 75%, #155563);
 }
-.guia-firma {
+.guia-cabeza::before {
+  content: ""; position: absolute; inset: 0; overflow: hidden; z-index: -1;
+  background: repeating-radial-gradient(circle at 94% 135%,transparent 0 17px, rgb(178 244 232 / .15) 18px, transparent 19px 22px);
+  mask-image: linear-gradient(95deg, transparent 30%, black);
+}
+.guia-firma, .guia-acciones, .guia-volver, .guia-privado, .guia-correo, .guia-reanudar {
   display: flex; align-items: center; gap: .55rem; margin: 0;
-  font: 600 var(--t1)/1 var(--sans);
 }
-.guia-firma .guia-signo { width: 1.35rem; height: 1.15rem; }
-.guia-cerrar {
-  width: 2.25rem; height: 2.25rem; border: 0; border-radius: 8px; cursor: pointer;
-  display: grid; place-items: center; background: none; color: inherit;
+.guia-firma { font: 600 var(--t1)/1.25 var(--sans); }
+.guia-acciones { gap: .3rem; }
+.guia-acciones button, .guia-volver, .guia-cabeza .guia-opcion {
+  background: transparent; color: white; border: 0; cursor: pointer;
+  min-height: 2.45rem; border-radius: .6rem; font: 550 var(--t1)/1.2 var(--sans);
 }
-.guia-cerrar:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
-.guia-cabeza .guia-cerrar:focus-visible { outline-color: var(--sobre-acento); }
+.guia-acciones button { display: grid; place-items: center; width: 2.45rem; }
+.guia-cabeza button:is(:hover,:focus-visible) { background: rgb(255 255 255 / .14); color: white; outline-color: white; }
+.guia-volver { justify-self: start; padding-inline: .45rem; margin-left: -.45rem; }
+.guia-cabeza .guia-opcion { padding: .35rem .5rem; font-size: .8rem; color: #ceedea; }
 .guia-titulo {
-  grid-column: 1 / -1; margin: 1.6rem 0 0;
-  font: 400 var(--t5)/1.1 var(--serif); letter-spacing: -.015em;
+  grid-column: 1 / -1; margin: .85rem 0 0;
+  font: 500 clamp(1.4rem, 4.4vw, 1.67rem)/1.22 var(--serif); letter-spacing: -.025em;
 }
-.guia-entradilla { grid-column: 1 / -1; margin: .55rem 0 0; font-size: var(--t1); line-height: 1.5; }
-.guia-panel:not([data-vista="inicio"]) .guia-titulo { margin-top: .5rem; font-size: var(--t3); }
-.guia-panel:not([data-vista="inicio"]) .guia-entradilla { display: none; }
-
-.guia-cuerpo { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 1rem; }
-.guia-inicio { display: grid; gap: .6rem; }
+.guia-panel:not([data-vista="inicio"]) .guia-titulo { grid-column: 1; margin: 0; font-size: 1.2rem; }
+.guia-panel:not([data-vista="inicio"]) .guia-cabeza { padding-block: .65rem; }
+.guia-cuerpo { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 1.25rem; }
+.guia-cuerpo, .guia-hilo { overscroll-behavior: contain; scrollbar-width: thin; }
+.guia-inicio { display: grid; gap: .9rem; }
+.guia-seccion { font: 650 var(--t0)/1.2 var(--sans); letter-spacing: .09em; text-transform: uppercase;
+  color: var(--tinta-2); margin: .4rem 0 -.25rem; }
+.guia-rutas { background: var(--panel); border: 1px solid var(--borde); border-radius: .9rem; padding: .3rem; }
+.guia-rutas .guia-salida { box-shadow: none; border: none; padding: .82rem .6rem; border-radius: .6rem; }
+.guia-salida:is(:hover,:focus-visible) { background: var(--acento-flojo); }
+.guia-rutas .guia-emblema { margin-left: 0; }
+.guia-rutas .guia-principal { font-size: .97rem; }
+.guia-rutas .guia-secundario { font-size: .82rem; color: var(--tinta-2); }
+.guia-salida > .guia-dibujo { margin-left: auto; color: var(--acento); }
+.guia-textos { display: grid; gap: .1rem; }
+.guia-principal { font-weight: 600; }
+.guia-muestras { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .8rem; color: var(--tinta-2); }
+.guia-ejemplo, .guia-reanudar {
+  border: 1px solid var(--borde); background: var(--panel); color: var(--acento);
+  border-radius: 2rem; padding: .4rem .68rem; font: 600 .8rem/1.3 var(--sans); cursor: pointer;
+}
+.guia-ejemplo:hover, .guia-reanudar:hover { border-color: var(--acento); }
+.guia-reanudar { justify-content: space-between; padding: .5rem .9rem; }
+.guia-privado { color: var(--tinta-2); font-size: .8rem; line-height: 1.45; align-items: start; }
+.guia-privado svg, .guia-correo svg { color: var(--acento); width: 1rem; height: 1rem; }
+.guia-correo { justify-self: center; font: 600 .85rem/1.5 var(--sans); }
+.guia .guia-buscador, .guia .guia-escribir { gap: .3rem; padding: .42rem .42rem .42rem .9rem; }
+.guia .guia-icono { background: var(--acento); color: var(--sobre-acento); border-radius: .7rem; width: 2.55rem; height: 2.55rem; }
+.guia .guia-icono:hover { filter: brightness(1.12); }
+.guia .guia-escribir { margin: 0 .9rem .9rem; border: 1px solid var(--borde-fuerte); border-radius: .9rem; }
+.guia .guia-hilo { padding: 1.1rem; }
+.guia .guia-tuya { background: var(--acento-flojo); color: var(--acento); font-weight: 550; }
+.guia .guia-respuesta { border: 1px solid var(--borde); border-radius: 1rem; padding: 1rem; font-size: .94rem; }
+.guia .guia-respuesta h3 { font-size: 1.22rem; margin-bottom: .65rem; }
+.guia .guia-respuesta .guia-de-donde { color: var(--acento); font-size: .82rem; }
+.guia .guia-respuesta .guia-ir { margin-top: .85rem; }
+.guia .guia-respuesta:focus { outline: none; }
+.guia .guia-respuesta:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.guia .guia-opciones .guia-opcion { border-radius: .65rem; background: var(--panel); text-align: left; }
+.guia .guia-opciones .guia-opcion:hover { background: var(--acento-flojo); }
+.guia .guia-area { border-radius: .7rem; }
 .guia-tapada {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -572,12 +531,6 @@ footer .firma-pie { margin-top: 1.1rem; }
   padding: .85rem 1rem; box-shadow: var(--sombra);
 }
 .guia-salida { cursor: pointer; }
-.guia-salida:hover { border-color: var(--acento); }
-.guia-salida > .guia-dibujo { margin-left: auto; color: var(--acento); }
-.guia-textos { display: grid; gap: .1rem; }
-.guia-principal { font-weight: 600; }
-.guia-secundario { font-size: var(--t1); color: var(--tenue); }
-.guia-buscador { padding: .3rem .3rem .3rem 1rem; }
 .guia-buscador:focus-within, .guia-escribir:focus-within {
   border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento);
 }
@@ -672,43 +625,203 @@ footer .firma-pie { margin-top: 1.1rem; }
 .guia-donde li { border-bottom: 1px solid var(--borde); }
 .guia-donde a { display: block; padding: .6rem 0; font-size: var(--t1); }
 
-/* Las pestañas. */
-.guia-pestanas {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  background: var(--panel); border-top: 1px solid var(--borde);
-}
-.guia-pestana {
-  display: grid; justify-items: center; gap: .2rem; padding: .55rem 0 .6rem;
-  font: 500 var(--t0)/1.2 var(--sans); color: var(--tenue);
-  background: none; border: 0; cursor: pointer;
-}
-.guia-pestana .guia-dibujo { width: 1.35rem; height: 1.35rem; }
-.guia-pestana:hover { color: var(--tinta); }
-.guia-pestana[aria-current] { color: var(--acento); font-weight: 600; }
-.guia .guia-pestana:focus-visible { outline-offset: -3px; }
-
 @media (prefers-reduced-motion: no-preference) {
-  .guia-panel, .guia-aviso { animation: guia-entra .2s ease-out; }
+  .guia-panel { animation: guia-entra .28s cubic-bezier(.18,.83,.25,1); transform-origin: bottom right; }
+  .guia-signo { transition: transform .3s; }
+  .guia-lanzador:hover .guia-signo { transform: rotate(22deg); }
+  .guia-vista, .guia-entrada { animation: desplegar .17s ease-out; }
+  @keyframes guia-entra { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+  @media (max-width: 34rem) {
+    .guia-panel { transform-origin: top right; }
+    @keyframes guia-entra { from { opacity: 0; transform: translateY(-12px); } }
+  }
 }
-@keyframes guia-entra { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 24rem) {
+  .guia-cuerpo { padding: .85rem; }
+  .guia-cabeza { padding-inline: .85rem; }
+  .guia-rutas .guia-salida { padding: .7rem .35rem; gap: .55rem; }
+  .guia-rutas .guia-emblema { width: 2rem; height: 2rem; padding: .4rem; }
+  .guia .guia-buscador input { font-size: 1rem; }
+  .guia-muestras { gap: .25rem; }
+}
+@media (max-height: 29rem) {
+  .guia-cabeza { padding-block: .3rem; }
+  .guia-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .guia-cabeza .guia-opcion { grid-area: 1 / 1; justify-self: end; }
+  .guia .guia-escribir { margin-bottom: .3rem; padding-block: .15rem; }
+}
 @media (max-width: 34rem) {
   html { scroll-padding-bottom: 5rem; }
   .guia { right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
-  .guia-lanzador { width: 3.25rem; height: 3rem; }
-  .guia-aviso, .guia[data-abierto] .guia-lanzador { display: none; }
+  .guia-lanzador { padding-inline: .85rem; }
   .guia-panel {
     position: fixed; left: .5rem; right: .5rem; bottom: auto;
     top: calc(var(--guia-ventana-arriba, 0px) + .5rem);
     width: auto; height: calc(var(--guia-ventana-alto, 100dvh) - 1rem);
   }
-  .guia-cabeza { padding-block: .45rem; }
+  .guia-cabeza { padding-block: .65rem 1rem; }
   .guia-buscador input, .guia-escribir input { font-size: max(1rem, var(--t1)); }
 }
 @media (forced-colors: active) {
   .guia-tuya { border: 1px solid CanvasText; }
-  /* El globo es un relleno, y en alto contraste el sistema no pinta los
-     rellenos de un dibujo: se le dan los colores de un botón del sistema. */
-  .guia-globo { fill: ButtonFace; stroke: ButtonText; stroke-width: 1.5; filter: none; }
   .guia-lanzador .guia-dibujo { stroke: ButtonText; }
+  .guia-cabeza button { border: 1px solid ButtonText; }
 }
 @media print { .guia { display: none; } }
+
+/* Estructura compartida por el índice, las herramientas y las páginas de lectura.
+   El ancho de una tabla y el de un párrafo responden a necesidades distintas. */
+body { --ancho-lectura: 69ch; --radio: 1rem; --aire: clamp(1rem,3vw,2rem); }
+body > header .envoltorio, body > footer .envoltorio, body > main.envoltorio,
+body > main > .envoltorio { max-width: 72rem; padding-inline: var(--aire); }
+body > header { z-index: 30; }
+main :is(h1,h2,h3), #recursos { overflow-wrap: anywhere; }
+main :is(h1,h2,h3) { text-wrap: balance; }
+html { scroll-padding-top: 5.25rem; scroll-padding-bottom: 5rem; }
+.saltar { position: fixed; top: .5rem; left: .5rem; transform: translateY(-160%); z-index: 60;
+  background: var(--panel); color: var(--acento); border-radius: .5rem; padding: .7rem 1rem; }
+.saltar:focus { transform: none; }
+#contenido:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+body:not(.vista-index) main .portada, body main .ficha-codigo .migas,
+body .ambito-caso { background: var(--acento-flojo); color: var(--acento);
+  padding: var(--aire); margin: 1.75rem 0; border-radius: var(--radio); }
+body:not(.vista-index) main .portada h1, body main article.entrada h1,
+body main .ficha-codigo h1 { font: 550 clamp(1.9rem,3.75vw,3.15rem)/1.18 var(--serif);
+  letter-spacing: -.032em; max-width: 30ch; color: var(--tinta); }
+body:not(.vista-index) main .portada > p { max-width: var(--ancho-lectura); color: var(--tinta-2); }
+body main .portada .formatos-portada { display: block; font-size: var(--t1); padding-top: .4rem; letter-spacing: .035em; }
+body main .tareas { scroll-margin-top: 1rem; }
+body main .grupo-faq, body main .alcance-es { border-top: 1px solid var(--borde); margin-top: 1rem; }
+body main :is(.grupo-faq,.alcance-es) > summary { padding: 1.1rem 0; font-weight: 600; color: var(--acento); cursor: pointer; }
+body main .qa, body main .ultimas, body main .entradas { max-width: none; }
+body main :is(.ultimas,.entradas,.rutas) { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); }
+body main :is(.ultimas,.entradas) li, body main .rutas > div, body main .novedad {
+  border: 1px solid var(--borde); background: var(--panel); border-radius: var(--radio);
+  min-width: 0; overflow-wrap: anywhere; margin: 0; }
+body main :is(.ultimas,.entradas) li:last-child { border-bottom: 1px solid var(--borde); }
+body main :is(.ultimas,.entradas) li a, body main .rutas > div, body main .novedad { padding: 1.35rem; }
+body main :is(.ultimas,.entradas) li a { height: 100%; border-radius: inherit; }
+body main :is(.ultimas,.entradas) li:hover { border-color: var(--acento); }
+body main .rutas { margin: 1.5rem 0; }
+body.vista-sobre main article { max-width: none; }
+body.vista-sobre main article > :not(.mapa) { max-width: 46rem; }
+body main .entradas li span time { display: inline; letter-spacing: normal; }
+body main .rutas > div { display: flex; flex-direction: column; align-items: flex-start; }
+body main .rutas > div > a { margin-top: auto; font-weight: 600; }
+body main .rutas h3, body main :is(.ultimas,.entradas) li b { font: 550 var(--t3)/1.32 var(--serif);
+  color: var(--tinta); margin: .25rem 0 .85rem; }
+body main .rutas p, body main .mapa p { font-size: var(--t2); color: var(--tinta-2); }
+body main .mapa { padding-block: 1.5rem; margin-block: 1.5rem; border-top: 1px solid var(--borde); }
+body main .mapa h2, body main .tema-blog h2 { font: 500 var(--t4)/1.25 var(--serif); margin: 1rem 0; }
+body main article .mapa h3 { margin: 0 0 .65rem; }
+body main article.entrada, body main .ficha-codigo, body main .novedad { max-width: 50rem; margin: 1.4rem auto; }
+body main article.entrada, body main .ficha-codigo { padding-block: .8rem; }
+body main .ficha-codigo .migas, body .ambito-caso { padding: .8rem 1.25rem; margin: 1rem auto; font-size: var(--t1); max-width: 50rem; }
+body main .ficha-codigo .migas a { color: var(--acento); }
+body main .ficha-codigo .dice, body main article.entrada .lema { max-width: var(--ancho-lectura); font: var(--t2)/1.7 var(--sans); }
+body main .ficha-codigo .probar, body main article.entrada pre, body main .codigo-ficha:target {
+  padding: 1.2rem; border-radius: .65rem; border-left: .22rem solid var(--acento);
+  background: var(--acento-flojo); margin-block: 1.25rem; }
+body main .ficha-codigo .probar p { margin: .5rem 0; }
+body main .ficha-codigo .procedencia { border-radius: .7rem; border: 1px solid var(--borde); background: var(--panel); padding: .5rem 1rem; }
+body main .tema-blog { margin: 2rem 0; }
+body main .novedad { margin-bottom: 1rem; }
+body main .buscador input { min-width: 0; width: 100%; max-width: 100%; }
+body main .filtros-web { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin: 1rem 0; }
+.filtros-web :is(input,select) { min-width: 0; max-width: 100%; background: var(--panel); border: 1px solid var(--borde-fuerte);
+  border-radius: .55rem; padding: .7rem; font: inherit; color: var(--tinta); }
+.filtros-web input { flex: 1 1 16rem; }
+.filtros-web span { color: var(--tinta-2); font-size: var(--t1); }
+body main .indice-lectura { margin: 1.5rem auto; max-width: 50rem; padding: 1rem; background: var(--panel); border: 1px solid var(--borde); border-radius: .8rem; }
+.indice-lectura summary { color: var(--acento); font-weight: 600; cursor: pointer; }
+.indice-lectura a { display: block; margin-top: .5rem; }
+body footer { padding-bottom: 5rem; }
+body footer .aviso-legal { color: var(--tinta-2); padding: 0; border: 0; background: none; }
+#recursos { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); align-items: start; gap: 1rem; }
+#recursos > div { display: grid; align-content: start; gap: .5rem; }
+#recursos b { font: 550 var(--t2)/1.4 var(--serif); color: var(--tinta); }
+#recursos .redes { margin: .45rem 0; }
+.guia .guia-entrada { overflow-wrap: anywhere; }
+.guia .guia-opciones { gap: .6rem; }
+.guia .guia-respuesta .guia-opcion { min-height: 2.65rem; }
+@media(max-width: 53rem) {
+  #recursos { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.5rem .9rem; }
+}
+@media(max-width: 34rem) {
+  body .barra { gap: .45rem; }
+  :root[data-con-tema] .barra .tema { margin-left: 0; }
+  .barra .guia-lanzador { margin-left: auto; padding: .4rem; border-radius: .55rem;
+    min-height: 2.25rem; min-width: 2.25rem; }
+  .barra .guia-lanzador + .menu { margin-left: 0; }
+  .barra .guia-lanzador .guia-signo { width: 1.35rem; height: 1.35rem; }
+  .barra .menu > summary { padding-inline: .5rem; }
+  .barra .guia-lanzador { gap: .3rem; padding-inline: .55rem; font-size: .85rem; }
+  @media (max-width: 22rem) { .barra .guia-lanzador span { display: none; } }
+  .guia[data-abierto] .guia-panel { inset: var(--guia-ventana-arriba,0px) 0 auto; height: var(--guia-ventana-alto,100dvh); border: none; border-radius: 0; }
+  html:has(.guia[data-abierto]) { overflow: hidden; }
+  body main .rutas > div { padding: 1rem; }
+  body main .ficha-codigo .procedencia { padding-inline: .75rem; }
+}
+@media print {
+  body > header, body > footer, .filtros-web, .indice-lectura { display: none; }
+  body main :is(.ultimas,.entradas,.rutas) { display: block; }
+}
+
+/* Lectura de una incidencia. */
+body main .ficha-codigo { max-width: 47rem; }
+body main .ficha-codigo .migas { background: transparent; color: var(--tinta-2); padding: 0; margin: 0 0 1rem; }
+.ficha-codigo .titulo-ficha { display: flex; flex-wrap: wrap; align-items: center;
+  gap: .75rem 1.25rem; border-bottom: 1px solid var(--borde); padding-bottom: 1rem; }
+body main .titulo-ficha h1 { margin: 0; font: 600 clamp(1.4rem,4vw,2.3rem)/1.22 var(--mono);
+  letter-spacing: -.04em; min-width: 0; }
+body main .titulo-ficha .gravedades { margin: 0; }
+body main .ficha-codigo .dice { margin-block: 1rem; }
+.ficha-codigo details, .novedad details { border-block-end: 1px solid var(--borde); margin: 0; }
+.ficha-codigo summary, .novedad summary { color: var(--acento); padding: .85rem 0; font-weight: 600; cursor: pointer; }
+.ficha-codigo .origen-acuse { color: var(--tinta-2); font-size: var(--t1);
+  padding: 1rem 1.1rem; border: 1px solid var(--borde); border-radius: .65rem; margin: 1rem 0; }
+.ficha-codigo .origen-acuse b { color: var(--tinta); display: block; }
+body main .ficha-codigo .probar b { color: var(--acento); }
+body main .ficha-codigo .probar p:last-child { margin-bottom: 0; }
+body main .ficha-codigo .procedencia dd { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 36rem) {
+  body main .ficha-codigo .procedencia > div { display: block; }
+  body main .ficha-codigo .procedencia dd { margin: .3rem 0; }
+}
+
+body main .novedad { overflow-wrap: anywhere; }
+.novedad .procedencia > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(15rem,100%),1fr)); gap: .35rem; padding: .6rem 0; border-top: 1px solid var(--borde); }
+.novedad .procedencia dd { margin: 0; color: var(--acento); }
+#calendario-espana summary { color: var(--acento); font-weight: 600; cursor: pointer; padding-block: .85rem; }
+
+/* Las rutas del caso, su contenido y las fuentes comparten una columna. */
+body main .volver { max-width: 50rem; margin: 0 auto; padding-top: 1.8rem; }
+body main .ambito-caso { margin-bottom: 0; border-radius: .75rem; }
+body main article.entrada { margin-top: .45rem; padding-top: 0; }
+body main article.entrada .fechas-caso, .origen-ficha {
+  font-size: var(--t1); color: var(--tinta-2); font-variant-numeric: tabular-nums;
+}
+body main article.entrada .lema { margin-block: 1rem 1.25rem; }
+body main .siguiente-caso { padding-block: 1.25rem; border-top: 1px solid var(--borde); }
+body main .siguiente-caso a { font-weight: 600; }
+body main .tema-caso, body main .entradas .coincidencia, .total-catalogo {
+  font-weight: 600; color: var(--acento); margin-block: .5rem; font-size: var(--t1);
+}
+body main .coincidencia:empty { display: none; }
+body main .novedad .coincidencia { grid-column: -2 / -1; }
+body main .ver-original {
+  cursor: pointer; text-decoration: underline; color: var(--acento); font: inherit;
+  background: transparent; border: none; padding: .5rem 0; text-align: left;
+}
+.filtro-historico { display: flex; align-items: center; gap: .5rem; font-size: var(--t1); }
+.filtros-web .filtro-historico input { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--acento); }
+body main .canal-atom { margin-block: 1rem; max-width: 100%; min-width: 0; }
+body main .canal-atom input { box-sizing: border-box; max-width: 100%; }
+body main .canal-atom button { margin-block: .35rem; }
+body main .ficha-codigo .significado { font: 600 var(--t2)/1.35 var(--sans); margin: 1.5rem 0 .35rem; }
+body main .ficha-codigo .significado + .dice { margin-top: .35rem; }
+body main .origen-ficha { color: var(--acento); margin: .35rem 0 1rem; font-weight: 600; }
+.propiedades-linea { padding-inline-start: 1.3rem; }
+.propiedades-linea li { margin: .4rem 0; }
+#contacto, #sin-conexion, #glosa { scroll-margin-top: 6rem; }

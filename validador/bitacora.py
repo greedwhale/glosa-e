@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import html
+from validador import secciones
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -138,9 +139,7 @@ class Entrada:
     @property
     def dicha(self) -> str:
         """La fecha como la lee una persona: «7 de septiembre de 2026»."""
-        return "{} de {} de {}".format(
-            self.fecha.day, _MESES[self.fecha.month - 1], self.fecha.year
-        )
+        return _fecha_visible(self.fecha)
 
 
 _MESES = (
@@ -294,20 +293,20 @@ def leer_entradas(carpeta: Path) -> list[Entrada]:
 
 
 _PORTADA = """<div class="portada">
-  <h1>Blog</h1>
-  <p class="entrada-lema">Pruebas con facturas, reglas y respuestas de la solución pública.</p>
+  <h1>Guías y casos</h1>
+  <p class="entrada-lema">Compara perfiles, busca un descuadre o aprende a leer un acuse. Cada caso incluye la fecha y las fuentes de la prueba.</p>
   <p><a href="./novedades.html">Cambios del validador</a></p>
   <!-- AQUI VA COMO SEGUIR EL BLOG -->
 </div>
 """
 
 _TEMAS = (
-    ("Leer un acuse de la AEAT", ("acuse-200-solucion-publica", "lista-de-errores-y-reglas")),
-    ("Comparar una factura y su copia", ("copia-fiel-comparada", "copia-fiel-nadie-traduce")),
     ("Entender un error de validación", ("tres-pruebas-con-glosa-e", "mismo-xml-distintas-reglas",
                                         "validador-oficial-1-3-17",
                                         "desglose-igic-cii", "precios-con-iva-incluido")),
-    ("Consultar formatos y reglas españolas", ("orden-contra-el-borrador",
+    ("Leer un acuse", ("acuse-200-solucion-publica", "lista-de-errores-y-reglas")),
+    ("Comparar una factura y su copia", ("copia-fiel-comparada", "copia-fiel-nadie-traduce")),
+    ("Comparar formatos", ("orden-contra-el-borrador",
                                                 "rectificativas-sin-bg-es-1", "edifact-reglas-de-2018")),
 )
 _RESUMEN_DEL_INDICE = {
@@ -315,6 +314,20 @@ _RESUMEN_DEL_INDICE = {
     "rectificativas-sin-bg-es-1": "La Orden lleva las referencias de las rectificativas al grupo de documentos justificativos y añade cinco calificadores L10.",
     "acuse-200-solucion-publica": "Los ejemplos de la AEAT muestran el 200 en remisión, anulación y comunicación de estados.",
 }
+
+
+def _fecha_visible(dia: _dt.date) -> str:
+    return f"{dia.day} de {_MESES[dia.month - 1]} de {dia.year}"
+
+
+def _conceptos(e: Entrada) -> str:
+    """Códigos citados y términos técnicos, sin indexar el pie ni la navegación."""
+    terminos = re.findall(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b", e.cuerpo)
+    for nombre in ("PAYMENT", "Peppol", "IGIC", "IPSI", "EANCOM", "CII", "UBL",
+                   "Facturae", "EDIFACT", "AEAT", "CEN", "IVA", "XRechnung", "ZUGFeRD"):
+        if re.search(r"\b" + nombre + r"\b", e.cuerpo, re.I):
+            terminos.append(nombre)
+    return html.escape(" ".join(sorted(set(terminos))))
 
 
 def _indice(entradas: list[Entrada], dominio: str) -> str:
@@ -325,18 +338,19 @@ def _indice(entradas: list[Entrada], dominio: str) -> str:
         )
     portada = _PORTADA.replace(
         "<!-- AQUI VA COMO SEGUIR EL BLOG -->",
-        atom.suscripcion("Canal Atom del blog", f"{dominio}/{CANAL}") + atom.GUION_DE_COPIA,
+        atom.suscripcion("Recibir guías y casos por Atom", f"{dominio}/{CANAL}") + atom.GUION_DE_COPIA,
     )
 
     def fila(e: Entrada) -> str:
         revisada = (
             f'<span>Revisado el <time datetime="{e.cambiada.isoformat()}">'
-            f'{e.cambiada:%d/%m/%Y}</time></span>' if e.cambiada > e.fecha else ""
+            f'{_fecha_visible(e.cambiada)}</time></span>' if e.cambiada > e.fecha else ""
         )
         return (
-            '<li>\n'
+            f'<li data-conceptos="{_conceptos(e)}">\n'
             f'  <a href="./{e.nombre}">\n'
             f'    <time datetime="{e.fecha.isoformat()}">{html.escape(e.dicha)}</time>\n'
+            f'    <span class="tema-caso">{html.escape(_tema(e.slug))}</span>\n'
             f'    <b>{html.escape(e.titulo)}</b>\n'
             f'    <span>{html.escape(_RESUMEN_DEL_INDICE.get(e.slug, e.entradilla))}</span>\n'
             + revisada +
@@ -401,9 +415,8 @@ def montar_bitacora(plantilla: Path, carpeta: Path, destino: Path, dominio: str)
     (destino / NOMBRE).write_text(
         _pagina(
             texto,
-            "Blog",
-            "Lo que Glosa-e va midiendo sobre facturas y normas reales, "
-            "con la fecha en que se midió y la fuente al lado.",
+            secciones.GUIAS,
+            secciones.DESCRIPCION_GUIAS,
             _indice(entradas, dominio),
         ),
         encoding="utf-8",
@@ -412,14 +425,47 @@ def montar_bitacora(plantilla: Path, carpeta: Path, destino: Path, dominio: str)
     for e in entradas:
         volver = (
             '<p class="volver"><a href="./bitacora.html">&larr; '
-            "Todas las entradas</a></p>"
+            "Guías y casos</a></p>"
         )
+        # Solo la fecha editorial aislada. Las rectificaciones fechadas se conservan.
+        cuerpo = e.cuerpo.replace(
+            f'<p class="metodo"><b>Actualizada el {_fecha_visible(e.cambiada)}.</b></p>', "", 1
+        )
+        fecha = f'<p class="fechas-caso">Publicado el <time datetime="{e.fecha}">{e.dicha}</time>'
+        if e.cambiada > e.fecha:
+            fecha += f' · Revisado el <time datetime="{e.cambiada}">{_fecha_visible(e.cambiada)}</time>'
+        cuerpo = re.sub(r'<time datetime="[^"]+">[^<]+</time>\s*(<h1>.*?</h1>)',
+                        r'\1' + "\n  " + fecha + "</p>", cuerpo, count=1, flags=re.S)
         (destino / e.nombre).write_text(
-            _pagina(texto, e.en_el_buscador, e.resumen, volver + "\n" + _cuadros_con_teclado(e.cuerpo)),
+            _pagina(texto, e.en_el_buscador, e.resumen,
+                    volver + _ambito_del_caso(e.slug) + "\n" + _cuadros_con_teclado(cuerpo)),
             encoding="utf-8",
         )
 
     return entradas
+
+
+def _tema(slug: str) -> str:
+    """La fecha y la procedencia deben quedar visibles al entrar desde un buscador."""
+    ambitos = {
+        "tres-pruebas-con-glosa-e": "UBL · Importes y casos de la AEAT en España",
+        "mismo-xml-distintas-reglas": "Perfiles · UBL y CII",
+        "precios-con-iva-incluido": "EN 16931 · Importes y redondeo",
+        "validador-oficial-1-3-17": "EN 16931 · Versión 1.3.17 · España",
+        "desglose-igic-cii": "España · IGIC e IPSI en CII",
+        "copia-fiel-comparada": "España · Copia UBL",
+        "copia-fiel-nadie-traduce": "España · De Facturae a UBL",
+        "edifact-reglas-de-2018": "EDIFACT · EANCOM",
+        "rectificativas-sin-bg-es-1": "España · Rectificativas",
+        "orden-contra-el-borrador": "España · Comparación histórica",
+        "acuse-200-solucion-publica": "España · Acuses de la AEAT",
+        "lista-de-errores-y-reglas": "España · Códigos de la AEAT",
+    }
+    return ambitos.get(slug, "Caso práctico")
+
+
+def _ambito_del_caso(slug: str) -> str:
+    return f'<p class="ambito-caso">{html.escape(_tema(slug))}</p>'
 
 
 def canal(entradas: list[Entrada], dominio: str) -> str:
@@ -436,7 +482,7 @@ def canal(entradas: list[Entrada], dominio: str) -> str:
     ordenadas = sorted(entradas, key=lambda e: (e.fecha, e.slug), reverse=True)
     return atom.canal(
         dominio=dominio, nombre=CANAL, pagina=NOMBRE.removesuffix(".html"),
-        titulo="Blog de Glosa-e",
+        titulo="Glosa-e · " + secciones.GUIAS,
         subtitulo="Lo que Glosa-e va midiendo sobre facturas y normas reales, "
                   "con la fecha en que se midió y la fuente al lado.",
         entradas=[atom.Entrada(

@@ -1118,7 +1118,8 @@ class InformeLote:
                 resultado = "Sin mirar"
                 no.append("la forma: no hay esquemas XSD con que mirarla")
             elif parte == PARTE_FIRMA and not self.firmados:
-                resultado = "Sin firma"
+                resultado = ("Sin firma integrada" if any(i.codigo == "FIRMA-POR-FUERA" for i in todas)
+                             else "Sin firma")
             else:
                 resultado = "Sin mirar"
             salida.append(Parte(
@@ -1283,20 +1284,20 @@ class InformeLote:
 
         correctos, con_errores, sin_comprobar = self._cuenta_ficheros()
         estados = [
-            (correctos, "sin errores en lo comprobado"),
             (con_errores, "con errores"),
+            (correctos, "sin errores en las comprobaciones realizadas"),
             (sin_comprobar, "sin comprobar"),
         ]
         # Esta misma línea va al encabezado y al texto que se copia. Aquí se
         # cuenta qué se pudo comprobar de cada fichero, igual en ambos sitios.
         estado = " · ".join(
-            f"{cantidad} {'fichero' if cantidad == 1 else 'ficheros'} {resultado}"
+            f"{cantidad} {'archivo' if cantidad == 1 else 'archivos'} {resultado}"
             for cantidad, resultado in estados if cantidad
-        ) or "No hay ficheros en el recuento."
+        ) or "No hay archivos en el recuento."
 
         lineas = [
             "Recuento de Glosa-e",
-            "Solo códigos y cuentas: no lleva nombres de fichero, NIF, números de "
+            "Solo códigos y cuentas: no lleva nombres de archivo, NIF, números de "
             "factura, fechas, importes ni nombres. Léelo antes de enviarlo.",
             "",
             estado,
@@ -1328,7 +1329,7 @@ class InformeLote:
         codigos_cruzados = ordenadas(cruzadas)
         if cruzadas:
             lineas.append("")
-            lineas.append("Entre ficheros (cuántas veces):")
+            lineas.append("Entre archivos (cuántas veces):")
             ancho = max(len(c[1]) for c in cruzadas)
             for gravedad, codigo in codigos_cruzados:
                 lineas.append(

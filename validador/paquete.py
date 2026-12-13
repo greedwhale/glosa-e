@@ -57,6 +57,7 @@ from validador.cadena import (
     SUFIJO_DE_SELLOS,
     Almacen,
 )
+from validador import secciones
 from validador import (alojamiento, bitacora, cifras, guia, novedades, pagina_incidencias,
                        tarjetas)
 from validador.codigos import codigos_del_paquete
@@ -656,11 +657,7 @@ CLAVE_DE_INDEXNOW = "18c7a2162471ea018913c3b8aba8b1d6"
 # primera cuelga de la organización y el segundo de su fundador.
 CUENTA_DE_LA_MARCA = "https://x.com/glosa_e"
 PERFIL_DEL_TITULAR = "https://www.linkedin.com/in/dunior-hernandez-martinez"
-# El boletín de LinkedIn, La glosa del mes (decisión 5 del plan del
-# 22-10-2026: se crea en noviembre y sale la primera semana de diciembre).
-# Vacío mientras no exista; con su dirección, el botón de seguir de las
-# novedades lo ofrece el primero, porque es lo único que llega por correo.
-BOLETIN_DE_LINKEDIN = "https://www.linkedin.com/newsletters/7526243401491726336/"
+BOLETIN_DE_LINKEDIN = secciones.BOLETIN
 
 # La tarjeta que se enseña cuando alguien pega el enlace en un sitio ajeno:
 # una por página desde el 19-11-2026, pintada al montar con la letra de la
@@ -1276,55 +1273,14 @@ def _con_la_cifra(portada: Path, explicados: int) -> None:
                        encoding="utf-8")
 
 
-# --- Sigue las novedades -----------------------------------------------------
-#
-# La línea con que acaba cada artículo de la bitácora y cada ficha de código:
-# quien llega desde un buscador a leer una página, la lee y se va, y aquí se le
-# dice dónde enterarse de lo siguiente. El plan del 22-10-2026 pide tres
-# formas de seguir: X, el boletín de LinkedIn y un canal Atom. **Hoy solo
-# existía la primera**, y el perfil de quien lo lleva; el boletín y el canal
-# todavía no, y una línea que manda a un canal que no existe es un cartel. El
-# canal Atom y la página de novedades existen desde ese mismo día, y la línea
-# los nombra solo cuando el sitio los monta: sin la plantilla de novedades, la
-# línea se queda con las dos redes. El boletín, el día que exista.
-#
-# Las direcciones salen de las dos constantes de las cuentas, las mismas del
-# `sameAs` y de los pies, y van sin parámetros de rastreo: el sitio no mide
-# nada de quien entra, y tampoco de quien sale.
-_SEGUIR = (
-    '<aside class="seguir" aria-label="Sigue las novedades">'
-    "<p><b>Sigue las novedades.</b> Lo nuevo de la factura electrónica se "
-    f'cuenta en X, en <a href="{CUENTA_DE_LA_MARCA}">@glosa_e</a>, y quien '
-    "lleva Glosa-e cuenta en "
-    f'<a href="{PERFIL_DEL_TITULAR}">LinkedIn</a> lo que se va midiendo y '
-    "construyendo.</p></aside>"
-)
-_SEGUIR_CON_NOVEDADES = _SEGUIR.replace(
-    "construyendo.</p>",
-    "construyendo. Y sin redes, en las "
-    f'<a href="./{novedades.NOMBRE}">novedades</a>, que también son un canal '
-    "Atom.</p>", 1)
-# Lleva a la página y no al `.xml`: el canal se sirve como
-# `application/atom+xml`, que es su tipo, y un navegador puede bajarlo como
-# fichero en vez de enseñarlo. La página da la dirección para pegarla en un
-# lector, que es lo que hace falta para seguirlo.
 _FIN_DEL_ARTICULO = "</article>"
 
 
 def _articulos_de_mas(nombre: str, cuantos: int) -> str:
     return (
         f"«{nombre}» tiene {cuantos} `{_FIN_DEL_ARTICULO}` y no uno, así que "
-        "no se sabe detrás de cuál va la línea de Sigue las novedades. Puesta "
-        "a ciegas, saldría en medio del texto o no saldría."
+        "la plantilla debe contener un único artículo."
     )
-
-
-def _con_seguir(texto: str, nombre: str, con_novedades: bool = False) -> str:
-    """Pone la línea de seguir detrás del artículo de una página."""
-    if texto.count(_FIN_DEL_ARTICULO) != 1:
-        raise SinPagina(_articulos_de_mas(nombre, texto.count(_FIN_DEL_ARTICULO)))
-    linea = _SEGUIR_CON_NOVEDADES if con_novedades else _SEGUIR
-    return texto.replace(_FIN_DEL_ARTICULO, _FIN_DEL_ARTICULO + linea, 1)
 
 
 # Las fechas de las páginas que no traen la suya: la portada, el banco, Sobre
@@ -1431,14 +1387,13 @@ def _con_lo_ultimo(portada: Path, entradas: list[bitacora.Entrada]) -> None:
     )
     bloque = (
         '<section id="lo-ultimo">\n'
-        '      <p class="rotulo">Blog</p>\n'
-        '      <h2 class="titulo">Lo último que se ha medido.</h2>\n'
+        '      <p class="rotulo">Guías y casos</p>\n'
+        '      <h2 class="titulo">Aprende con ejemplos</h2>\n'
         '      <ul class="ultimas">\n'
         f"{filas}"
         "      </ul>\n"
-        '      <p class="texto"><a href="./bitacora.html">Todas las entradas'
-        "</a>, y las reglas que añade la factura española, una por una: "
-        '<a href="./incidencias.html#familia-SPFE">las SPFE</a>.</p>\n'
+        '      <p class="texto"><a href="./bitacora.html">Guías y casos</a>'
+        ' · <a href="./novedades.html">Cambios del validador</a></p>\n'
         "    </section>"
     )
     portada.write_text(texto.replace(HUECO_DE_LO_ULTIMO, bloque, 1), encoding="utf-8")
@@ -1776,6 +1731,27 @@ def _para_buscadores(destino: Path, cambios: dict[str, date] | None = None,
     return len(paginas)
 
 
+def _marco_comun(texto: str, portada: str, nombre: str) -> str:
+    """La portada es la referencia del menú y el pie de todos los HTML montados.
+
+    Las plantillas mínimas de uso independiente no tienen marco. En el sitio
+    completo, una página nueva debe reservar los dos bloques y un único main.
+    Los fragmentos de informe también usan header, de ahí las marcas explícitas.
+    """
+    if "<!-- MENU:" not in portada:
+        return texto
+    for marca in ("MENU", "PIE"):
+        patron = re.compile(rf"<!-- {marca}:.*?<!-- FIN {marca} -->", re.S)
+        referencia = patron.findall(portada)
+        if len(referencia) != 1 or len(patron.findall(texto)) != 1:
+            raise SinPagina(f"«{nombre}» necesita un único bloque {marca}.")
+        texto = patron.sub(lambda _: referencia[0], texto, count=1)
+    if len(re.findall(r"<main\b", texto)) != 1:
+        raise SinPagina(f"«{nombre}» necesita un único contenido principal.")
+    texto = texto.replace("<main", '<main id="contenido" tabindex="-1"', 1)
+    return texto.replace("<header>", '<a class="saltar" href="#contenido">Ir al contenido</a>\n<header>', 1)
+
+
 def montar_sitio(
     destino: str | Path,
     pagina: str | Path = "web",
@@ -1873,9 +1849,7 @@ def montar_sitio(
         if (leidas and (pagina / bitacora.NOMBRE).is_file() and portada.is_file()
                 and HUECO_DE_LO_ULTIMO not in portada.read_text(encoding="utf-8")):
             raise SinPagina(_sin_hueco(len(leidas), portada.name))
-        # La línea de seguir va detrás del único `</article>` de cada página
-        # de artículo, que es la plantilla con el artículo dentro. Por lo
-        # mismo, se sabe ya si hay uno de más o de menos.
+        # Cada página debe contener un único artículo.
         if (pagina / bitacora.NOMBRE).is_file():
             armazon = (pagina / bitacora.NOMBRE).read_text(encoding="utf-8")
             for entrada in leidas:
@@ -1900,7 +1874,6 @@ def montar_sitio(
     # Las novedades, por lo mismo: se leen y se cuadran con el catálogo antes
     # de escribir nada.
     leidas_novedades = _leer_novedades(pagina)
-    con_novedades = leidas_novedades is not None
     fechas = _fechas_de_las_paginas(pagina)
 
     # Y la política, por lo mismo y con la misma lección. `_con_politica` corre
@@ -2126,8 +2099,6 @@ def montar_sitio(
             generada = salida.read_text(encoding="utf-8")
             for busca, pon, _ in sellos:
                 generada = generada.replace(busca, pon)
-            if nombre != bitacora.NOMBRE:
-                generada = _con_seguir(generada, nombre, con_novedades)
             salida.write_text(generada, encoding="utf-8")
     # El canal de los artículos, de las mismas entradas que el índice.
     if publicadas:
@@ -2176,9 +2147,7 @@ def montar_sitio(
         escritas = set(fichas) if plantilla.is_file() else set()
         con_ficha = {c.codigo for c in catalogo
                      if pagina_incidencias.nombre_de(c.codigo) in escritas}
-        seguir = novedades.panel(DOMINIO, CUENTA_DE_LA_MARCA,
-                                 bitacora.CANAL if publicadas else None,
-                                 BOLETIN_DE_LINKEDIN or None)
+        seguir = novedades.panel(DOMINIO)
         (destino / novedades.NOMBRE).write_text(
             novedades.pagina(texto_novedades, leidas_novedades, con_ficha,
                              len(catalogo), seguir),
@@ -2186,7 +2155,7 @@ def montar_sitio(
         (destino / novedades.CANAL).write_text(
             novedades.canal(leidas_novedades, DOMINIO), encoding="utf-8")
         if leidas_novedades.entradas:
-            cambios[novedades.NOMBRE] = max(e.fecha for e in leidas_novedades.entradas)
+            cambios[novedades.NOMBRE] = max(max(e.fecha, e.revision or e.fecha) for e in leidas_novedades.entradas)
 
     # El guía, detrás de todo lo que se genera, porque contesta con ello: los
     # códigos, las preguntas de la portada y los artículos del blog. Lo que
@@ -2210,8 +2179,10 @@ def montar_sitio(
         (destino / guia.CODIGO).write_text(codigo_guia, encoding="utf-8", newline="\n")
         etiqueta = f'<script src="./{guia.CODIGO}?v={_huella(codigo_guia)}"></script>\n'
         sin_cierre = []
+        marco = (destino / "index.html").read_text(encoding="utf-8")
         for montada in sorted(destino.glob("*.html")):
             texto_montada = montada.read_text(encoding="utf-8")
+            texto_montada = _marco_comun(texto_montada, marco, montada.name)
             if texto_montada.count(_CIERRE_DEL_CUERPO) != 1:
                 sin_cierre.append(montada.name)
                 continue
@@ -2237,7 +2208,7 @@ def montar_sitio(
             and leidas_novedades.entradas):
         cambios[pagina_incidencias.NOMBRE] = max(
             cambios[pagina_incidencias.NOMBRE],
-            max(e.fecha for e in leidas_novedades.entradas))
+            max(max(e.fecha, e.revision or e.fecha) for e in leidas_novedades.entradas))
 
     huerfanos = sorted(c for c, cuantas in firmadas.items() if not cuantas)
     if huerfanos:

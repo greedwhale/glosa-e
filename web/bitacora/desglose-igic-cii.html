@@ -1,16 +1,23 @@
 <article class="entrada"
   data-fecha="2026-10-12"
-  data-titulo="IGIC e IPSI en CII: fallos de desglose que omiten los artefactos del CEN"
-  data-entradilla="En los artefactos CII 1.3.16 y 1.3.17 del CEN, los ejemplos de IGIC e IPSI con la base ausente o mal calculada pasaron si los totales cuadraban. Con IVA general, y en las pruebas equivalentes en UBL, aparecieron errores."
-  data-titulo-corto="IGIC e IPSI en CII: qué quedó fuera en 1.3.16 y 1.3.17"
-  data-descripcion="Comparación del desglose de IGIC e IPSI en los artefactos CII y UBL del CEN, versiones 1.3.16 y 1.3.17.">
+  data-titulo="IGIC e IPSI en CII. Un descuadre que pasó dos versiones del CEN"
+  data-entradilla="Al alterar la base del desglose en los ejemplos CII, las versiones 1.3.16 y 1.3.17 no señalaron la diferencia. La prueba equivalente en UBL sí la detectó."
+  data-titulo-corto="IGIC e IPSI en CII con CEN 1.3.16 y 1.3.17"
+  data-descripcion="Al alterar la base del desglose en los ejemplos CII, las versiones 1.3.16 y 1.3.17 no señalaron la diferencia.">
 
   <time datetime="2026-10-12">12 de octubre de 2026</time>
-  <h1>IGIC e IPSI en CII: fallos de desglose que omiten los artefactos del CEN</h1>
-  <p class="lema">En las versiones 1.3.16 y 1.3.17 del CEN, los ejemplos CII
-  de IGIC e IPSI pasaron con la base del desglose ausente o mal calculada
-  cuando los totales cuadraban. Con IVA general, y en las pruebas
-  equivalentes en UBL, aparecieron errores.</p>
+  <h1>IGIC e IPSI en CII. Un descuadre que pasó dos versiones del CEN</h1>
+  <p class="lema">Al alterar la base del desglose en los ejemplos CII, las versiones 1.3.16 y 1.3.17 no señalaron la diferencia. La prueba equivalente en UBL sí la detectó.</p>
+
+  <p class="metodo"><b>Actualizada el 13 de diciembre de 2026.</b></p>
+  <div class="cuadro"><table>
+    <caption>Base del desglose alterada en el ensayo de octubre</caption>
+    <thead><tr><th>Sintaxis</th><th>Reglas del CEN</th><th>Resultado para IGIC o IPSI</th></tr></thead>
+    <tbody>
+      <tr><td>CII</td><td>1.3.16</td><td>Sin error por la diferencia de base</td></tr>
+      <tr><td>CII</td><td>1.3.17</td><td>Sin error por la diferencia de base</td></tr>
+      <tr><td>UBL</td><td>1.3.16 y 1.3.17</td><td>Diferencia detectada</td></tr>
+    </tbody></table></div><p>Se ejecutaron las reglas sobre los ejemplos. La inspección de los ficheros que distribuyen otros proyectos permite comparar el código. Para afirmar qué devuelve un producto hace falta probarlo con su propia configuración. <a href="./bitacora-validador-oficial-1-3-17.html">Comparar las dos versiones del CEN</a>.</p>
 
   <aside class="correccion">
     <b>Actualizada el 3 de diciembre de 2026.</b> El titular y la
@@ -113,10 +120,7 @@
   <h2>A quién le importa, y cuándo</h2>
 
   <p>A quien emita facturas con IGIC o IPSI en CII y se fíe del validador
-  oficial para saber si el desglose está bien. Hoy no obliga a nadie: el
-  RD 238/2026 empieza a aplicarse el 6 de octubre de 2027 para quien facture
-  más de 8 M€, y el 6 de octubre de 2028 para el resto. Hay tiempo para que
-  se arregle, y se ha avisado al CEN en la
+  oficial para saber si el desglose está bien. El resultado corresponde a las versiones ensayadas. El problema se comunicó al CEN en la
   <a href="https://github.com/ConnectingEurope/eInvoicing-EN16931/issues/534">issue
   #534</a>.</p>
 
@@ -134,13 +138,8 @@
   pasa, lo que toca es mirar por qué y decirlo donde se escriben las
   reglas.</p>
 
-  <p>Glosa-e es gratis, es código abierto y <b>corre entero en tu
-  navegador</b>: la factura no sale de tu ordenador. Está <b>en desarrollo y en
-  pruebas</b>. Si encuentras algo mal o tienes alguna propuesta,
-  <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20">escríbeme</a>.</p>
-
   <footer class="fuentes">
-    <h2>De dónde sale</h2>
+    <h2>Fuentes y método</h2>
     <ul>
       <li><a href="https://github.com/ConnectingEurope/eInvoicing-EN16931/tree/validation-1.3.17">Artefactos
       EN 16931 del CEN, versión 1.3.17</a>: el esquematrón de CII, los XSLT
@@ -168,5 +167,6 @@
     y 1.3.7 para fechar los dos fallos. La 1.3.16 dio el mismo resultado con
     su XSLT oficial que al prepararla del mismo modo que las reglas de Peppol.</p>
   </footer>
+  <p class="siguiente-caso"><a href="./sobre.html#cobertura">Consultar la cobertura de CII</a></p>
 
 </article>

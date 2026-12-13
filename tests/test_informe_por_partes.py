@@ -137,7 +137,7 @@ def test_una_sin_firma_y_con_errores():
     assert partes[factura.PARTE_CONTENIDO].resultado == "2 errores"
     assert partes[factura.PARTE_CONTENIDO].gravedad == ERROR
     firma = partes[factura.PARTE_FIRMA]
-    assert (firma.resultado, firma.mirado) == ("Sin firma", "")
+    assert (firma.resultado, firma.mirado) == ("Sin firma integrada", "")
     assert firma.sin_mirar == "No se comprueba la validez de las firmas electrónicas."
 
 

@@ -71,6 +71,7 @@ import hashlib
 import html
 import io
 import re
+from validador import secciones
 from dataclasses import dataclass
 from functools import cached_property
 from itertools import combinations
@@ -634,6 +635,7 @@ def pagina(titulo: str, letra: Letra, rotulo: str | None = None,
 _RE_H1 = re.compile(r"<h1[^>]*>(.*?)</h1>", re.S)
 _RE_DESCRIPCION = re.compile(r'<meta name="description" content="([^"]*)"')
 _RE_LEMA = re.compile(r'<p class="lema">\s*<b>(.*?)</b>', re.S)
+_RE_PUBLICADA = re.compile(r'<p class="fechas-caso">Publicado el <time[^>]*>([^<]*)</time>')
 _RE_FECHA = re.compile(r"<time[^>]*>([^<]*)</time>\s*<h1", re.S)
 _RE_DICE = re.compile(r'<p class="dice">(.*?)</p>', re.S)
 _RE_GRAVEDADES = re.compile(r'<p class="gravedades">(.*?)</p>', re.S)
@@ -700,9 +702,10 @@ def _pintar(nombre: str, texto: str, letra: Letra, fichas: set[str],
     descripcion = _RE_DESCRIPCION.search(texto)
     entradilla = primera_frase(_texto(descripcion[1])) if descripcion else None
     if nombre in articulos:
-        fecha = _texto(_uno(_RE_FECHA, texto, nombre, "su fecha justo antes del <h1>"))
-        imagen = pagina(titulo, letra, rotulo="Blog", entradilla=entradilla, pie=fecha)
-        return imagen, f"Blog de Glosa-e, {fecha}: {titulo}"
+        patron = _RE_PUBLICADA if 'class="fechas-caso"' in texto else _RE_FECHA
+        fecha = _texto(_uno(patron, texto, nombre, "su fecha de publicación"))
+        imagen = pagina(titulo, letra, rotulo=secciones.GUIAS, entradilla=entradilla, pie=fecha)
+        return imagen, f"{secciones.GUIAS} de Glosa-e, {fecha}: {titulo}"
     alt = f"{_con_punto(titulo)} {entradilla}" if entradilla else titulo
     return pagina(titulo, letra, entradilla=entradilla), alt
 

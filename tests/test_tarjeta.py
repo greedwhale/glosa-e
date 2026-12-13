@@ -82,7 +82,7 @@ def test_cada_articulo_dice_su_titulo_y_su_fecha(entrada):
     texto = (f'<meta name="description" content="{html.escape(entrada.entradilla)}">\n'
              + entrada.cuerpo)
     _, alt = tarjetas._pintar(entrada.nombre, texto, LETRA, set(), {entrada.nombre})
-    assert alt == f"Blog de Glosa-e, {entrada.dicha}: {entrada.titulo}"
+    assert alt == f"Guías y casos de Glosa-e, {entrada.dicha}: {entrada.titulo}"
 
 
 @pytest.mark.parametrize("pagina", sorted(

@@ -1078,8 +1078,8 @@ def _anclas_sin_renovar(
     return Incidencia(
         "ANCLAS-SIN-RENOVAR",
         AVISO,
-        "Las anclas de confianza salen de una lista que decía renovarse el "
-        f"{cifras.fecha(renovacion.siguiente)}, y de eso hace "
+        f"Fecha de revisión: {cifras.fecha(dia)}. Renovación prevista de la lista: "
+        f"{cifras.fecha(renovacion.siguiente)}, hace "
         f"{'un día' if atraso == 1 else f'{atraso} días'}{montada}. "
         f"{cadena} {arreglo}",
         campo="Anclas de confianza",

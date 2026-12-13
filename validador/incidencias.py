@@ -190,22 +190,24 @@ class Informe:
         # aquí con el esquema instalado y roto, y la línea de estado no puede
         # decir que no está justo encima del `XSD-ESQUEMA-ROTO` que dice que sí.
         sin_forma = "no hay un esquema que se pueda usar para mirar su forma"
+        errores = "1 error" if len(self.errores) == 1 else f"{len(self.errores)} errores"
+        avisos = "1 aviso" if len(self.avisos) == 1 else f"{len(self.avisos)} avisos"
         if not self.mirado and not self.errores:
             return f"{cabecera}: no se ha podido comprobar, porque {sin_forma}."
         if not self.mirado:
             return (
-                f"{cabecera}: {len(self.errores)} error(es)"
-                f"{f', {len(self.avisos)} aviso(s)' if self.avisos else ''}; "
+                f"{cabecera}: {errores}"
+                f"{f', {avisos}' if self.avisos else ''}; "
                 f"la forma no se ha podido comprobar, porque {sin_forma}."
             )
         if self.conforme:
             cola = "sin errores"
             if self.avisos:
-                cola += f", {len(self.avisos)} aviso(s)"
+                cola += f", {avisos}"
             return f"{cabecera}: {cola}."
         return (
-            f"{cabecera}: {len(self.errores)} error(es)"
-            f"{f', {len(self.avisos)} aviso(s)' if self.avisos else ''}."
+            f"{cabecera}: {errores}"
+            f"{f', {avisos}' if self.avisos else ''}."
         )
 
     def detalle(self, norma=None) -> str:

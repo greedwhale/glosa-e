@@ -876,11 +876,10 @@ def cifras_de_la_norma() -> dict[str, int]:
 # La página, el patrón con un grupo por cifra —sobre el texto con los espacios
 # y saltos de línea reducidos a uno— y qué medida es cada grupo.
 PUBLICADAS = (
-    ("index.html", r"<dt>De la norma</dt><dd>(\d+) de sus (\d+) reglas</dd>",
+    ("index.html", r"<dt>EN 16931</dt><dd>(\d+) de (\d+) reglas en el motor</dd>",
      ("comprobadas", "reglas")),
     ("index.html",
-     r"Las (\d+) reglas de EN 16931, de los campos obligatorios al desglose de "
-     r"IVA: (\d+) se comprueban y (\d+) no se pueden",
+     r"De las (\d+) reglas de EN 16931, el motor comprueba (\d+)\. Las otras (\d+) requieren interpretar el texto de la factura",
      ("reglas", "comprobadas", "imposibles")),
     ("legal.html", r"se comprueban (\d+) de sus (\d+) reglas\. Las otras (\d+)",
      ("comprobadas", "reglas", "imposibles")),

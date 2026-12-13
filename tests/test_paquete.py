@@ -2136,7 +2136,7 @@ class TestLaPaginaDeCuandoNoHayNada:
         """Que es lo que la genérica de Vercel no hacía."""
         texto = self.PAGINA.read_text(encoding="utf-8")
         assert "Glosa-e" in texto and 'lang="es"' in texto
-        assert "Agencia Tributaria" in texto, "se ha quedado sin el aviso del pie"
+        assert "Glosa-e es una herramienta independiente." in texto, "se ha quedado sin el aviso del pie"
 
 
 # --- Lo último de la bitácora, en la portada, y su `lastmod` -----------------
@@ -2215,9 +2215,10 @@ class TestLoUltimoEnLaPortada:
                        for s in ("nueva", "tres", "dos", "vieja")]
         pagina = (carpeta / novedades.NOMBRE).read_text(encoding="utf-8")
         indice = (carpeta / bitacora.NOMBRE).read_text(encoding="utf-8")
-        for html_generado in (pagina, indice):
-            assert f'readonly value="{paquete.DOMINIO}/{bitacora.CANAL}"' in html_generado
-            assert f'<a href="./{bitacora.CANAL}"' not in html_generado
+        for propia, ajena, canal in ((indice, pagina, bitacora.CANAL), (pagina, indice, novedades.CANAL)):
+            campo = f'readonly value="{paquete.DOMINIO}/{canal}"'
+            assert campo in propia and campo not in ajena
+            assert f'<a href="./{canal}"' not in propia
 
     def test_el_lastmod_solo_en_la_bitacora_y_con_el_ultimo_cambio(self, con_bitacora):
         mapa = (_montar(con_bitacora).carpeta / "sitemap.xml").read_text(encoding="utf-8")
@@ -2393,27 +2394,8 @@ class TestElInformeEnlazaSuFicha:
         assert "target='_blank'" in codigo and "rel='noopener'" in codigo
 
 
-class TestSigueLasNovedades:
-    """La línea con que acaba cada artículo desde el 25-10-2026.
-    Nombra solo lo que existe: X y el perfil de LinkedIn."""
-
-    @staticmethod
-    def _enlaces(texto):
-        bloque = re.findall(r'<aside class="seguir".*?</aside>', texto, re.S)
-        assert len(bloque) == 1, f"{len(bloque)} líneas de seguir y no una"
-        return bloque[0], re.findall(r'href="([^"]+)"', bloque[0])
-
-    def test_solo_manda_a_las_dos_cuentas_y_sin_rastreo(self):
-        _, enlaces = self._enlaces(paquete._SEGUIR)
-        assert enlaces == [paquete.CUENTA_DE_LA_MARCA, paquete.PERFIL_DEL_TITULAR]
-        assert not any("?" in e or "#" in e for e in enlaces)
-
-    def test_con_novedades_suma_su_pagina_y_nada_mas(self):
-        # A la página y no al `.xml`, que un navegador puede bajar en vez de
-        # enseñar (el porqué, junto a `_SEGUIR_CON_NOVEDADES`).
-        _, enlaces = self._enlaces(paquete._SEGUIR_CON_NOVEDADES)
-        assert enlaces == [paquete.CUENTA_DE_LA_MARCA, paquete.PERFIL_DEL_TITULAR,
-                           f"./{novedades.NOMBRE}"]
+class TestCierreEditorial:
+    """El artículo termina en su propio contenido y utiliza el pie común."""
 
     def test_las_fichas_usan_el_pie_comun(self, sitio_con_catalogo):
         raiz = sitio_con_catalogo
@@ -2427,7 +2409,7 @@ class TestSigueLasNovedades:
         assert 'class="seguir"' not in (raiz / "incidencias.html").read_text(
             encoding="utf-8")
 
-    def test_cada_articulo_acaba_en_ella_y_el_indice_no(self, repositorio):
+    def test_ningun_articulo_repite_los_canales_de_contacto(self, repositorio):
         web = repositorio / "web"
         (web / "index.html").write_text(
             PAGINA.replace("</body>", paquete.HUECO_DE_LO_ULTIMO + "\n</body>"),
@@ -2441,10 +2423,10 @@ class TestSigueLasNovedades:
         raiz = _montar(repositorio).carpeta
         for nombre in ("bitacora-una.html", "bitacora-otra.html"):
             texto = (raiz / nombre).read_text(encoding="utf-8")
-            bloque, _ = self._enlaces(texto)
-            assert "</article>" + bloque in texto, nombre
-            # Sin la plantilla de las novedades, la línea no manda a ellas.
-            assert novedades.NOMBRE not in bloque, nombre
+            assert texto.count("</article>") == 1
+            assert 'class="seguir"' not in texto
+            assert "Sigue las novedades" not in texto
+            assert "Guías y casos" in texto
         assert 'class="seguir"' not in (raiz / bitacora.NOMBRE).read_text(
             encoding="utf-8")
 
@@ -2460,7 +2442,7 @@ class TestSigueLasNovedades:
         (web / bitacora.CARPETA / "doble.html").write_text(
             cuerpo.replace("<p>", "<article>Un recuadro.</article><p>", 1),
             encoding="utf-8")
-        with pytest.raises(paquete.SinPagina, match="Sigue las novedades"):
+        with pytest.raises(paquete.SinPagina, match="único artículo"):
             _montar(repositorio)
         assert not (repositorio / "sitio").exists()
 
@@ -2513,14 +2495,12 @@ class TestLasNovedadesSeMontan:
     def test_el_boton_de_seguir_ofrece_solo_lo_que_existe(self, sitio_con_catalogo):
         pagina = (sitio_con_catalogo / novedades.NOMBRE).read_text(encoding="utf-8")
         assert novedades.HUECO_DE_SEGUIR not in pagina
-        boton = re.search(r'<details class="seguirlas">.*?</details>', pagina, re.S)
-        assert boton, "la página se ha montado sin el botón de seguir"
-        destinos = re.findall(r'<p class="opcion"><a href="([^"]+)"', boton.group(0))
-        # Este repositorio de prueba no trae bitácora, así que tampoco su canal.
-        assert destinos == [paquete.BOLETIN_DE_LINKEDIN,
-                            paquete.CUENTA_DE_LA_MARCA]
-        assert '<summary>Canal Atom de las novedades</summary>' in boton.group(0)
-        assert "Boletín" in boton.group(0)
+        canal = re.search(r'<details class="canal-atom">.*?</details>', pagina, re.S)
+        assert canal and "<summary>Recibir los cambios por Atom</summary>" in canal.group(0)
+        assert novedades.CANAL in canal.group(0)
+        assert bitacora.CANAL not in canal.group(0)
+        assert paquete.BOLETIN_DE_LINKEDIN not in canal.group(0)
+        assert paquete.CUENTA_DE_LA_MARCA not in canal.group(0)
 
     def test_un_codigo_sin_apuntar_no_deja_montar(self, repositorio):
         fuente = (_WEB_DE_VERDAD / novedades.FUENTE).read_text(encoding="utf-8")

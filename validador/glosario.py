@@ -28,139 +28,101 @@ __all__ = ["FAMILIAS", "CODIGOS", "explicar"]
 
 FAMILIAS: dict[str, str] = {
     "BR": (
-        "Reglas de negocio de la norma europea EN 16931. No las pone este "
-        "validador: las pone la norma, y son las mismas para cualquier factura "
-        "electrónica europea. Si una salta, la factura no es conforme a "
-        "EN 16931 aunque el fichero esté perfectamente formado."
+        'EN 16931 describe el contenido de una factura europea. Las reglas que se '
+        'comprueban dependen de la sintaxis, del perfil y de la versión aplicada. Si el '
+        'código figura en un acuse, consulta también el mensaje del servicio.'
     ),
     "CU": (
-        "El código único de factura del Real Decreto 238/2026, la parte "
-        "española. Es el identificador que hace que una factura no se pueda "
-        "sustituir por otra sin que se note, y tiene reglas propias de "
-        "formato, de contenido y de fecha."
+        'En España, el identificador único combina el NIF del emisor, el número con su '
+        'serie y la fecha de expedición. La coincidencia de estos datos permite detectar '
+        'duplicados sin acreditar la autenticidad de una factura.'
     ),
     "SPFE": (
-        "El contenido mínimo que el anexo I de la Orden HAC/1028/2026 pide a "
-        "las facturas de la solución pública de la AEAT. La orden se publicó en "
-        "el BOE el 05-10-2026 y está en vigor desde el 06-10-2026. En las "
-        "facturas, solo se comprueba en las UBL que declaran su identificador de "
-        "especificación, "
-        "`urn:cen.eu:en16931:2026#conformant#urn:aeat.es:spfe:1.0.0:extended`, "
-        "o el CIUS del borrador de abril, `urn:aeat.es:CIUS-ES-SPFE`, al que se "
-        "mide igual para poder decir que ya no vale. Lo que la orden pide y "
-        "aquí no se mide lo dice en cada factura la nota SPFE-ALCANCE. Desde "
-        "el 12-10-2026 se miden también los mensajes de la orden, la anulación "
-        "de una factura y los ocho estados del anexo II, que se reconocen por "
-        "su código de respuesta y llevan su propia nota, SPFE-MENSAJE-ALCANCE. "
-        "Desde el 26-10-2026, los acuses con que contesta la solución "
-        "pública, que llevan la suya, SPFE-ACUSE-ALCANCE. Y desde el "
-        "11-11-2026, las peticiones de consulta y de descarga, con "
-        "SPFE-PETICION-ALCANCE."
+        'Solución pública de facturación electrónica de España. Distingue la factura, el '
+        'mensaje de estado, la petición al servicio y el acuse que responde a esa petición. '
+        'El informe indica qué documento ha leído.'
     ),
     "XSD": (
-        "La forma del fichero, comprobada contra el esquema oficial de su "
-        "formato. Es lo primero que se mira: si el documento no cuadra con su "
-        "propio esquema, lo que digan las reglas de negocio sobre él vale poco."
+        'El elemento indicado se contrasta con el esquema XML del formato. Localiza su '
+        'ruta, por ejemplo `Invoice/IssueDate` en UBL, y comprueba la versión antes de '
+        'corregir su contenido o posición.'
     ),
     "XML": (
-        "Cómo está escrito el fichero como XML, antes de mirar si es una "
-        "factura. No lo exige ninguna norma de facturación: son cosas que "
-        "hacen que el mismo fichero se lea distinto según quién lo abra, y "
-        "una factura que dice dos cosas no dice ninguna."
+        'Glosa-e no pudo leer el XML de forma segura. Comprueba el archivo antes de '
+        'interpretar la ausencia de resultados sobre la factura.'
     ),
     "CUENTA": (
-        "Las cuentas en que un mismo emisor pide que se le pague, comparadas "
-        "entre sus facturas. No lo pide ninguna norma de facturación: cada "
-        "factura, mirada sola, puede estar perfecta. Es la señal del fraude "
-        "del cambio de cuenta, y solo se ve poniendo juntas las facturas de un "
-        "emisor, en un lote o en un Facturae que trae varias."
+        'Hay diferencias entre las cuentas de cobro de varios documentos. Confirma la causa '
+        'con el emisor por un canal que ya conozcas.'
     ),
     "FE": (
-        "Reglas propias de Facturae, el formato español. No salen de EN 16931 "
-        "sino de la especificación de Facturae y de lo que la Administración "
-        "espera de ella."
+        'Las comprobaciones de Facturae dependen de la versión declarada en el archivo. '
+        'Separa los cálculos del formato de los datos administrativos que requiere FACe en '
+        'España.'
     ),
     "COPIA": (
-        "Qué le pasaría a esta factura al copiarla a la solución pública. "
-        "Quien no emita por ella tiene que mandarle una copia fiel en UBL, y "
-        "hay conceptos de Facturae que en la copia cambian de sitio, cambian "
-        "de importe o no tienen dónde ir. No son fallos de la factura: son "
-        "notas de lo que hay que decidir al copiarla. La correspondencia "
-        "entre sintaxis no la publica nadie (ni la orden ni el portal de la "
-        "AEAT la traen), así que esta es la de este validador, con el porqué "
-        "de cada fila escrito al lado."
+        'En España, Glosa-e puede anticipar dificultades al convertir una factura o '
+        'comparar un Facturae y un UBL del mismo lote. La correspondencia entre campos es '
+        'una elección de la herramienta.'
     ),
     "EDI": (
-        "Sintaxis EDIFACT. Es el cuarto formato de la ley y el único que no es "
-        "XML: se lee por segmentos separados por apóstrofos, con sus propias "
-        "formas de venir roto."
+        'EDIFACT organiza los datos en segmentos. Comprueba la versión del directorio y la '
+        'guía de intercambio que usa el destinatario antes de interpretar los totales.'
     ),
     "IVA": (
-        "El desglose de impuestos: que las bases, los tipos y las cuotas "
-        "cuadren entre sí y con los totales. Cuando la comprobación viene de "
-        "la norma europea sale como `BR-`; estas son las que no."
+        'Comprueba primero el territorio y el impuesto de la operación. El cálculo de la '
+        'cuota, las categorías de EN 16931 y la comparación con la lista española son '
+        'controles distintos.'
     ),
     "NIF": (
-        "El número de identificación fiscal: su forma y su dígito de control. "
-        "No lo exige el RD 238/2026 (el código único solo usa el del emisor), "
-        "así que esta comprobación es de la casa y se dice."
+        'En España, Glosa-e comprueba la forma del NIF y su carácter de control. Para '
+        'confirmar la identidad del titular hace falta contrastarla con otra fuente.'
     ),
     "FIRMA": (
-        "La firma electrónica del documento: que exista, que la aritmética "
-        "cuadre y que el documento no se haya tocado después de firmarlo. "
-        "Responde a una sola pregunta: ¿esto es lo que se firmó?"
+        'Identifica primero qué parte del documento está firmada. El informe distingue la '
+        'integridad de los datos, la confianza en el certificado y las pruebas disponibles '
+        'sobre la fecha.'
     ),
     "CADENA": (
-        "De quién es el certificado que firma. Se sigue la cadena hacia arriba "
-        "hasta un ancla de confianza. Que la firma cuadre no dice nada de "
-        "quién la hizo: eso lo dice la cadena."
+        'Localiza el certificado señalado dentro de la cadena. Puede faltar una autoridad '
+        'en la copia local aunque la identidad del firmante sea correcta.'
     ),
     "REVOCACION": (
-        "Si anularon el certificado antes de firmar con él. Es la única "
-        "pregunta que un certificado no puede contestar sobre sí mismo, y hace "
-        "falta una prueba de fuera: una lista de revocación (CRL) o una "
-        "respuesta OCSP de las que el propio documento trae dentro."
+        'El estado del certificado depende de la evidencia disponible y de su fecha. '
+        'Distingue entre falta de datos, suspensión y revocación.'
     ),
     "REVOCADO": (
-        "El certificado consta anulado. No es un problema de formato ni de la "
-        "lista: es el resultado de haberla leído y haberlo encontrado dentro."
+        'Consulta la fecha de revocación y la fuente de la prueba en el informe. El estado '
+        'del certificado y la integridad del documento son cuestiones distintas.'
     ),
     "SELLO": (
-        "Los sellos de tiempo. Importan más de lo que parece: la fecha de "
-        "firma la escribe quien firma, y sin un sello de un tercero no hay "
-        "forma de comprobarla. De esa fecha cuelgan la caducidad del "
-        "certificado y su revocación."
+        'Un sello permite contrastar un instante con los datos que cubre. Comprueba su '
+        'firma y su alcance antes de usarlo como prueba de la hora declarada.'
     ),
     "CONFIANZA": (
-        "Notas que declaran **con qué** se ha comprobado algo: qué ancla, de "
-        "qué lista, de qué día. No son quejas. Existen porque decir que no "
-        "consta anulado, sin decir según qué prueba, es un tic verde con más "
-        "letras."
+        'Estas notas identifican la fuente y la fecha de los datos de confianza que se '
+        'usaron al revisar la firma.'
     ),
     "ANCLAS": (
-        "El estado del conjunto de anclas de confianza que trae la página. Una "
-        "lista vieja sigue creyendo a autoridades a las que el Estado ya les "
-        "retiró la cualificación."
+        'El paquete incorpora una copia de la lista española de confianza. Compara la fecha '
+        'de la lista y su próxima actualización con la fecha del informe.'
     ),
     "SIN": (
-        "No se ha podido mirar el documento: no se reconoce el formato, o el "
-        "fichero no es una factura. Es distinto de que esté mal, y se dice "
-        "aparte para que no se confunda con un aprobado."
+        'La revisión se detuvo al identificar el archivo. Comprueba si es una factura '
+        'Facturae, UBL, CII o EDIFACT o uno de los mensajes admitidos.'
     ),
     "VALIDADOR": (
-        "Algo que le ha pasado al propio validador, no a la factura."
+        'El programa no terminó de revisar un archivo. Consulta el recuento del lote para '
+        'saber qué documentos sí tienen un informe completo.'
     ),
     "RESPUESTA": (
-        "Las respuestas (ApplicationResponse) cuyo contenido no se mide aquí: "
-        "las que no son mensajes de la orden ni peticiones a la solución "
-        "pública. No lo exige ninguna norma; es para que un sin errores no se "
-        "lea como que se ha mirado lo que dicen."
+        'La estructura permite identificar una respuesta UBL. Para interpretar su contenido '
+        'hace falta reconocer también el mensaje y el perfil del servicio.'
     ),
     "PERFIL": (
-        "Lo que la factura dice de sí misma en su identificador de "
-        "especificación: a qué norma o a qué uso dice ajustarse. No lo exige "
-        "ninguna regla con estas palabras; es lo que conviene saber antes de "
-        "mandarla a un receptor que filtra por ese campo."
+        'Una factura puede declarar una especificación con reglas adicionales. Compara el '
+        'perfil que declara el emisor con las reglas que el informe indica que se '
+        'ejecutaron.'
     ),
 }
 
@@ -170,9 +132,9 @@ CODIGOS: dict[str, str] = {
     # Revocación: lo que más se malinterpreta, porque «no se ha comprobado» se
     # lee como «está bien» si no se dice con todas las letras que no lo es.
     "REVOCADO": (
-        "El certificado que firma estaba ya anulado el día que se firmó. Una "
-        "firma hecha con un certificado anulado no vale, aunque la aritmética "
-        "de la firma cuadre."
+        'La evidencia disponible indica que el certificado ya estaba revocado en la fecha '
+        'de firma evaluada. Comprueba el origen y la fecha de la prueba antes de '
+        'interpretar el resultado. La integridad del archivo se comprueba por separado.'
     ),
     "REVOCACION-COMPROMISO": (
         "Lo anularon porque la clave privada acabó en malas manos. Este motivo "
@@ -181,9 +143,9 @@ CODIGOS: dict[str, str] = {
         "pudo firmar con fecha atrasada."
     ),
     "REVOCACION-SUSPENDIDO": (
-        "Está en suspenso, que no es lo mismo que anulado: una suspensión "
-        "puede levantarse y entonces el certificado vuelve a valer. Hoy no "
-        "vale, y la prueba no dice desde cuándo dejó de valer."
+        'La prueba consultada indica que el certificado estaba suspendido en la fecha a la '
+        'que se refiere. Una suspensión puede levantarse. Este dato por sí solo no permite '
+        'saber cuál era su estado en un momento anterior.'
     ),
     "REVOCACION-POSTERIOR": (
         "Lo anularon después de la fecha de firma, y ese después lo es todo. Sale como aviso cuando "
@@ -230,9 +192,9 @@ CODIGOS: dict[str, str] = {
         "anclas, así que hay que decirle de dónde salen."
     ),
     "CADENA-DESCONOCIDA": (
-        "El certificado no lleva a ninguna autoridad conocida. Puede ser que "
-        "su autoridad no esté entre las anclas de confianza o que no lo "
-        "emitiera nadie de fiar: no es lo mismo, y desde aquí no se distingue."
+        'No se ha podido enlazar el certificado con una autoridad incluida en el paquete '
+        'local. Puede faltar un certificado intermedio o la autoridad de confianza. '
+        'Comprueba el emisor y la fecha de la lista.'
     ),
     "CADENA-RETIRADA": (
         "La cadena llega a una autoridad que ya no era cualificada cuando se "
@@ -250,29 +212,17 @@ CODIGOS: dict[str, str] = {
         "ella, y faltan solo si no han llegado: recargarla las vuelve a pedir."
     ),
     "BR-01": (
-        'El campo donde la factura declara a qué especificación se ajusta: el '
-        'CustomizationID en UBL, el '
-        'GuidelineSpecifiedDocumentContextParameter en CII. La regla pide que '
-        'esté, y nada más: una prueba oficial de la norma da por bueno un '
-        'identificador que dice `123`. Aquí sirvió durante meses también para '
-        'avisar de que el campo no nombra a EN 16931, que es una opinión con '
-        'el código de una regla que no la sostiene; desde el 13 de septiembre '
-        'de 2026 eso sale como PERFIL-SIN-EN16931. En Facturae sale como nota '
-        'y no hay nada que arreglar: la sintaxis española no tiene ningún '
-        'elemento con ese significado.'
+        'BR-01 comprueba si consta el identificador de la especificación (BT-24). Para '
+        'saber si se aplicaron las reglas del perfil declarado, consulta también '
+        'PERFIL-NO-MEDIDO. En UBL el campo se llama `CustomizationID` y en CII se encuentra '
+        'en `GuidelineSpecifiedDocumentContextParameter`.'
     ),
     "PERFIL-NO-MEDIDO": (
-        'La factura declara, en su identificador de especificación, que sigue '
-        'algo más que la norma europea: un CIUS, que le añade reglas (XRechnung '
-        'en Alemania, Peppol BIS Billing), o una extensión, que además puede '
-        'cambiar alguna (la de XRechnung, el perfil extendido francés). Aquí se '
-        'comprueba la norma europea y no esas reglas, y la nota lo dice para '
-        'que un sin errores no se lea como lo que no es. No hay nada que '
-        'arreglar en la factura: para sus reglas propias está el validador de '
-        'quien las publica. Con una extensión dice además que un ERROR de una '
-        'regla que la extensión cambia puede no serlo para ella. Lo que '
-        'declara la solución pública española no recibe esta nota, porque sus '
-        'reglas sí se miden.'
+        'La factura declara un perfil con reglas adicionales que Glosa-e no ha comprobado. '
+        'Consulta las reglas aplicadas antes de interpretar el resultado. Una '
+        'especificación de uso (CIUS), como XRechnung o Peppol BIS Billing, añade '
+        'restricciones. Una extensión puede modificar también una regla de base. Comprueba '
+        'el identificador completo del perfil.'
     ),
     "PERFIL-SIN-EN16931": (
         'El identificador de especificación está, pero no nombra a EN 16931: '
@@ -297,7 +247,7 @@ CODIGOS: dict[str, str] = {
     "XSD-NO-APLICA": (
         'Sólo sale en EDIFACT. La forma del documento no se ha comprobado '
         'contra ningún esquema XSD porque EDIFACT no es XML y no tiene '
-        'ninguno. No falta un fichero por instalar ni hay nada que arreglar '
+        'ninguno. No falta un archivo por instalar ni hay nada que arreglar '
         'en el documento; es una decisión de quien lee (dar por buena la '
         'forma sin esquema) y por eso se declara en vez de callarla. En su '
         'lugar se comprueban las cuentas que la propia norma obliga a llevar '
@@ -306,13 +256,10 @@ CODIGOS: dict[str, str] = {
         'De eso se ocupan los códigos EDI-.'
     ),
     "IVA-TIPO": (
-        'No lo exige ninguna norma: compara cada tipo del desglose con los '
-        'que están vigentes en España (21%, 10%, 4% y 0%) y avisa del que no '
-        'sea ninguno. Un 19% o un 7% es perfectamente legal si la operación '
-        'tributa en otro país, y por eso es aviso y no error; lo que caza de '
-        'verdad es el dedazo, el 12% donde iba un 21%. Las categorías L y M '
-        'se saltan a propósito: el IGIC y el IPSI tienen sus propios tipos y '
-        'compararlos con los peninsulares sería acusarlos de existir.'
+        'El porcentaje queda fuera de la lista de referencia española que usa Glosa-e para '
+        'este aviso (21 %, 10 %, 4 % y 0 %). Comprueba dónde tributa la operación y qué '
+        'tratamiento le corresponde en la fecha de la factura. Este aviso no determina si '
+        'el tipo es correcto en otro país. La comparación excluye las categorías L y M.'
     ),
     "BR-23": (
         'Cada línea tiene que decir en qué unidad mide lo que factura: '
@@ -356,15 +303,13 @@ CODIGOS: dict[str, str] = {
         '21%, la exenta, la que sea.'
     ),
     "EDI-TOTALES-DE-OTRA-GUIA": (
-        'Existe para que una queja no mande a buscar un dato que la factura ya '
-        'trae. EN 16931 espera los totales en segmentos MOA con '
-        'tres cualificadores concretos (389 sin impuestos, 388 con '
-        'impuestos, 9 a pagar), pero las facturas EDIFACT llevan décadas '
-        'circulando con las guías de cada sector, que eligieron otros: el '
-        '128, el 129, el 86. Cuando eso pasa, las reglas europeas dan por '
-        'ausente un importe que está escrito, y este aviso enseña con qué '
-        'códigos viene. Para cumplir la norma hay que cambiar el código, no '
-        'añadir el importe.'
+        'Existe para que una incidencia no mande a buscar un dato que la factura ya trae. '
+        'EN 16931 espera los totales en segmentos MOA con tres cualificadores concretos '
+        '(389 sin impuestos, 388 con impuestos, 9 a pagar), pero las facturas EDIFACT '
+        'llevan décadas circulando con las guías de cada sector, que eligieron otros: el '
+        '128, el 129, el 86. Cuando eso pasa, las reglas europeas dan por ausente un '
+        'importe que está escrito, y este aviso enseña con qué códigos viene. Para cumplir '
+        'la norma hay que cambiar el código, no añadir el importe.'
     ),
     "EDI-IVA-FUERA-DEL-DESGLOSE": (
         'Lo mismo que EDI-TOTALES-DE-OTRA-GUIA, con el impuesto. EN 16931 lee '
@@ -387,12 +332,12 @@ CODIGOS: dict[str, str] = {
         'que no venga vacío.'
     ),
     "EDI-UNA-DE-CINCO": (
-        'Nota de EDIFACT sobre el UNA, el segmento que abre el fichero y '
+        'Nota de EDIFACT sobre el UNA, el segmento que abre el archivo y '
         'declara qué caracteres hacen de separadores. ISO 9735 manda seis y '
         'éste trae cinco: falta el hueco reservado, que en la práctica es un '
         'espacio que alguien no escribió. Se ha leído el quinto carácter '
         'como terminador de segmento porque es la única lectura posible '
-        '(detrás del UNA sólo puede venir el UNB), así que el fichero se ha '
+        '(detrás del UNA sólo puede venir el UNB), así que el archivo se ha '
         'partido bien y no se ha perdido nada. Se dice porque es una '
         'interpretación de quien lee, y las interpretaciones se declaran.'
     ),
@@ -415,13 +360,12 @@ CODIGOS: dict[str, str] = {
         'y cada una con su base y su cuota.'
     ),
     "BR-21": (
-        'Cada línea debe llevar un identificador que la distinga de las '
-        'demás. No es burocracia: sin él, una queja sobre la línea 3 no se '
-        'refiere a nada que exista dentro del documento, y este validador '
-        'tiene que nombrar las líneas por su posición, que es lo primero que '
-        'se descuadra en cuanto alguien reordena el fichero. En Facturae '
-        'sale como nota en todas las facturas y no hay nada que arreglar: la '
-        'sintaxis española no tiene ese campo y sus líneas se nombran por el '
+        'Cada línea debe llevar un identificador que la distinga de las demás. No es '
+        'burocracia: sin él, una incidencia sobre la línea 3 no se refiere a nada que '
+        'exista dentro del documento, y este validador tiene que nombrar las líneas por su '
+        'posición, que es lo primero que se descuadra en cuanto alguien reordena el '
+        'archivo. En Facturae sale como nota en todas las facturas y no hay nada que '
+        'arreglar: la sintaxis española no tiene ese campo y sus líneas se nombran por el '
         'orden en que vienen.'
     ),
     "BR-07": (
@@ -431,7 +375,7 @@ CODIGOS: dict[str, str] = {
         'motivo es casi siempre el mismo: el NAD del comprador identifica a '
         'la parte sólo con su código y deja sin escribir el componente del '
         'nombre, porque entre dos empresas que llevan años intercambiando '
-        'ficheros el código basta para saber quién es. Para EN 16931 no '
+        'archivos el código basta para saber quién es. Para EN 16931 no '
         'basta: el nombre tiene que estar escrito en la factura.'
     ),
     "BR-10": (
@@ -446,15 +390,10 @@ CODIGOS: dict[str, str] = {
         'la norma sí exige (el país) se ocupa BR-11.'
     ),
     "BR-06": (
-        'El nombre o la razón social de quien emite la factura. Tiene una '
-        'trampa en UBL que no se ve leyendo el documento: el campo que la '
-        'norma pide es el nombre registral, '
-        'PartyLegalEntity/RegistrationName, y no el nombre comercial, '
-        'PartyName/Name. Una factura que sólo trae el segundo se lee '
-        'perfectamente, lleva el nombre del vendedor a la vista de '
-        'cualquiera, y salta igual, porque para EN 16931 ese campo está '
-        'vacío. En EDIFACT el nombre va en el NAD del vendedor, y falta '
-        'cuando la parte se identifica sólo con su código.'
+        "Falta el nombre o la razón social del emisor. En UBL, comprueba el nombre registral "
+        "en PartyLegalEntity/RegistrationName. El nombre comercial se indica en PartyName/Name "
+        "y por sí solo no cumple esta regla. En EDIFACT, revisa el segmento NAD del vendedor. "
+        "Identificarlo solo con su código deja el nombre vacío."
     ),
     "BR-08": (
         'La dirección postal de quien emite la factura, y lo que se comprueba '
@@ -466,14 +405,14 @@ CODIGOS: dict[str, str] = {
         'llevarla, igual que en la del comprador.'
     ),
     "EDI-VARIOS-MENSAJES": (
-        'El fichero trae varios mensajes dentro del mismo sobre UNB…UNZ, y '
+        'El archivo trae varios mensajes dentro del mismo sobre UNB…UNZ, y '
         'este validador sólo mira el primero. Es lo corriente en EDIFACT de '
         'verdad: un sobre con la facturación de un mes entero, decenas de '
         'INVOIC seguidos, es la forma normal de enviarla, y en el corpus de '
-        'facturas reales pasa en más de un tercio de los ficheros. No es un '
+        'facturas reales pasa en más de un tercio de los archivos. No es un '
         'defecto del documento y por eso es aviso: lo que dice es qué parte '
-        'del fichero se ha mirado, para que nadie dé por revisado lo que no '
-        'se ha revisado. Para verlos todos hay que separarlos en ficheros '
+        'del archivo se ha mirado, para distinguirlo de lo que no '
+        'se ha revisado. Para verlos todos hay que separarlos en archivos '
         'aparte.'
     ),
     "BR-12": (
@@ -499,26 +438,20 @@ CODIGOS: dict[str, str] = {
         'dice con esas palabras: tanto de IVA sin desglosar.'
     ),
     "BR-CO-12": (
-        'El total de cargos de documento que declara la factura no es lo que '
-        'suman los cargos que detalla. Es la pareja de BR-CO-11, que hace lo '
-        'mismo con los descuentos, y las dos se saltan enteras si el '
-        'documento no detalla ningún ajuste: de esa factura ya se queja otra '
-        'regla, y ahí el consejo útil es que los detalle, y no que la resta '
-        'no cuadra. Basta con que haya alguno detallado, de cualquiera de los '
-        'dos lados, y esa decisión tiene motivo: una factura que detalla sus '
-        'cargos y además declara un total de descuentos que no detalla deja '
-        'ese total fantasma a la vista de esta regla y de ninguna otra.'
+        'El total de cargos de documento que declara la factura no es lo que suman los '
+        'cargos que detalla. Es la pareja de BR-CO-11, que hace lo mismo con los '
+        'descuentos, y las dos se saltan enteras si el documento no detalla ningún ajuste: '
+        'de esa factura ya avisa otra regla, y ahí el consejo útil es que los detalle, y no '
+        'que la resta no cuadra. Basta con que haya alguno detallado, de cualquiera de los '
+        'dos lados, y esa decisión tiene motivo: una factura que detalla sus cargos y '
+        'además declara un total de descuentos que no detalla deja ese total fantasma a la '
+        'vista de esta regla y de ninguna otra.'
     ),
     "BR-47": (
-        'Una entrada del desglose sin categoría de IVA: sin ella no se sabe '
-        'si es de régimen general, exenta, no sujeta o inversión del sujeto pasivo, '
-        'y de eso depende todo lo demás que se compruebe sobre esa entrada. '
-        'Lo que hay que saber de este código es cuándo no salta: cuando es la '
-        'sintaxis la que no tiene dónde escribirla. Facturae es ese caso (su '
-        'TaxTypeCode dice qué impuesto es, no de qué categoría UNCL5305) y '
-        'sin esa distinción BR-47 salía como error en todas las facturas de '
-        'España, siempre, hicieran lo que hicieran. De ese hueco se informa '
-        'una vez y como nota.'
+        'Falta la categoría de IVA en una entrada del desglose. La categoría determina qué '
+        'controles se aplican a la base y a la cuota. En Facturae, TaxTypeCode identifica '
+        'el impuesto y no tiene la misma función que la categoría UNCL5305. El informe '
+        'indica esa limitación aparte.'
     ),
     "FIRMA-USO-NO-PERMITIDO": (
         'El certificado con el que se firmó dice para qué sirve (su keyUsage) '
@@ -538,7 +471,7 @@ CODIGOS: dict[str, str] = {
         'mismo resumen. La firma puede ser perfectamente auténtica y la '
         'aritmética cuadrar: lo que ya no da garantías es el algoritmo, y por '
         'eso es aviso y no error. No es un caso raro ni antiguo: sale en diez '
-        'de los ficheros firmados que hay aquí para probar, varios de ellos '
+        'de los archivos firmados que hay aquí para probar, varios de ellos '
         'de los que la Administración publica como ejemplo.'
     ),
     "BR-25": (
@@ -551,18 +484,15 @@ CODIGOS: dict[str, str] = {
         'que no tenga el catálogo delante, empezando por quien la audite.'
     ),
     "CU-07": (
-        'La fecha de expedición tiene más de cuatro años, que es el plazo de '
-        'prescripción. Es aviso y no error porque una factura vieja puede ser '
-        'legítima (se está revisando un ejercicio cerrado, se reemite algo), '
-        'pero la causa habitual es mucho más tonta: el año mal tecleado. '
-        'Aparece en trece de los catorce ficheros Facturae que hay aquí, y no '
-        'porque estén mal: son los ejemplos que publica la Administración, '
-        'fechados entre 2007 y 2013.'
+        'La fecha de expedición es anterior en más de cuatro años a la revisión. El umbral '
+        'sirve para advertir de un posible error de año. Si revisas una factura histórica, '
+        'confirma el ejercicio. Este aviso no determina plazos de prescripción ni de '
+        'conservación.'
     ),
     "EDI-MENSAJE-DESCONTADO": (
         'El UNT declara un número de segmentos distinto del que tiene el '
         'mensaje. Esa cuenta incluye al propio UNH y al UNT, y es lo único en '
-        'todo el fichero que delata que falta un trozo: un EDIFACT al que se '
+        'todo el archivo que delata que falta un trozo: un EDIFACT al que se '
         'le han perdido veinte segmentos por el camino se sigue leyendo sin '
         'protestar, con sus líneas y sus totales, sólo que son menos de las '
         'que salieron. Por eso la norma obliga a llevar la cuenta y por eso '
@@ -575,9 +505,8 @@ CODIGOS: dict[str, str] = {
         'Además de ser obligatorio por sí mismo, este dato es el que alimenta '
         'el cuadre: BR-CO-10 sólo compara la suma declarada con la suma real '
         'de las líneas cuando todas tienen importe, porque sumar las que haya '
-        'e ignorar las demás daría un descuadre inventado. Así que una línea '
-        'sin importe no es un hueco suelto: deja muda a la comprobación que '
-        'caza los totales retocados a mano.'
+        'e ignorar las demás daría un descuadre inventado. Si falta un importe, '
+        'no se puede contrastar la suma de las líneas con el total declarado.'
     ),
     "CU-01": (
         'El NIF del emisor no pasa su dígito de control, y eso invalida el '
@@ -588,42 +517,29 @@ CODIGOS: dict[str, str] = {
         'de control español a un identificador holandés es inventarse un '
         'error, y eso es exactamente lo que hacía esta regla en 61 de 62 '
         'facturas ajenas antes de acotarla. Salta en ocho de los catorce '
-        'ficheros Facturae de ejemplo que hay aquí, los de la propia '
+        'archivos Facturae de ejemplo que hay aquí, los de la propia '
         'Administración incluidos.'
     ),
     "CUENTA-DISTINTA": (
-        'Las facturas de un mismo emisor, el mismo NIF, piden el pago en '
-        'cuentas distintas (BT-84). El aviso dice cuáles, en cuántas facturas '
-        'sale cada una y en qué ficheros. Puede ser legítimo, si el emisor '
-        'cobra en más de una cuenta. También es la señal del fraude del cambio '
-        'de cuenta: alguien entra en el correo del proveedor, o se hace pasar '
-        'por él, y manda una factura correcta con otra cuenta. INCIBE aconseja '
-        'comprobar la cuenta por un canal distinto del correo electrónico. Se '
-        'compara el juego de cuentas de cada factura, sin espacios ni '
-        'mayúsculas de por medio, y las facturas sin cuenta no cuentan. '
-        'EDIFACT no entra, porque su instrucción de pago no tiene mapa.'
+        'Las facturas del mismo emisor indican cuentas de cobro diferentes en BT-84. '
+        'Comprueba en qué archivos aparece cada cuenta. Un emisor puede tener varias '
+        'cuentas. Antes de ordenar el pago, confirma el cambio por un canal conocido e '
+        'independiente del aviso recibido.'
     ),
     "NIF-RECEPTOR": (
-        'El NIF de quien recibe la factura no pasa su dígito de control. No '
-        'lleva prefijo CU- a propósito: el código único del RD 238/2026 sólo '
-        'usa el NIF del emisor, y firmar con una norma una queja que esa '
-        'norma no hace es de las cosas que este validador no hace. Sale como '
-        'aviso de la casa, y sale porque a quien recibe la factura le importa '
-        'mucho: con el NIF mal no puede deducirse el IVA soportado y la '
-        'devuelve. Sólo se mide en documentos sujetos a la facturación '
-        'española, y nunca sobre un identificador que se ve que es de fuera.'
+        'El NIF de quien recibe la factura no pasa su dígito de control. No lleva prefijo '
+        'CU- a propósito: el código único del RD 238/2026 sólo usa el NIF del emisor, y '
+        'firmar con una norma una incidencia que esa norma no hace es de las cosas que este '
+        'validador no hace. Sale como aviso de la casa, y sale porque a quien recibe la '
+        'factura le importa mucho: con el NIF mal no puede deducirse el IVA soportado y la '
+        'devuelve. Sólo se mide en documentos sujetos a la facturación española, y nunca '
+        'sobre un identificador que se ve que es de fuera.'
     ),
     "BR-CO-10": (
-        'La suma de importes de línea que declara la cabecera no coincide con '
-        'lo que suman las líneas de verdad. Es la comprobación que caza el '
-        'retoque a mano: una línea añadida, borrada o cambiada de importe sin '
-        'volver a calcular el total de arriba. La norma redondea la suma a '
-        'dos decimales y la compara sin margen, así que un céntimo es error; '
-        'aquí se toleró uno hasta que las pruebas oficiales lo desmintieron. '
-        'Sólo se hace cuando todas las líneas tienen su importe (si falta '
-        'alguno salta BR-24 y ésta se calla), y el informe enseña las dos '
-        'cifras y de cuántas líneas sale la suma real, que es lo que hace '
-        'falta para encontrar la que baila.'
+        'El total neto de las líneas de la cabecera difiere de la suma de los importes '
+        'netos de las líneas. La comparación se hace con la suma redondeada a dos '
+        'decimales. Basta una diferencia de un céntimo. Si falta el importe de una línea, '
+        'el informe señala BR-24 y deja esta suma sin comprobar.'
     ),
     "BR-22": (
         'Cada línea tiene que decir cuántas unidades factura. Es la pareja de '
@@ -645,31 +561,29 @@ CODIGOS: dict[str, str] = {
     "EDI-SOBRE-DESCUADRADO": (
         'El UNZ que cierra el intercambio no repite la referencia que puso el '
         'UNB al abrirlo. Esa referencia es lo que ata el principio con el '
-        'final: si no coinciden, o el fichero junta trozos de dos '
+        'final: si no coinciden, o el archivo junta trozos de dos '
         'intercambios distintos, o alguien reescribió una de las dos puntas. '
         'Es uno de los dos controles que EDIFACT lleva incorporados en el '
         'sobre (el otro es el recuento) y son los únicos que hay, porque un '
         'EDIFACT no tiene esquema contra el que medirse.'
     ),
     "SELLO-FALTA": (
-        'La firma no lleva sello de tiempo de un tercero, y eso no es una '
-        'queja sino un dato. '
-        'Importa porque para saber si un certificado estaba vigente y sin '
-        'anular al firmar hace falta saber cuándo se firmó, y sin sello la '
-        'única fecha disponible es la que declara quien firma, o sea, su '
-        'palabra. La nota dice cuál se ha usado y con qué valor, que es '
-        'exactamente lo que hay que saber para decidir cuánto vale el resto '
-        'del informe. Un sello de una autoridad de sellado convierte esa '
-        'palabra en una prueba.'
+        'La firma no lleva sello de tiempo de un tercero, y eso no es una incidencia sino '
+        'un dato. Importa porque para saber si un certificado estaba vigente y sin anular '
+        'al firmar hace falta saber cuándo se firmó, y sin sello la única fecha disponible '
+        'es la que declara quien firma, o sea, su palabra. La nota dice cuál se ha usado y '
+        'con qué valor, que es exactamente lo que hay que saber para decidir cuánto vale el '
+        'resto del informe. Un sello de una autoridad de sellado convierte esa palabra en '
+        'una prueba.'
     ),
     "EDI-SOBRE-DESCONTADO": (
         'El UNZ dice llevar un número de mensajes distinto del que hay. Es el '
         'control de integridad del sobre, hermano del UNT de cada mensaje, y '
-        'sirve para lo mismo: delatar un fichero al que le falta un trozo, '
-        'que por dentro se sigue leyendo sin protestar. Tiene una trampa que '
+        'sirve para lo mismo: delatar un archivo al que le falta un trozo, '
+        'que por dentro se sigue leyendo sin protestar. Hay una excepción que '
         'aquí está contemplada: cuando el intercambio lleva grupos '
         'funcionales, UNG…UNE, el UNZ cuenta grupos y no mensajes, así que '
-        'contar mensajes contra ese número acusaría en falso a un fichero '
+        'contar mensajes contra ese número acusaría en falso a un archivo '
         'perfectamente correcto.'
     ),
     "FE-SIN-GRAVAR": (
@@ -679,9 +593,9 @@ CODIGOS: dict[str, str] = {
         'y no error porque el esquema de Facturae no lo escribe como fórmula '
         'y hay regímenes donde la base del impuesto no es el importe '
         'facturado (el especial del grupo de entidades, el de agencias de '
-        'viajes). Pero es la comprobación que caza el fallo que más dinero '
+        'viajes). Pero es la comprobación que detecta el fallo que más dinero '
         'mueve, y sin ella dos de las nueve facturas oficiales de prueba '
-        'pasan sin que nadie diga que les falta base por gravar.'
+        'pasan sin que se detecte la base pendiente de gravar.'
     ),
     "IVA-TIPO-SIN-DESGLOSE": (
         'Hay conceptos a un tipo que el desglose no recoge. La norma habla de '
@@ -771,27 +685,16 @@ CODIGOS: dict[str, str] = {
         'señalado en el repositorio oficial de la norma, en la issue 534.'
     ),
     "IVA-PREFIJO-EL": (
-        'Un identificador de IVA empieza por EL, que es como escribe Grecia '
-        'su prefijo en el IVA europeo: el artículo 215 de la Directiva '
-        '2006/112/CE la autoriza a usarlo en vez de GR, su código de ISO 3166, '
-        'y así lo da el VIES. El esquematrón oficial del CEN lo admitió en '
-        'BR-CO-09 hasta la versión 1.3.16, que es la que usa Peppol, y la '
-        '1.3.17, del 12-10-2026, lo quitó al poner la lista al día con ISO '
-        '3166. Aquí vale, y en la factura no hay nada que arreglar; la nota '
-        'existe porque quien la valide con el esquematrón de la 1.3.17 la verá '
-        'rechazada con BR-CO-09. Se avisó al CEN en su repositorio (la issue '
-        '532).'
+        'El identificador de IVA empieza por EL, el prefijo griego. En la prueba con '
+        'BR-CO-09, el juego de reglas del CEN 1.3.16 admitió EL y el 1.3.17 lo rechazó. '
+        'Glosa-e admite EL. Confirma la versión aplicada por el destinatario antes de '
+        'modificar el identificador. El caso está documentado en la incidencia 532.'
     ),
     "IVA-VATEX-ES": (
-        'El motivo de una exención (BT-121) lleva un código VATEX-ES. La '
-        'lista CEF-VATEX, la de los motivos de exención, trae desde su versión '
-        '9 dieciocho códigos de España, del IVA, del IGIC y del IPSI, y el CEN '
-        'los anunció para usarse en la norma desde noviembre de 2026. El '
-        'esquematrón oficial los trae desde su versión 1.3.17, del 12-10-2026, '
-        'que es con la que se compara aquí, y por eso valen. El de la 1.3.16, '
-        'que es la que usa Peppol, no los tiene, y quien valide la factura '
-        'con él la verá rechazada con BR-CL-22. En la factura no hay nada que '
-        'arreglar; la nota existe para que se sepa antes de enviarla.'
+        'El motivo de exención BT-121 contiene un código VATEX-ES. La lista utilizada en la '
+        'prueba con las reglas del CEN 1.3.17 incluía esos códigos. Con la 1.3.16 podía '
+        'aparecer BR-CL-22. Contrasta la lista VATEX y la versión de las reglas de tu '
+        'destinatario por separado.'
     ),
     "EDI-ETIQUETA-IMPOSIBLE": (
         'Hay texto donde tenía que empezar un segmento. Una etiqueta EDIFACT '
@@ -800,17 +703,16 @@ CODIGOS: dict[str, str] = {
         'dato (un nombre, una dirección) escrito sin el carácter de escape '
         'delante, y el segmento se partió por ahí como si hubiera terminado. '
         'El trozo suelto se deja fuera para no arrastrar el fallo al resto '
-        'del fichero, pero el dato que llevara está perdido, y eso hay que '
+        'del archivo, pero el dato que llevara está perdido, y eso hay que '
         'saberlo.'
     ),
     "BR-09": (
-        'La dirección del vendedor no incluye el código de país. Es la única '
-        'parte de una dirección postal que EN 16931 considera imprescindible, '
-        'y no por pulcritud: de dónde está establecido quien emite depende '
-        'dónde tributa la operación, y eso lo decide un código de dos letras. '
-        'Esta regla no salta cuando no hay dirección ninguna (de eso ya se '
-        'queja BR-08, y con mejor consejo): sólo cuando hay dirección y le '
-        'falta el país, que es un descuido distinto.'
+        'La dirección del vendedor no incluye el código de país. Es la única parte de una '
+        'dirección postal que EN 16931 considera imprescindible, y no por pulcritud: de '
+        'dónde está establecido quien emite depende dónde tributa la operación, y eso lo '
+        'decide un código de dos letras. Esta regla no salta cuando no hay dirección '
+        'ninguna (de eso ya avisa BR-08, y con mejor consejo): sólo cuando hay dirección y '
+        'le falta el país, que es un descuido distinto.'
     ),
     "BR-CO-11": (
         'El total de descuentos de documento que declara la factura no es lo '
@@ -865,30 +767,16 @@ CODIGOS: dict[str, str] = {
         '25 de febrero.'
     ),
     "FIRMA-FALTA": (
-        'La factura de Facturae no está firmada. Sólo se echa de menos en '
-        'Facturae, y no es un olvido con UBL, CII y EDIFACT: en esas la firma '
-        'no es parte del formato (se pone por fuera, en el sobre del envío), y '
-        'pedirla aquí sería inventarse un requisito que esas sintaxis no '
-        'tienen; a una factura española de esas sintaxis sin firma dentro le '
-        'sale en su lugar la nota FIRMA-POR-FUERA, con lo que pide el real '
-        'decreto. Que en Facturae sí haga falta no lo decide este validador: '
-        'lo dice el propio esquema en la documentación de su bloque de firma. '
-        'De las nueve facturas de ejemplo que publica la Administración, '
-        'cuatro vienen sin firmar, que es lo corriente en un ejemplo hecho '
-        'para enseñar la forma del XML y no para valer frente a nadie.'
+        'No se encontró una firma integrada en el archivo Facturae. Comprueba si has '
+        'recibido el original firmado o una copia de trabajo. Consulta el canal por el que '
+        'vas a presentarlo y los requisitos que establece el destinatario.'
     ),
     "FIRMA-POR-FUERA": (
-        'Una factura española en UBL, CII o EDIFACT que no lleva la firma '
-        'dentro. En esas sintaxis la firma no es parte del formato, pero el '
-        'artículo 7, apartado 3, del RD 238/2026 dice que todas las facturas '
-        'emitidas por medio de plataformas privadas deben ir firmadas con firma '
-        'electrónica avanzada, del emisor o delegada. Es una nota y no un '
-        'aviso porque el fichero no dice las dos cosas que decidirían si '
-        'falta: si pasó por una plataforma privada y si la firma viaja aparte, '
-        'junto al envío. En EDIFACT no se puede llevar dentro, así que allí va '
-        'siempre aparte. Si la factura trae la firma, no sale esta nota: se '
-        'comprueba la firma con las reglas de siempre. A una factura '
-        'extranjera no se le aplica, porque el artículo es del real decreto.'
+        'El archivo UBL, CII o EDIFACT revisado no contiene una firma integrada. Puede '
+        'existir una firma separada. En España, el artículo 7, apartado 3, del Real Decreto 238/2026 '
+        'exige firma electrónica avanzada para las facturas que se emitan a través de '
+        'plataformas privadas en su ámbito de aplicación. El archivo por sí solo no '
+        'identifica el canal ni acredita si se firmó fuera.'
     ),
     "IVA-AJUSTES-SIN-DETALLAR": (
         'La factura declara un total de descuentos o de cargos de documento '
@@ -1033,7 +921,7 @@ CODIGOS: dict[str, str] = {
     "EDI-NO-ES-FACTURA": (
         'El mensaje no es un INVOIC. EDIFACT es una familia de mensajes que '
         'comparten sobre y sintaxis (pedidos, albaranes, avisos de pago, '
-        'respuestas), así que un fichero que no es una factura se abre, se '
+        'respuestas), así que un archivo que no es una factura se abre, se '
         'lee y se recorre igual de bien, y sólo el tipo declarado en el UNH '
         'dice qué es. Se para aquí porque seguir sería peor que no mirar: las '
         'reglas siguientes buscarían en un pedido las cosas de una factura y '
@@ -1048,29 +936,20 @@ CODIGOS: dict[str, str] = {
         'cuelga de saber cuál es), así que esa entrada se queda sin comprobar '
         'y eso se dice. El caso visto aquí es una letra suelta, B, en una '
         'factura UBL: no significa nada en la norma, y basta para que esa '
-        'parte del impuesto pase sin que nadie la mire.'
+        'parte del impuesto quede sin revisar.'
     ),
     "BR-02": (
-        'La factura no lleva número. Es el dato con el que la va a buscar '
-        'todo el mundo después (el receptor para pagarla, quien la emite para '
-        'cobrarla, la Administración para cruzarla) y aquí sólo se mira que '
-        'esté y que no venga vacío. Que sea único, que la serie no se repita '
-        'y que no haya saltos no lo comprueba ningún validador de un fichero '
-        'suelto, porque para eso hay que ver todas las demás facturas, y eso '
-        'se dice en vez de dejarlo creer. Si una sintaxis no tuviera dónde '
-        'escribir el número, la queja bajaría a nota: el hueco sería del '
-        'formato y no del documento.'
+        'La factura carece de número. Comprueba que el campo de identificación contenga la '
+        'referencia de la factura y que no se haya confundido con la del pedido.'
     ),
     "BR-11": (
-        'La dirección del comprador no incluye el código de país. Es la '
-        'pareja de BR-09, que pide lo mismo del vendedor, y el par existe '
-        'porque de los dos países depende qué impuesto lleva la operación: '
-        'mismo país, IVA repercutido; países distintos dentro de la Unión, '
-        'inversión del sujeto pasivo o entrega intracomunitaria; fuera, '
-        'exportación. Un código de dos letras decide cuál de las tres. Como '
-        'BR-09, no salta cuando no hay dirección ninguna (de eso se queja '
-        'BR-10, y con mejor consejo): sólo cuando hay dirección y le falta el '
-        'país.'
+        'La dirección del comprador no incluye el código de país. Es la pareja de BR-09, '
+        'que pide lo mismo del vendedor, y el par existe porque de los dos países depende '
+        'qué impuesto lleva la operación: mismo país, IVA repercutido; países distintos '
+        'dentro de la Unión, inversión del sujeto pasivo o entrega intracomunitaria; fuera, '
+        'exportación. Un código de dos letras decide cuál de las tres. Como BR-09, no salta '
+        'cuando no hay dirección ninguna (de eso avisa BR-10, y con mejor consejo): sólo '
+        'cuando hay dirección y le falta el país.'
     ),
     "BR-CO-13": (
         'La base imponible no es la suma de las líneas menos los descuentos '
@@ -1111,9 +990,7 @@ CODIGOS: dict[str, str] = {
         'lista cerrada (el código de país, el de moneda, el de la unidad de '
         'medida, el del medio de pago), y ahí escribir `Euro` donde iba `EUR` '
         'es un fallo de forma y no de contenido. El informe pone la lista '
-        'entera de valores admitidos, y la saca del propio esquema y no de lo '
-        'que nadie recuerde: es de los pocos errores que se arreglan sin '
-        'saber nada de la norma, sólo mirando la lista.'
+        'de valores admitidos por el esquema. Comprueba el valor frente a esa lista.'
     ),
     "XSD-TIPO": (
         'El contenido de un elemento no vale para lo que el esquema espera '
@@ -1128,7 +1005,7 @@ CODIGOS: dict[str, str] = {
     ),
     "XSD-RAIZ": (
         'El esquema no reconoce el elemento con el que empieza el documento. '
-        'Sale cuando el fichero no es del formato que aparenta (una '
+        'Sale cuando el archivo no es del formato que aparenta (una '
         'plantilla, un fragmento, un XML de otra cosa con la extensión '
         'cambiada) y también cuando le falta la declaración de espacio de '
         'nombres, que es lo que hace que un Invoice de UBL sea ése y no otro '
@@ -1137,23 +1014,21 @@ CODIGOS: dict[str, str] = {
         'documento está bien escrito de arriba abajo y le falta una línea.'
     ),
     "XSD-SIN-ESQUEMA": (
-        'La forma no se ha comprobado porque el esquema de ese formato no '
-        'está instalado. Es un aviso sobre este validador y no sobre la '
-        'factura: dice qué formato y qué versión se han reconocido y cómo se '
-        'llamaría el fichero que falta. En consola dice también en qué '
-        'carpeta se ha buscado, que es lo que hace falta para ponerlo; en la '
-        'página, que no está entre los esquemas que trae, porque ahí no se '
-        'puede añadir ninguno. Existe porque la alternativa era '
-        'peor: sin esquema instalado, el informe salía sin una sola queja de '
-        'forma y quien lo leyera tenía todo el derecho a entender que la '
-        'forma estaba bien.'
+        'La forma no se ha comprobado porque el esquema de ese formato no está instalado. '
+        'Es un aviso sobre este validador y no sobre la factura: dice qué formato y qué '
+        'versión se han reconocido y cómo se llamaría el archivo que falta. En consola dice '
+        'también en qué carpeta se ha buscado, que es lo que hace falta para ponerlo; en la '
+        'página, que no está entre los esquemas que trae, porque ahí no se puede añadir '
+        'ninguno. Existe porque la alternativa era peor: sin esquema instalado, el informe '
+        'salía sin una sola incidencia de forma y quien lo leyera tenía todo el derecho a '
+        'entender que la forma estaba bien.'
     ),
     "XSD-DEMASIADOS": (
         'Hay más incumplimientos del esquema de los que el informe enumera. '
         'La lista se corta a propósito y el número de los que faltan se dice '
         'en vez de esconderse: un documento con el espacio de nombres mal '
         'declarado produce un fallo por cada elemento que tiene, y volcar mil '
-        'quejas iguales no informa, entierra. Las que no se listan casi '
+        'incidencias iguales dificulta la revisión. Las que no se listan casi '
         'siempre son consecuencia de las primeras, así que el consejo es '
         'literal: arregla ésas y vuelve a pasarlo. Lo que no se hace es decir '
         'que hay errores sin decir cuántos se han dejado fuera.'
@@ -1186,25 +1061,14 @@ CODIGOS: dict[str, str] = {
         'documento: está puesta y no garantiza ninguna. Es de las cosas que '
         'sólo se ven mirando dentro, porque por fuera el documento parece '
         'firmado y cualquier comprobación superficial dirá que lo está. Lo '
-        'que hace una firma es fijar unos trozos concretos de un fichero '
+        'que hace una firma es fijar unos trozos concretos de un archivo '
         'concreto; una sin referencias es un papel en blanco firmado y '
         'grapado a la factura.'
     ),
     "FIRMA-NO-CUBRE": (
-        'La firma verifica y no cubre esta factura. Es el caso que peor se ve '
-        'solo, porque no falla nada: el valor de la firma cuadra con su '
-        'certificado, los resúmenes de lo que cubre coinciden y el certificado '
-        'es de quien dice ser. Lo que no dice ninguna de esas tres cosas es '
-        '**sobre qué** se firmó. Una firma XAdES de cualquiera sobre cualquier '
-        'otra cosa (el acuse de un trámite, un documento de otro expediente) '
-        'se despega de su documento y se cuelga de una factura inventada: '
-        'sigue verificando entera, porque lo que cubre viaja con ella. Dentro '
-        'de un mismo fichero, la variante es el señuelo: se firma una factura '
-        'y se mete otra delante, que es la que se lee. Por eso se exige que '
-        'alguna referencia comprobada cubra la factura que se está mirando; si '
-        'ninguna lo hace, el documento no vale como firmado aunque su firma '
-        'sea auténtica. Una contrafirma es el caso aparte, y lo que tiene que '
-        'cubrir es el valor de la firma de la que cuelga.'
+        'La firma no cubre todos los datos de la factura que espera comprobar Glosa-e. Una '
+        'verificación criptográfica correcta de un fragmento solo acredita la integridad de '
+        'ese fragmento.'
     ),
     "FIRMA-SIN-CERTIFICADO": (
         'La firma no trae dentro el certificado con el que se hizo, así que '
@@ -1220,12 +1084,12 @@ CODIGOS: dict[str, str] = {
         'El documento declara entidades XML en su prólogo (un `<!DOCTYPE …` '
         'con `<!ENTITY …>` dentro) y las usa en el contenido, así que donde '
         'debería haber un importe o un nombre hay una referencia que remite '
-        'al propio fichero. Aquí no se expanden, a propósito: un fichero que '
+        'al propio archivo. Aquí no se expanden, a propósito: un archivo que '
         'llega de fuera no debe poder hacer que el programa que lo lee abra '
-        'otros ficheros. La consecuencia hay que decirla, y es esta: esos '
+        'otros archivos. La consecuencia hay que decirla, y es esta: esos '
         'campos se leen vacíos. Y no se arregla expandiéndolas, porque la '
         'norma XML permite a un procesador no validante no hacerlo: el mismo '
-        'fichero se lee con un importe u otro según con qué se abra. Escribe '
+        'archivo se lee con un importe u otro según con qué se abra. Escribe '
         'los valores tal cual y quita el DOCTYPE. Mientras esté, la forma '
         'tampoco se comprueba contra el esquema: libxml2 se niega a validar '
         'un árbol con referencias sin expandir, y antes del 21-09-2026 esa '
@@ -1234,15 +1098,9 @@ CODIGOS: dict[str, str] = {
         'validation`, en inglés, y ninguna de las demás comprobaciones).'
     ),
     "VALIDADOR-SE-ATRAGANTA": (
-        'Este fichero ha hecho fallar al validador. No es una queja sobre la '
-        'factura: es una queja sobre este programa, y lleva el nombre de la '
-        'excepción para poder arreglarlo aquí. Sale como error del fichero a '
-        'propósito, y el porqué está medido: apuntar a una carpeta de '
-        'quinientas facturas y que la séptima estuviera mal terminaba en una '
-        'traza de Python y ninguna de las otras cuatrocientas noventa y nueve '
-        'revisada, con el mismo código de salida que cuando hay facturas con '
-        'errores. Ahora el lote sigue, el fichero que se atragantó se cuenta '
-        'como no revisado, y se dice de quién es la culpa.'
+        'Glosa-e no pudo terminar la revisión de este archivo. Comprueba en el recuento qué '
+        'documentos del lote sí se procesaron. Si el problema se repite, anota el nombre de '
+        'la excepción y el formato del archivo sin incluir datos de la factura.'
     ),
     "CU-00": (
         'No se ha podido componer el código único porque falta el número de '
@@ -1266,27 +1124,16 @@ CODIGOS: dict[str, str] = {
         'está y sus problemas son suyos.'
     ),
     "CU-03": (
-        'El número de factura no cabe. El tope son sesenta caracteres, serie '
-        'incluida, y de dónde sale ese número importa tanto como la '
-        'comprobación: la orden técnica del RD 238/2026, la Orden '
-        'HAC/1028/2026, publicada en el BOE el 05-10-2026, no fija ninguno, '
-        'así que se ha tomado del esquema de Verifactu, donde el campo '
-        'equivalente admite sesenta. Está escrito en una constante y en un '
-        'solo sitio, de modo que el día que la AEAT fije otro se cambia ahí y '
-        'ya está. Un límite sin procedencia es un límite '
-        'que nadie puede discutir.'
+        'El número con su serie supera los 60 caracteres que Glosa-e usa como referencia '
+        'para el identificador español. Este umbral se tomó del esquema de VERI*FACTU. No '
+        'es un límite general de las facturas europeas. Consulta la longitud que admite el '
+        'servicio de destino antes de modificar la numeración.'
     ),
     "CU-04": (
-        'El número de factura lleva caracteres que no sobreviven a un viaje '
-        'entre sistemas. Son dos casos con dos gravedades distintas. Si hay '
-        'caracteres de control (un salto de línea, un tabulador) es error, y '
-        'casi siempre viene de un copiar y pegar que se trajo el salto. Si '
-        'hay caracteres fuera del ASCII (una eñe, un acento, una comilla '
-        'tipográfica) es aviso: es legal y perfectamente válido, pero al '
-        'pasar por un sistema antiguo puede transformarse, y entonces el '
-        'código único deja de coincidir con el que quedó registrado. El '
-        'informe enseña el número tal cual y lista aparte los caracteres '
-        'raros, porque a simple vista no se ven.'
+        'El número contiene caracteres que pueden cambiar durante el intercambio. Los '
+        'caracteres de control, como tabuladores o saltos de línea, generan un error. Los '
+        'caracteres fuera de ASCII, como una eñe, producen un aviso para que contrastes la '
+        'codificación con el receptor.'
     ),
     "CU-05": (
         'El número de factura tiene espacios de más: al principio, al final o '
@@ -1299,37 +1146,21 @@ CODIGOS: dict[str, str] = {
         'de enseñar un espacio.'
     ),
     "CU-06": (
-        'La fecha de expedición es posterior a hoy. Una factura no puede '
-        'emitirse con fecha futura: la fecha de expedición es cuándo se '
-        'expidió, no cuándo se espera cobrarla ni cuándo empieza el servicio. '
-        'Es la pareja de CU-07, que mira el otro extremo (más de cuatro años '
-        'atrás), y las dos existen por lo mismo: la fecha forma parte del '
-        'código único, así que un año mal tecleado no es una errata, es otra '
-        'factura. El informe dice con qué día se ha comparado, porque quien '
-        'lea ese informe dentro de un mes tiene derecho a saber contra qué se '
-        'midió.'
+        'La fecha de expedición es posterior a la fecha de revisión. Comprueba si se '
+        'introdujo la fecha de vencimiento o la del servicio por error. La fecha de '
+        'expedición forma parte del identificador español.'
     ),
     "CU-10": (
-        'La misma factura otra vez: mismo emisor, mismo número y misma fecha. '
-        'Es el duplicado limpio (un reenvío, un fichero procesado dos veces) '
-        'y el más fácil de los tres que se cazan aquí. Cuando las facturas '
-        'vienen de un lote, la queja dice en qué fichero estaba la primera y '
-        'en cuál está ésta, que es lo primero que uno pregunta: para quitar '
-        'un duplicado hay que saber cuál de los dos sobra. Es una '
-        'comprobación que sólo tiene sentido sobre un montón de facturas; un '
-        'fichero suelto no la dispara nunca. Hay un caso en que el número '
-        'se repite a propósito: los duplicados del artículo 14, apartado 2, del '
-        'Reglamento de facturación, uno por destinatario cuando una misma '
-        'operación tiene varios. También salen aquí, porque llevan el mismo '
-        'emisor, número y fecha, que es lo que identifica la factura en la '
-        'solución pública. Qué hace la Agencia con ellos no está publicado.'
+        'Dos registros del lote tienen el mismo emisor, número de factura y fecha de '
+        'expedición. Localiza las dos referencias en el informe y comprueba si has '
+        'procesado el mismo documento dos veces.'
     ),
     "CU-11": (
         'El mismo número de factura con otra fecha. Dentro de una serie, un '
         'número no puede usarse dos veces, y esto es justo lo que el código '
         'único existe para impedir: dos facturas que se llaman igual sin ser '
         'la misma. El informe dice cuándo se usó el número la primera vez y '
-        'cuándo se ha vuelto a usar, y de qué ficheros salen las dos. Es '
+        'cuándo se ha vuelto a usar, y de qué archivos salen las dos. Es '
         'distinto de CU-10, que es la misma factura repetida, y de CU-12, que '
         'es la misma escrita de dos maneras: aquí hay dos facturas de verdad '
         'distintas peleándose por un número.'
@@ -1353,16 +1184,15 @@ CODIGOS: dict[str, str] = {
         '`F-2026-001` es la serie `F-2026-` y el ordinal 1, y eso es lo que '
         'permite ver los saltos. El informe enumera los tramos que faltan, y '
         'si son muchos dice los cinco primeros y cuántos quedan, porque una '
-        'lista de doscientos huecos no la lee nadie.'
+        'lista de doscientos huecos dificulta la revisión.'
     ),
     "CU-14": (
-        'Dentro de una serie, la fecha retrocede al avanzar el número. Una '
-        'factura posterior no debería llevar fecha anterior, y cuando ocurre '
-        'suele ser una factura metida a posteriori en un hueco. Hay un caso '
-        'que esta regla deja pasar a propósito: cuando dos entradas tienen el '
-        'mismo ordinal, el número no ha avanzado, así que decir que la fecha '
-        'retrocede al avanzar el número sería afirmar algo que no ha pasado '
-        '(la queja salía enseñando F-001 y F-001). De ése ya se queja CU-11, '
+        'Dentro de una serie, la fecha retrocede al avanzar el número. Una factura '
+        'posterior no debería llevar fecha anterior, y cuando ocurre suele ser una factura '
+        'metida a posteriori en un hueco. Hay un caso que esta regla deja pasar a '
+        'propósito: cuando dos entradas tienen el mismo ordinal, el número no ha avanzado, '
+        'así que decir que la fecha retrocede al avanzar el número sería afirmar algo que '
+        'no ha pasado (la incidencia salía enseñando F-001 y F-001). De ése ya avisa CU-11, '
         'que sí sabe lo que es: un número reutilizado.'
     ),
     "CU-15": (
@@ -1382,7 +1212,7 @@ CODIGOS: dict[str, str] = {
         '`2` dan los dos `A12`. No es un duplicado: son dos facturas, con dos '
         'números distintos, y quien las emitió no ha hecho nada raro. Lo que '
         'pasa es que cualquier registro que las indexe por su código único '
-        'verá una sola, y la segunda tapará a la primera. La queja enseña las '
+        'verá una sola, y la segunda tapará a la primera. El informe muestra las '
         'dos particiones al lado, porque sin verlas no se entiende. Hasta el '
         '22-09-2026 esto salía como CU-10, que dice que es la misma factura '
         'dos veces y manda a buscar una copia que no existe. Sólo puede salir cuando '
@@ -1390,7 +1220,7 @@ CODIGOS: dict[str, str] = {
         'pasa en Facturae: UBL y CII llevan el número entero en uno solo. Dos '
         'UBL con el mismo número son un duplicado de verdad y salen como '
         'CU-10; el caso más feo es el mixto, una Facturae contra un UBL, '
-        'donde cada fichero cree tener su propio número.'
+        'donde cada archivo cree tener su propio número.'
     ),
     "FIRMA-NO-XADES": (
         'La firma es XML-DSig a secas, sin las propiedades XAdES. Es una '
@@ -1420,7 +1250,7 @@ CODIGOS: dict[str, str] = {
         'canonicalización que aquí no se sabe reproducir, una parte firmada que no '
         'se ha podido resolver, o un certificado ilegible. Ninguna acusa al '
         'documento, y todas cambian lo que vale el resto del informe. La '
-        'alternativa sería un informe sin quejas de firma, que es exactamente '
+        'alternativa sería un informe sin incidencias de firma, que es exactamente '
         'el aspecto que tiene un documento bien firmado.'
     ),
     "SELLO-SIN-USAR": (
@@ -1428,9 +1258,9 @@ CODIGOS: dict[str, str] = {
         'no llevar ninguno aunque se acabe en la misma fecha, y por eso se '
         'dice aparte: a un documento sin sello hay que sellarlo, y a éste ya '
         'lo sellaron (el motivo por el que cada uno de sus sellos no vale '
-        'está más arriba, en su propia queja). Decirle que no lleva sello '
+        'está más arriba, en su propia incidencia). Decirle que no lleva sello '
         'sería mandarle a hacer dos veces lo que ya hizo, y el fallo salió '
-        'con un fichero real que traía el sello escrito en XML. La nota dice '
+        'con un archivo real que traía el sello escrito en XML. La nota dice '
         'qué fecha se ha usado en su lugar y para qué sirve saberlo: fechando '
         'hacia atrás se esquivan la caducidad y la revocación a la vez.'
     ),
@@ -1488,7 +1318,7 @@ CODIGOS: dict[str, str] = {
         'y eso es legítimo. El documento está sellado y su sello puede ser '
         'perfectamente bueno: lo que no se ha hecho es usarlo, y la '
         'diferencia entre esas dos cosas es todo lo que este aviso viene a '
-        'decir. Salió con un fichero real, no con un supuesto.'
+        'decir. Salió con un archivo real, no con un supuesto.'
     ),
     "SELLO-ALGORITMO-VIEJO": (
         'El sello usa un algoritmo de resumen roto. SHA-1 lo está desde hace '
@@ -1655,14 +1485,9 @@ CODIGOS: dict[str, str] = {
         'tiene otra lectura posible.'
     ),
     "FE-TOTAL": (
-        'El total de la factura no es la base antes de impuestos más los '
-        'impuestos repercutidos menos los retenidos. Es la cifra que se lee '
-        'primero cuando llega una factura y la que se compara con el pedido, '
-        'y el esquema la define con esa fórmula exacta. La resta del final es '
-        'lo que hace distinta a una factura española: en el modelo europeo no '
-        'hay retenciones, así que un total correcto aquí no se parece al que '
-        'calcularía una herramienta que no sepa de IRPF. El informe enseña '
-        'los tres sumandos por separado.'
+        'En Facturae, el total de la factura se calcula sumando los impuestos repercutidos '
+        'a la base y restando los retenidos. Distingue ese total del saldo pendiente. Para '
+        'comparar una copia UBL, consulta COPIA-TOTAL.'
     ),
     "FE-ANTICIPOS": (
         'El total de anticipos no es la suma de los anticipos que la factura '
@@ -1694,43 +1519,43 @@ CODIGOS: dict[str, str] = {
         'única de la factura que se transfiere tal cual.'
     ),
     "FE-LOTE-CUENTA": (
-        'La cabecera del fichero dice que trae un número de facturas distinto '
+        'La cabecera del archivo dice que trae un número de facturas distinto '
         'del que trae. Esto no tiene equivalente en UBL ni en CII, donde un '
-        'fichero es una factura y no hay nada que resumir; en Facturae la '
+        'archivo es una factura y no hay nada que resumir; en Facturae la '
         'cabecera declara cuántas hay y cuánto suman, o sea que puede mentir, '
-        'y quien procese el fichero leyendo sólo la cabecera se quedará con '
+        'y quien procese el archivo leyendo sólo la cabecera se quedará con '
         'menos facturas de las que le han mandado sin que nada falle. Se '
         'cuentan las que hay de verdad y se comparan.'
     ),
     "FE-MODALIDAD": (
-        'El fichero se declara individual y trae más de una factura. Facturae '
+        'El archivo se declara individual y trae más de una factura. Facturae '
         'distingue dos modalidades, individual y lote, y con varias facturas '
         'dentro la modalidad es lote: no es una etiqueta decorativa, es lo '
         'que le dice a quien recibe si tiene que buscar una factura o varias. '
-        'Un fichero mal declarado como individual se procesa muchas veces '
+        'Un archivo mal declarado como individual se procesa muchas veces '
         'quedándose con la primera, y las demás desaparecen sin error en '
         'ningún sitio.'
     ),
     "FE-LOTE-TOTAL": (
         'El total de facturas que declara la cabecera no es la suma de los '
         'totales de las facturas que trae dentro. Es la cifra que alguien lee '
-        'sin abrir el fichero (la que aparece en el acuse, en el registro, en '
+        'sin abrir el archivo (la que aparece en el acuse, en el registro, en '
         'el correo de remisión) y por eso es la que más conviene que sea '
         'cierta: quien la use no va a mirar las facturas una a una. El '
-        'esquema la define como la suma de los totales del fichero, así que '
+        'esquema la define como la suma de los totales del archivo, así que '
         'aquí se suman y se compara.'
     ),
     "FE-LOTE-PENDIENTE": (
-        'El total a pagar del fichero no es la suma de los pendientes de sus '
+        'El total a pagar del archivo no es la suma de los pendientes de sus '
         'facturas. Es distinto del total de facturas y por eso se comprueba '
         'aparte: aquél es lo facturado y éste es lo que queda por cobrar una '
         'vez descontados los anticipos y las subvenciones de cada factura. En '
         'un lote con anticipos las dos cifras no coinciden, y confundirlas '
-        '(cosa que pasa) produce un fichero donde cada factura está bien y la '
-        'cabecera pide una cantidad que no le corresponde a nadie.'
+        '(cosa que pasa) produce un archivo donde cada factura está bien y la '
+        'cabecera pide una cantidad que no coincide con los saldos.'
     ),
     "FE-LOTE-EJECUTAR": (
-        'El total a ejecutar del fichero no es la suma de los de sus '
+        'El total a ejecutar del archivo no es la suma de los de sus '
         'facturas. Es la tercera cifra de la cabecera y la de más abajo en la '
         'cadena: descontadas ya las retenciones de garantía y los pagos en '
         'especie de cada factura. En el sector público es la que viaja hacia '
@@ -1758,7 +1583,7 @@ CODIGOS: dict[str, str] = {
         'FACe valida que los tres códigos DIR3 tengan valor y existan, por el '
         'anexo II de la Orden HAP/492/2014, y puede rechazar la factura al '
         'registrarla. Van como centros administrativos del comprador, no del '
-        'vendedor. Sale como aviso y no como error porque el fichero no dice '
+        'vendedor. Sale como aviso y no como error porque el archivo no dice '
         'si la factura va a FACe: hay entidades con esas letras que no reciben '
         'por ahí.'
     ),
@@ -1840,11 +1665,11 @@ CODIGOS: dict[str, str] = {
         'La forma no se ha comprobado porque el esquema que le toca a este '
         'documento está y no se puede leer. No es lo mismo que no tenerlo (de '
         'eso avisa XSD-SIN-ESQUEMA) y el arreglo es otro. En consola, el '
-        'fichero está en tu carpeta de esquemas y lo corriente es una descarga '
+        'archivo está en tu carpeta de esquemas y lo corriente es una descarga '
         'a medias: hay que volver a bajarlo. En la página, los esquemas vienen '
         'con ella y se compilan todos antes de publicarla, así que si sale ahí '
         'es un fallo de la página y no de la factura, que recargar no arregla: '
-        'lo tiene que arreglar quien la mantiene. El informe dice qué fichero '
+        'lo tiene que arreglar quien la mantiene. El informe dice qué archivo '
         'es y qué dijo exactamente el analizador al intentar compilarlo, que '
         'es la línea con la que se arregla.'
     ),
@@ -1859,20 +1684,20 @@ CODIGOS: dict[str, str] = {
         'escrita que otra.'
     ),
     "EDI-SIN-SEGMENTOS": (
-        'No se ha podido partir el fichero en segmentos: ni uno. Es el '
+        'No se ha podido partir el archivo en segmentos: ni uno. Es el '
         'escalón anterior a todo lo demás (antes de saber si hay mensaje, '
-        'sobre o factura hay que poder cortar el fichero por donde acaba cada '
+        'sobre o factura hay que poder cortar el archivo por donde acaba cada '
         'segmento) y cuando falla no queda nada que decir, así que el informe '
-        'se para aquí. Lo que suele haber detrás es un fichero que no es '
+        'se para aquí. Lo que suele haber detrás es un archivo que no es '
         'EDIFACT, uno comprimido o codificado de otra manera, o uno cuyo '
         'separador de segmentos no aparece ni una vez en todo el texto.'
     ),
     "EDI-SIN-MENSAJE": (
-        'El fichero no trae ningún UNH, que es el segmento que abre un '
+        'El archivo no trae ningún UNH, que es el segmento que abre un '
         'mensaje. Lo que hay es un sobre vacío: un UNB que abre, un UNZ que '
         'cierra y nada dentro. Sin mensaje no hay factura que validar y todo '
         'lo demás se calla, así que este error es la explicación del informe '
-        'más corto posible. Pasa con ficheros cortados al copiarlos y con '
+        'más corto posible. Pasa con archivos cortados al copiarlos y con '
         'exportaciones que sólo llegaron a escribir la cabecera del '
         'intercambio.'
     ),
@@ -1882,25 +1707,25 @@ CODIGOS: dict[str, str] = {
         'acaba y cuántos segmentos tenía. Es distinto de '
         'EDI-SOBRE-SIN-CERRAR, que es lo mismo un nivel más afuera, y la '
         'diferencia no es académica: el sobre puede estar perfectamente '
-        'cerrado y contener un mensaje que no lo está, y entonces el fichero '
+        'cerrado y contener un mensaje que no lo está, y entonces el archivo '
         'parece completo por fuera y está roto por dentro.'
     ),
     "EDI-SOBRE-SIN-CERRAR": (
         'El intercambio empieza con UNB y no termina con UNZ. El UNZ es la '
-        'única prueba que EDIFACT lleva incorporada de que el fichero ha '
+        'única prueba que EDIFACT lleva incorporada de que el archivo ha '
         'llegado entero: dice cuántos mensajes van dentro y repite la '
         'referencia con la que se abrió. Sin él no hay forma de saber si '
         'falta algo, porque un EDIFACT truncado se sigue leyendo '
         'perfectamente hasta que se cuenta. Es el fallo de una transferencia '
         'interrumpida, y es más grave de lo que parece: sin cierre, todo lo '
-        'que el informe diga del contenido es sobre un fichero que quizá no '
+        'que el informe diga del contenido es sobre un archivo que quizá no '
         'está completo.'
     ),
     "EDI-SEGMENTO-SIN-CERRAR": (
         'Después del último segmento cerrado queda texto sin terminar. Los '
-        'segmentos se separan con un carácter que el propio fichero declara '
+        'segmentos se separan con un carácter que el propio archivo declara '
         'en su cabecera (normalmente el apóstrofo), así que texto suelto al '
-        'final significa una de dos cosas: el fichero está cortado, o el '
+        'final significa una de dos cosas: el archivo está cortado, o el '
         'separador no es el que dice ser. Las dos se nombran juntas porque '
         'desde fuera se ven igual, y las dos dejan ese trozo sin validar, que '
         'es lo que el informe dice en vez de tragárselo.'
@@ -1913,16 +1738,15 @@ CODIGOS: dict[str, str] = {
         'código es lo que queda cuando no hay regla que citar. Hay dos formas '
         'de fallar: que la suma no dé, o que no haya ningún concepto detrás '
         'de esa base. La segunda se dice aparte, porque contestar que debería '
-        'ser 0,00 no ayuda a nadie: lo que pasa es que el desglose cobra '
+        'ser 0,00 no explica el problema: lo que pasa es que el desglose cobra '
         'sobre algo que no está en ninguna parte.'
     ),
     "IVA-CATEGORIA-SIN-DESGLOSE": (
-        'Hay conceptos con una categoría que el desglose de IVA no recoge. Es '
-        'lo que hace la familia BR-{X}-1 para las categorías de la norma, '
-        'aplicado a las que no lo son: cuando la categoría es una de las '
-        'nueve, la queja sale con su número europeo, y éste es el nombre para '
-        'cuando no lo hay. Se separa de BR-CO-18 a propósito, porque dicen '
-        'cosas muy distintas: aquél es que no hay desglose ninguno, y éste es '
+        'Hay conceptos con una categoría que el desglose de IVA no recoge. Es lo que hace '
+        'la familia BR-{X}-1 para las categorías de la norma, aplicado a las que no lo son: '
+        'cuando la categoría es una de las nueve, la incidencia sale con su número europeo, '
+        'y éste es el nombre para cuando no lo hay. Se separa de BR-CO-18 a propósito, '
+        'porque dicen cosas muy distintas: aquél es que no hay desglose ninguno, y éste es '
         'que hay desglose y le falta una categoría que las líneas sí usan.'
     ),
     "IVA-CATEGORIA-A-CERO": (
@@ -1960,12 +1784,11 @@ CODIGOS: dict[str, str] = {
         'las categorías que conviven.'
     ),
     "BR-O-12": (
-        'El desglose declara operaciones no sujetas y hay líneas de otra '
-        'categoría. Es BR-O-11 mirada desde abajo: aquélla comprueba que el '
-        'desglose no mezcle categorías, y ésta que no las mezclen las líneas '
-        'que lo alimentan, que es donde suele estar el error (una línea que '
-        'se quedó con la S de la plantilla). Una línea sin categoría no '
-        'cuenta: no es de otra, es de ninguna, y de eso se quejan otras '
+        'El desglose declara operaciones no sujetas y hay líneas de otra categoría. Es '
+        'BR-O-11 mirada desde abajo: aquélla comprueba que el desglose no mezcle '
+        'categorías, y ésta que no las mezclen las líneas que lo alimentan, que es donde '
+        'suele estar el error (una línea que se quedó con la S de la plantilla). Una línea '
+        'sin categoría no cuenta: no es de otra, es de ninguna, y de eso avisan otras '
         'reglas.'
     ),
     "BR-O-13": (
@@ -1981,14 +1804,13 @@ CODIGOS: dict[str, str] = {
         'operación sujeta, y va en otra factura.'
     ),
     "CADENA-CADUCADA": (
-        'Un certificado de los que están por encima del que firma no estaba '
-        'vigente el día de la firma. Es distinto de FIRMA-CADUCADA, que mira '
-        'el del firmante: aquí el problema está más arriba (en la autoridad '
-        'que lo emitió o en una intermedia) y quien firmó no tiene por qué '
-        'haberse enterado. El peso de la queja cambia según de dónde salga la '
-        'fecha, y el informe dice de cuál se trata: el día que la factura '
-        'dice haberse firmado se puede discutir diciendo que la fecha es '
-        'otra; el día que acredita el sello de tiempo, no.'
+        'Un certificado de los que están por encima del que firma no estaba vigente el día '
+        'de la firma. Es distinto de FIRMA-CADUCADA, que mira el del firmante: aquí el '
+        'problema está más arriba (en la autoridad que lo emitió o en una intermedia) y '
+        'quien firmó no tiene por qué haberse enterado. El peso de la incidencia cambia '
+        'según de dónde salga la fecha, y el informe dice de cuál se trata: el día que la '
+        'factura dice haberse firmado se puede discutir diciendo que la fecha es otra; el '
+        'día que acredita el sello de tiempo, no.'
     ),
     "CADENA-DEBIL": (
         'Algún certificado de la cadena está firmado con un algoritmo roto '
@@ -2002,16 +1824,9 @@ CODIGOS: dict[str, str] = {
         'se usa para nada.'
     ),
     "SIN-SOPORTE": (
-        'El documento se ha identificado y no se ha llegado a validar contra '
-        'las reglas EN 16931. Hay dos motivos posibles y el aviso dice cuál: '
-        'que el formato no tenga reglas implementadas, o (el caso que de '
-        'verdad se da hoy) que se haya reconocido el formato y no se haya '
-        'podido leer el fichero entero. La diferencia manda a sitios '
-        'distintos: uno es un límite de esta herramienta y el otro es un '
-        'fichero roto. Durante meses este aviso decía que sólo había reglas '
-        'para UBL y CII, mucho después de que EDIFACT y Facturae tuvieran las '
-        'suyas; ahora la lista sale del mapa de sintaxis y no de una frase '
-        'escrita a mano.'
+        'Glosa-e no ha podido aplicar las comprobaciones previstas al documento. Comprueba '
+        'qué formato reconoce el informe y si se trata de una factura, una petición o una '
+        'respuesta. Un archivo sin revisar no tiene un resultado de conformidad.'
     ),
     "BR-S-01": (
         'Hay conceptos en régimen general y el desglose no trae ninguna entrada '
@@ -2020,28 +1835,27 @@ CODIGOS: dict[str, str] = {
         'exenta, y el desglose se queda como estaba. El informe enumera los '
         'conceptos que van a S, que es lo que distingue si falta una entrada '
         'del desglose o si son esas líneas las que están mal etiquetadas. Sin '
-        'esta regla el impuesto de esas líneas no lo reclama nadie: no hay '
+        'esta regla el impuesto de esas líneas queda sin comprobar: no hay '
         'entrada que cuadrar, así que no hay nada que descuadre.'
     ),
     "BR-S-02": (
-        'Hay líneas en régimen general y la factura no identifica fiscalmente al '
-        'vendedor. Quien repercute IVA tiene que decir con qué identidad lo '
-        'hace, y la norma acepta tres formas: su identificador de IVA '
-        '(BT-31), otro identificador fiscal suyo (BT-32) o el de IVA de su '
-        'representante fiscal (BT-63). Cualquiera de las tres basta, y el '
-        'informe nombra las líneas afectadas en una sola queja. En Facturae '
-        'no se evalúa, y no hace falta: el esquema ya exige el número de '
+        'Hay líneas en régimen general y la factura no identifica fiscalmente al vendedor. '
+        'Quien repercute IVA tiene que decir con qué identidad lo hace, y la norma acepta '
+        'tres formas: su identificador de IVA (BT-31), otro identificador fiscal suyo '
+        '(BT-32) o el de IVA de su representante fiscal (BT-63). Cualquiera de las tres '
+        'basta, y el informe nombra las líneas afectadas en una sola incidencia. En '
+        'Facturae no se evalúa, y no hace falta: el esquema ya exige el número de '
         'identificación fiscal de las dos partes.'
     ),
     "BR-S-03": (
-        'Lo mismo que BR-S-02, cuando lo que va en régimen general es un '
-        'descuento de documento y no una línea. Da igual de qué cuelgue la '
-        'categoría: la identificación que pide es la misma.'
+        'El descuento de documento requiere revisar la identificación fiscal de las partes. '
+        'Hay conceptos en régimen general y la factura no identifica fiscalmente al '
+        'vendedor. Consulta los identificadores en BR-S-02.'
     ),
     "BR-S-04": (
-        'Lo mismo que BR-S-02, cuando lo que va en régimen general es un cargo de '
-        'documento (un porte, un embalaje) y no una línea. Suma a la misma '
-        'base, y la factura tiene que identificar a las mismas partes.'
+        'El cargo de documento requiere revisar la identificación fiscal de las partes. Hay '
+        'conceptos en régimen general y la factura no identifica fiscalmente al vendedor. '
+        'Consulta los identificadores en BR-S-02.'
     ),
     "BR-S-05": (
         'Una línea dice ser de régimen general y su tipo no es mayor que cero. '
@@ -2087,7 +1901,7 @@ CODIGOS: dict[str, str] = {
         'línea 1, la línea 2 y el cargo 2), que es lo que hace falta para '
         'ver cuál baila. Hay una segunda forma de fallar: que no haya ningún '
         'concepto detrás de esa base, y entonces se dice así, porque '
-        'contestar que debería ser 0,00 no ayuda a nadie. Cuánto margen hay '
+        'contestar que debería ser 0,00 no explica el problema. Cuánto margen hay '
         'depende de la sintaxis, porque los dos esquematrones oficiales no '
         'coinciden: el de UBL deja pasar menos de una unidad y el de CII la '
         'exige exacta. Aquí se sigue a cada uno, y EDIFACT y Facturae van con '
@@ -2113,7 +1927,7 @@ CODIGOS: dict[str, str] = {
         'sujeta, y lo prohíbe en el régimen general, el tipo cero, el IGIC y el '
         'IPSI. Que no exigirlo y prohibirlo sean cosas distintas es lo '
         'que hace que esta regla exista: si fueran lo mismo, una entrada al '
-        '21% con un artículo de exención pegado pasaría sin que nadie mirara.'
+        '21% con un artículo de exención pegado podría pasar inadvertido.'
     ),
     "BR-O-01": (
         'Hay conceptos declarados como no sujetos y el desglose no recoge esa '
@@ -2138,14 +1952,16 @@ CODIGOS: dict[str, str] = {
         'error. Es un borrador, y aquí no se elige por él.'
     ),
     "BR-O-03": (
-        'Lo mismo que BR-O-02, cuando lo que va a no sujeta es un descuento '
-        'de documento y no una línea. Da igual de qué cuelgue la categoría: '
-        'la identificación que pide es la misma.'
+        'El descuento de documento requiere revisar la identificación fiscal de las partes. '
+        'Hay conceptos no sujetos y la factura trae un identificador de IVA: el del '
+        'vendedor (BT-31), el de su representante (BT-63) o el del comprador (BT-48). '
+        'Consulta los identificadores en BR-O-02.'
     ),
     "BR-O-04": (
-        'Lo mismo que BR-O-02, cuando lo que va a no sujeta es un cargo de '
-        'documento (un porte, un embalaje) y no una línea. Suma a la misma '
-        'base, y la factura tiene que identificar a las mismas partes.'
+        'El cargo de documento requiere revisar la identificación fiscal de las partes. Hay '
+        'conceptos no sujetos y la factura trae un identificador de IVA: el del vendedor '
+        '(BT-31), el de su representante (BT-63) o el del comprador (BT-48). Consulta los '
+        'identificadores en BR-O-02.'
     ),
     "BR-O-05": (
         'Una línea declarada como no sujeta trae tipo de IVA. Si la operación '
@@ -2182,7 +1998,7 @@ CODIGOS: dict[str, str] = {
         'no entra en la cuenta: la norma prohíbe declararlo, y si las líneas '
         'vienen sin él y el desglose trae un 0,0000, caían en cubos distintos '
         'y se fabricaba un descuadre que no existe. Está medido: una factura '
-        'correcta salía con tres quejas, y dos se contradecían entre sí. '
+        'correcta salía con tres incidencias, y dos se contradecían entre sí. '
         'Empezó aquí y desde el 14 de septiembre de 2026 vale para las seis '
         'categorías de una sola entrada, que es como las suman los '
         'esquematrones oficiales. Y es la única base exacta en las dos '
@@ -2210,7 +2026,7 @@ CODIGOS: dict[str, str] = {
         'significa que no haya nada que declarar: la base a tipo cero tiene '
         'que aparecer, y en una sola entrada, porque el tipo es siempre el '
         'mismo y no hay nada que separar. Es además la categoría que más se '
-        'olvida (al no mover dinero nadie la echa de menos), hasta que un '
+        'olvida (no modifica el importe), hasta que un '
         'receptor automático suma las bases declaradas y no le sale la de la '
         'factura.'
     ),
@@ -2225,14 +2041,14 @@ CODIGOS: dict[str, str] = {
         'partes.'
     ),
     "BR-Z-03": (
-        'Lo mismo que BR-Z-02, cuando lo que va a tipo cero es un descuento '
-        'de documento y no una línea. Da igual de qué cuelgue la categoría: '
-        'la identificación que pide es la misma.'
+        'El descuento de documento requiere revisar la identificación fiscal de las partes. '
+        'Hay conceptos a tipo cero y la factura no identifica fiscalmente al vendedor. '
+        'Consulta los identificadores en BR-Z-02.'
     ),
     "BR-Z-04": (
-        'Lo mismo que BR-Z-02, cuando lo que va a tipo cero es un cargo de '
-        'documento (un porte, un embalaje) y no una línea. Suma a la misma '
-        'base, y la factura tiene que identificar a las mismas partes.'
+        'El cargo de documento requiere revisar la identificación fiscal de las partes. Hay '
+        'conceptos a tipo cero y la factura no identifica fiscalmente al vendedor. Consulta '
+        'los identificadores en BR-Z-02.'
     ),
     "BR-Z-05": (
         'Una línea dice ser de tipo cero y declara un tipo que no es cero. Es '
@@ -2313,14 +2129,14 @@ CODIGOS: dict[str, str] = {
         'número de identificación fiscal de las dos partes.'
     ),
     "BR-E-03": (
-        'Lo mismo que BR-E-02, cuando lo que va a exenta es un descuento de '
-        'documento y no una línea. Da igual de qué cuelgue la categoría: la '
-        'identificación que pide es la misma.'
+        'El descuento de documento requiere revisar la identificación fiscal de las partes. '
+        'Hay conceptos exentos y la factura no identifica fiscalmente al vendedor. Consulta '
+        'los identificadores en BR-E-02.'
     ),
     "BR-E-04": (
-        'Lo mismo que BR-E-02, cuando lo que va a exenta es un cargo de '
-        'documento (un porte, un embalaje) y no una línea. Suma a la misma '
-        'base, y la factura tiene que identificar a las mismas partes.'
+        'El cargo de documento requiere revisar la identificación fiscal de las partes. Hay '
+        'conceptos exentos y la factura no identifica fiscalmente al vendedor. Consulta los '
+        'identificadores en BR-E-02.'
     ),
     "BR-E-05": (
         'Una línea se declara exenta y trae un tipo que no es cero. Exenta '
@@ -2403,15 +2219,14 @@ CODIGOS: dict[str, str] = {
         'número de identificación fiscal del vendedor y del comprador.'
     ),
     "BR-AE-03": (
-        'Lo mismo que BR-AE-02, cuando lo que va a inversión del sujeto '
-        'pasivo es un descuento de documento y no una línea. Da igual de qué '
-        'cuelgue la categoría: la identificación que pide es la misma.'
+        'El descuento de documento requiere revisar la identificación fiscal de las partes. '
+        'Hay conceptos con inversión del sujeto pasivo y falta identificar a una de las dos '
+        'partes. Consulta los identificadores en BR-AE-02.'
     ),
     "BR-AE-04": (
-        'Lo mismo que BR-AE-02, cuando lo que va a inversión del sujeto '
-        'pasivo es un cargo de documento (un porte, un embalaje) y no una '
-        'línea. Suma a la misma base, y la factura tiene que identificar a '
-        'las mismas partes.'
+        'El cargo de documento requiere revisar la identificación fiscal de las partes. Hay '
+        'conceptos con inversión del sujeto pasivo y falta identificar a una de las dos '
+        'partes. Consulta los identificadores en BR-AE-02.'
     ),
     "BR-AE-05": (
         'Una línea declara inversión del sujeto pasivo y trae un tipo que no '
@@ -2490,15 +2305,14 @@ CODIGOS: dict[str, str] = {
         'número es el de IVA u otro, y esta regla depende justo de eso.'
     ),
     "BR-IC-03": (
-        'Lo mismo que BR-IC-02, cuando lo que va a entrega intracomunitaria '
-        'es un descuento de documento y no una línea. Da igual de qué cuelgue '
-        'la categoría: la identificación que pide es la misma.'
+        'El descuento de documento requiere revisar la identificación fiscal de las partes. '
+        'Hay conceptos de entrega intracomunitaria y falta el identificador de IVA de una '
+        'de las partes. Consulta los identificadores en BR-IC-02.'
     ),
     "BR-IC-04": (
-        'Lo mismo que BR-IC-02, cuando lo que va a entrega intracomunitaria '
-        'es un cargo de documento (un porte, un embalaje) y no una línea. '
-        'Suma a la misma base, y la factura tiene que identificar a las '
-        'mismas partes.'
+        'El cargo de documento requiere revisar la identificación fiscal de las partes. Hay '
+        'conceptos de entrega intracomunitaria y falta el identificador de IVA de una de '
+        'las partes. Consulta los identificadores en BR-IC-02.'
     ),
     "BR-IC-05": (
         'Una línea declarada como entrega intracomunitaria trae un tipo que '
@@ -2515,7 +2329,7 @@ CODIGOS: dict[str, str] = {
         'intracomunitario y trae un tipo que no es cero. En estas facturas '
         'todo el documento suele ir a cero, así que un descuento con tipo '
         'positivo canta: casi siempre es un valor por defecto del programa '
-        'que nadie ha tocado, porque no cambia ningún total (el descuento se '
+        'que se mantiene sin cambios, porque no cambia ningún total (el descuento se '
         'resta igual). Lo que cambia es de qué base se resta, y eso el cuadre '
         'general no lo ve. '
         'Salta también si el descuento no trae tipo: solo lo no sujeto va sin él.'
@@ -2564,14 +2378,14 @@ CODIGOS: dict[str, str] = {
         'depende justo de eso.'
     ),
     "BR-G-03": (
-        'Lo mismo que BR-G-02, cuando lo que va a exportación es un descuento '
-        'de documento y no una línea. Da igual de qué cuelgue la categoría: '
-        'la identificación que pide es la misma.'
+        'El descuento de documento requiere revisar la identificación fiscal de las partes. '
+        'Hay conceptos de exportación y falta el identificador de IVA del vendedor o el de '
+        'su representante fiscal. Consulta los identificadores en BR-G-02.'
     ),
     "BR-G-04": (
-        'Lo mismo que BR-G-02, cuando lo que va a exportación es un cargo de '
-        'documento (un porte, un embalaje) y no una línea. Suma a la misma '
-        'base, y la factura tiene que identificar a las mismas partes.'
+        'El cargo de documento requiere revisar la identificación fiscal de las partes. Hay '
+        'conceptos de exportación y falta el identificador de IVA del vendedor o el de su '
+        'representante fiscal. Consulta los identificadores en BR-G-02.'
     ),
     "BR-G-05": (
         'Una línea declarada como exportación trae un tipo que no es cero. '
@@ -2669,27 +2483,28 @@ CODIGOS: dict[str, str] = {
         'identificación fiscal de las dos partes.'
     ),
     "BR-IG-03": (
-        'Lo mismo que BR-IG-02, cuando lo que va a IGIC es un descuento de '
-        'documento y no una línea. Da igual de qué cuelgue la categoría: la '
-        'identificación que pide es la misma.'
+        'El descuento de documento requiere revisar la identificación fiscal de las partes. '
+        'Hay conceptos con IGIC y la factura no identifica fiscalmente al vendedor. '
+        'Consulta los identificadores en BR-IG-02.'
     ),
     "BR-IG-04": (
-        'Lo mismo que BR-IG-02, cuando lo que va a IGIC es un cargo de '
-        'documento (un porte, un embalaje) y no una línea. Suma a la misma '
-        'base, y la factura tiene que identificar a las mismas partes.'
+        'El cargo de documento requiere revisar la identificación fiscal de las partes. Hay '
+        'conceptos con IGIC y la factura no identifica fiscalmente al vendedor. Consulta '
+        'los identificadores en BR-IG-02.'
     ),
     "BR-IG-05": (
-        'Una línea con IGIC declara un tipo negativo. La norma no le fija al '
-        'IGIC un tipo concreto, pero sí el signo: cero o positivo. Lo que '
-        'hace peligroso este error es que no descuadra nada. Una línea de 100 '
-        'al −7% da una cuota de −7, igual que una de −100 al 7%, así que la '
-        'suma, el desglose y el total pueden cuadrar al céntimo con el tipo '
-        'escrito al revés. La devolución se escribe con el importe en '
-        'negativo y el tipo como es. Si varias líneas repiten el mismo tipo '
-        'negativo, salen juntas en una sola queja con todas nombradas. '
-        'Salta también si la línea no trae tipo: solo lo no sujeto va sin él. '
-        'El esquematrón oficial de CII rechaza también el cero, que la norma '
-        'admite: aquí vale, y lo dice la nota IVA-CERO-ESQUEMATRON.'
+        'Una línea con IGIC declara un tipo negativo. La norma no le fija al IGIC un tipo '
+        'concreto, pero sí el signo: cero o positivo. Lo que hace peligroso este error es '
+        'que no descuadra nada. Una línea de 100 al −7% da una cuota de −7, igual que una '
+        'de −100 al 7%, así que la suma, el desglose y el total pueden cuadrar al céntimo '
+        'con el tipo escrito al revés. La devolución se escribe con el importe en negativo '
+        'y el tipo como es. Si varias líneas repiten el mismo tipo negativo, salen juntas '
+        'en una sola incidencia con todas nombradas. Salta también si la línea no trae '
+        'tipo: solo lo no sujeto va sin él. El esquematrón oficial de CII rechaza también '
+        'el cero, que la norma admite: aquí vale, y lo dice la nota IVA-CERO-ESQUEMATRON. '
+        'En CII es al revés: desde la versión 1.3.17, su esquematrón llama a esta regla '
+        'BR-IP-05, y BR-IG-05 a la del IPSI. Si el código lo da un validador de CII, la '
+        'ficha que lo explica es BR-IP-05.'
     ),
     "BR-IG-06": (
         'Un descuento de los que van al pie de la factura, con IGIC, declara '
@@ -2767,14 +2582,14 @@ CODIGOS: dict[str, str] = {
         'de las dos partes.'
     ),
     "BR-IP-03": (
-        'Lo mismo que BR-IP-02, cuando lo que va a IPSI es un descuento de '
-        'documento y no una línea. Da igual de qué cuelgue la categoría: la '
-        'identificación que pide es la misma.'
+        'El descuento de documento requiere revisar la identificación fiscal de las partes. '
+        'Hay conceptos con IPSI y la factura no identifica fiscalmente al vendedor. '
+        'Consulta los identificadores en BR-IP-02.'
     ),
     "BR-IP-04": (
-        'Lo mismo que BR-IP-02, cuando lo que va a IPSI es un cargo de '
-        'documento (un porte, un embalaje) y no una línea. Suma a la misma '
-        'base, y la factura tiene que identificar a las mismas partes.'
+        'El cargo de documento requiere revisar la identificación fiscal de las partes. Hay '
+        'conceptos con IPSI y la factura no identifica fiscalmente al vendedor. Consulta '
+        'los identificadores en BR-IP-02.'
     ),
     "BR-IP-05": (
         'Una línea con IPSI declara un tipo negativo. El IPSI, el impuesto de '
@@ -2795,13 +2610,14 @@ CODIGOS: dict[str, str] = {
         'Salta también si el descuento no trae tipo: solo lo no sujeto va sin él.'
     ),
     "BR-IP-07": (
-        'Un cargo de documento con IPSI declara un tipo negativo. El cargo '
-        'suma a la base de su tipo, y ese tipo tiene que ser cero o positivo. '
-        'Si hay varios cargos con el mismo tipo negativo (el porte y el '
-        'embalaje escritos igual de mal, por ejemplo), salen en una sola '
-        'queja con los dos nombrados, en vez de repetir la misma frase por '
-        'cada uno. '
-        'Salta también si el cargo no trae tipo: solo lo no sujeto va sin él.'
+        'Un cargo de documento con IPSI declara un tipo negativo. El cargo suma a la base '
+        'de su tipo, y ese tipo tiene que ser cero o positivo. Si hay varios cargos con el '
+        'mismo tipo negativo (el porte y el embalaje escritos igual de mal, por ejemplo), '
+        'salen en una sola incidencia con los dos nombrados, en vez de repetir la misma '
+        'frase por cada uno. Salta también si el cargo no trae tipo: solo lo no sujeto va '
+        'sin él. En CII es al revés: desde la versión 1.3.17, su esquematrón llama a esta '
+        'regla BR-IG-07, y BR-IP-07 a la del IGIC. Si el código lo da un validador de CII, '
+        'la ficha que lo explica es BR-IG-07.'
     ),
     "BR-IP-10": (
         'Una entrada de IPSI en el desglose trae motivo de exención, y la '
@@ -2962,7 +2778,7 @@ CODIGOS: dict[str, str] = {
     "BR-52": (
         'Un documento adjunto o referenciado sin referencia que lo '
         'identifique. Un albarán o un pedido del que no se da el número no se '
-        'puede casar con nada. Un adjunto de Facturae lleva el fichero y no '
+        'puede casar con nada. Un adjunto de Facturae lleva el archivo y no '
         'una referencia, y ahí no se mira.'
     ),
     "BR-53": (
@@ -3415,56 +3231,44 @@ CODIGOS: dict[str, str] = {
         'con pago fraccionado, la B ocupa el sitio de la S.'
     ),
     "SPFE-ALCANCE": (
-        "La factura dice ser de la solución pública, y la nota dice con qué "
-        "se ha medido y qué no. Es una nota y no un fallo. Se mide con el "
-        "anexo I de la Orden HAC/1028/2026, publicada en el BOE el 05-10-2026 "
-        "y en vigor desde el 06-10-2026. Hay cosas que pide y aquí no se "
-        "comprueban, cada una por su motivo. BT-179 y BT-180: El importe y la "
-        "descripción de los grupos de cobros: los cargos en nombre de un "
-        "tercero, los impuestos y tasas, las minoraciones y las retenciones. "
-        "La orden no les da ruta: son términos de la edición de 2026 de la "
-        "norma, y su vinculación UBL, la UNE-CEN/TS 16931-3-2:2026, no se ha "
-        "podido leer aquí. BT-115: El total a pagar suma los importes de "
-        "BT-179, que no tienen ruta. Si las únicas líneas de cobro son "
-        "retenciones, se cuadra restando su suma (BT-ES-17); con suplidos, "
-        "minoraciones o impuestos y tasas, el cuadre del total a pagar "
-        "(BR-CO-16) no se comprueba, y SPFE-TOTAL-A-PAGAR lo dice en el "
-        "informe. BT-111: Con recargo de equivalencia, la cuota del IVA en "
-        "euros suma también las cuotas del recargo, que la orden pone en el "
-        "desglose del IVA (BT-117). Ese cuadre no se comprueba. BT-195: Solo "
-        "admite códigos VATEX-EU o VATEX-ES, dice la orden, pero es un "
-        "término de la edición de 2026 de la norma sin ruta en la vinculación "
-        "de 2017, y la de 2026 no se ha podido leer aquí. BT-ES-5: La "
-        "tipología del tercero tiene que ser FacturaciónPorTercero cuando "
-        "el tercero expide materialmente la factura, y eso no se ve en el "
-        "documento. Se comprueba que la tipología esté, no cuál es. BT-113: "
-        "El importe pagado no puede usarse para anticipos que hayan devengado "
-        "el IVA (artículo 75.Dos de la Ley del IVA), y eso no se ve en la "
-        "factura. SPFE-IMPORTE-PAGADO lo dice en una nota cuando lo hay. "
-        "BT-21: La nota de la factura lleva el código REG cuando es una "
-        "mención obligatoria según una normativa específica, y qué menciones "
-        "lo son no se ve en la factura. Especificaciones técnicas: La orden "
-        "deja las especificaciones técnicas y la volumetría, y el tamaño "
-        "máximo de las copias fieles, a lo que conste en la Sede electrónica "
-        "de la Agencia (apartado 1 del artículo 3 y apartado 2 del artículo "
-        "4). No son el anexo, y lo que se publique allí puede cambiar sin "
-        "pasar por el BOE: aquí no se mide. Cardinalidades máximas: Que un "
-        "campo que no se repite no se repita se mira en los grupos donde "
-        "repetirlo cambia lo que se declara: la clave de régimen y la "
-        "referencia catastral de cada línea, la fecha efectiva de pago, el "
-        "QR, los documentos de la rectificativa y las retenciones. El resto "
-        "es cosa del esquema. Que no salga ninguna queja SPFE- no quiere "
-        "decir que la factura cumpla la orden."
+        'La factura declara el perfil de la solución pública española. Esta nota resume qué '
+        'parte del anexo I de la Orden HAC/1028/2026 se ha comprobado. Hay controles que '
+        'dependen de datos externos o de la operación que originó la factura.'
+        ' BT-179 y BT-180: El importe y la descripción de los grupos de cobros: los cargos'
+        ' en nombre de un tercero, los impuestos y tasas, las minoraciones y las'
+        ' retenciones. La orden no les da ruta: son términos de la edición de 2026 de la'
+        ' norma, y su vinculación UBL, la UNE-CEN/TS 16931-3-2:2026, no se ha podido leer'
+        ' aquí. BT-115: El total a pagar suma los importes de BT-179, que no tienen ruta.'
+        ' Si las únicas líneas de cobro son retenciones, se cuadra restando su suma'
+        ' (BT-ES-17); con suplidos, minoraciones o impuestos y tasas, el cuadre del total'
+        ' a pagar (BR-CO-16) no se comprueba, y SPFE-TOTAL-A-PAGAR lo dice en el informe.'
+        ' BT-111: Con recargo de equivalencia, la cuota del IVA en euros suma también las'
+        ' cuotas del recargo, que la orden pone en el desglose del IVA (BT-117). Ese'
+        ' cuadre no se comprueba. BT-195: Solo admite códigos VATEX-EU o VATEX-ES, dice la'
+        ' orden, pero es un término de la edición de 2026 de la norma sin ruta en la'
+        ' vinculación de 2017, y la de 2026 no se ha podido leer aquí. BT-ES-5: La'
+        ' tipología del tercero tiene que ser FacturaciónPorTercero cuando el tercero'
+        ' expide materialmente la factura, y eso no se ve en el documento. Se comprueba'
+        ' que la tipología esté, no cuál es. BT-113: El importe pagado no puede usarse'
+        ' para anticipos que hayan devengado el IVA (artículo 75.Dos de la Ley del IVA), y'
+        ' eso no se ve en la factura. SPFE-IMPORTE-PAGADO lo dice en una nota cuando lo'
+        ' hay. BT-21: La nota de la factura lleva el código REG cuando es una mención'
+        ' obligatoria según una normativa específica, y qué menciones lo son no se ve en'
+        ' la factura. Especificaciones técnicas: La orden deja las especificaciones'
+        ' técnicas y la volumetría, y el tamaño máximo de las copias fieles, a lo que'
+        ' conste en la Sede electrónica de la Agencia (apartado 1 del artículo 3 y'
+        ' apartado 2 del artículo 4). No son el anexo, y lo que se publique allí puede'
+        ' cambiar sin pasar por el BOE: aquí no se mide. Cardinalidades máximas: Que un'
+        ' campo que no se repite no se repita se mira en los grupos donde repetirlo cambia'
+        ' lo que se declara: la clave de régimen y la referencia catastral de cada línea,'
+        ' la fecha efectiva de pago, el QR, los documentos de la rectificativa y las'
+        ' retenciones. El resto es cosa del esquema.'
     ),
     "SPFE-SINTAXIS": (
-        "El documento dice ser de la solución pública, por el identificador "
-        "de la orden o por el CIUS del borrador de abril, y no es UBL. El "
-        "anexo I solo describe los campos en UBL, y a qué corresponden en "
-        "Facturae, CII o EDIFACT no lo publica nadie: ni la orden ni el "
-        "portal de la AEAT traen esa correspondencia. Así que las reglas del "
-        "anexo no se han comprobado. La solución pública recibe documentos "
-        "basados en UBL 2.5 (documento de validaciones de la AEAT, versión "
-        "`0.1.0`, apartado 3)."
+        'El archivo declara el perfil de la solución pública española, pero su sintaxis no '
+        'es UBL. El anexo I describe los campos en UBL. Glosa-e no aplica esa '
+        'correspondencia a Facturae, CII o EDIFACT. Revisa qué documento requiere el '
+        'servicio y si estás examinando la factura original o su copia.'
     ),
     "SPFE-ESPECIFICACION": (
         "El identificador de especificación (cbc:CustomizationID) no es el que "
@@ -3520,29 +3324,17 @@ CODIGOS: dict[str, str] = {
         "sale si el documento es un CreditNote."
     ),
     "SPFE-RECTIFICATIVA": (
-        "Una factura rectificativa (384 o 471) no dice qué rectifica, o lo dice "
-        "mal. La orden publicada en el BOE el 05-10-2026 lo pide en documentos "
-        "justificativos adicionales (BG-24), identificados con valores de la "
-        "lista L10: uno con el tipo, RECT:TIPO, con un código de R1 a R4 de la "
-        "lista L2.A, y otro con la modalidad, RECT:MODALIDAD, con I por "
-        "diferencias o S por sustitución, de la L2.B, cada uno con su código en "
-        "cbc:DocumentTypeCode (filas BT-3, BT-ES-27 y BT-ES-28). Si en una "
-        "sustitución se emite una sola factura con los importes correctos, "
-        "añade los importes rectificados, RECT:IMPORTES, cada uno con Base, "
-        "Cuota o CuotaRecargo de la L2.C y el importe en su descripción "
-        "(BT-ES-29 y BT-123). Que falte cualquiera de esas cosas, o que sobre "
-        "un documento, es un error. Cuántos importes caben lo dice la orden de "
-        "dos formas: hasta tres grupos en la fila BT-3 y cinco en el grupo. El "
-        "anexo que la AEAT publicó en su portal el 21-10-2026 le da tres (0..3), "
-        "tantos como códigos tiene la L2.C, y aquí se lee uno por código. Más de cinco es un "
-        "error, y un código repetido, un aviso. Los importes con "
-        "la modalidad I son un aviso, porque el grupo es para la sustitución. "
-        "Sale como nota cuando la modalidad es S y no trae los importes: la "
-        "orden solo los pide si se optó por una única factura, y eso no se ve. "
-        "Que la cifra de cada importe sea la buena no se comprueba. La extensión de "
-        "rectificativas del borrador de abril ya no vale. El QR y la "
-        "autorización (QR y AUT) también son de L10, pero no dicen qué se "
-        "rectifica."
+        'En una rectificativa española 384 o 471, revisa por separado el tipo y la '
+        'modalidad en BG-24. La referencia a la factura anterior se comprueba en '
+        'SPFE-RECTIFICADA. La lista L10 identifica RECT:TIPO (R1 a R4) y RECT:MODALIDAD (I '
+        'por diferencias o S por sustitución). En una sustitución con una sola factura, '
+        'revisa también RECT:IMPORTES y los conceptos Base, Cuota y CuotaRecargo. El anexo '
+        'I de la Orden HAC/1028/2026 indica hasta tres grupos en BT-3 y 0..5 en la fila del '
+        'grupo. El anexo técnico de la AEAT consultado el 13 de diciembre de 2026 indica '
+        '0..3. Glosa-e señala como error más de cinco grupos, avisa si se repite un '
+        'concepto o aparecen importes con I y añade una nota si faltan importes con S. El '
+        'control no verifica la cuantía ni acredita que el servicio acepte cuatro o cinco '
+        'grupos.'
     ),
     "SPFE-MONEDA-DEL-IVA": (
         "La moneda de contabilización del IVA (cbc:TaxCurrencyCode) no es el "
@@ -3671,13 +3463,11 @@ CODIGOS: dict[str, str] = {
         "con el calificador de la lista L8 delante."
     ),
     "SPFE-INFORMACION-ADICIONAL": (
-        "Una propiedad del artículo de una línea se llama de una forma que la "
-        "orden no admite. La norma europea deja el nombre libre (`Color`, "
-        "`Lote`); la orden escribe la información adicional de la línea como "
-        "una propiedad llamada `INFO`, con el texto en el valor (BT-160 y "
-        "BT-161), y las otras dos que admite son la clave de régimen (`REGI`) y "
-        "la referencia catastral (`RCAT`): las tres de su lista L8, con el "
-        "calificador de la lista delante o sin él. Es un aviso: la factura que "
+        "Revisa el nombre de la propiedad de la línea. La regla española exige uno de los nombres admitidos. "
+        "La norma europea permite nombres libres, como Color o Lote. La orden usa INFO para la información "
+        "adicional (BT-160 y BT-161), REGI para la clave de régimen y RCAT para la referencia "
+        "catastral. Los tres pertenecen a la lista L8 y pueden llevar el "
+        "calificador de la lista delante. También se admite omitirlo. Es un aviso: la factura que "
         "se emite con la solución pública se ajusta al anexo I, y la "
         "interconectada puede llevar contenido adicional que cumpla la norma "
         "europea (apartados 2 y 3 del artículo 3 de la orden). Hasta el "
@@ -3778,20 +3568,20 @@ CODIGOS: dict[str, str] = {
         "la Diputación Foral que corresponda. La descripción es libre."
     ),
     "SPFE-FICHERO-EMBEBIDO": (
-        "La factura lleva un fichero dentro, en un documento adjunto, o es una "
+        "La factura lleva un archivo dentro, en un documento adjunto, o es una "
         "copia fiel que lleva la firma electrónica. La orden no deja a las "
         "facturas emitidas o interconectadas a través de la solución pública "
-        "incorporar otros ficheros integrados o embebidos (apartado 6 del "
+        "incorporar otros archivos integrados o embebidos (apartado 6 del "
         "artículo 3), ni a las copias fieles (apartado 4 del artículo 4). La "
         "norma europea sí los admite, como documento adjunto (BT-125), y el "
         "anexo I no lo recoge. Las interconectadas pueden ir con la firma; de "
         "las copias fieles la orden no lo dice, y si una la lleva sale un aviso "
         "y no un error. La firma es solo lo que va en "
         "cac:DigitalSignatureAttachment: el documento firmado, en "
-        "cac:OriginalDocumentReference, es un fichero dentro como los demás, y "
+        "cac:OriginalDocumentReference, es un archivo dentro como los demás, y "
         "si lo que va en el sitio de la firma dice ser un PDF, sale un aviso. "
         "La dirección de un documento externo no mete el "
-        "fichero dentro, y no se mira. El PDF que durante los doce primeros "
+        "archivo dentro, y no se mira. El PDF que durante los doce primeros "
         "meses tienen que mandar con cada factura quienes facturan más de 8 "
         "millones tampoco va dentro: se manda aparte, por cualquier medio, y "
         "nunca a la solución pública (disposición transitoria segunda del Real "
@@ -3820,7 +3610,7 @@ CODIGOS: dict[str, str] = {
         "y de todas si se corrigen varias en un documento (artículo 15, apartado "
         "4, del RD 1619/2012). La excepción son los descuentos o bonificaciones por "
         "volumen y los casos que autorice la AEAT, donde basta indicar el "
-        "periodo. La orden deja el grupo opcional y desde el fichero no se sabe "
+        "periodo. La orden deja el grupo opcional y desde el archivo no se sabe "
         "si la factura es una de esas excepciones, así que es un aviso y no un "
         "error. Se arregla citando el número (BT-25) y la fecha (BT-26) de cada "
         "factura rectificada. Que la factura citada exista y sea la correcta "
@@ -3852,26 +3642,23 @@ CODIGOS: dict[str, str] = {
         "bueno."
     ),
     "SPFE-MENSAJE-ALCANCE": (
-        "El documento es uno de los mensajes de la solución pública, y la "
-        "nota dice con qué se ha medido y qué no. Es una nota y no un fallo. "
-        "La Orden HAC/1028/2026 define nueve: la anulación de una factura o "
-        "copia fiel (CANCELINVOICE, en el anexo I) y los ocho del anexo II, "
-        "que son el pago, el rechazo, el cobro y el impago, cada uno con su "
-        "baja. Se reconocen por el cbc:ResponseCode de cada "
-        "cac:DocumentResponse, porque la orden no les da identificador de "
-        "especificación, y se miden con la tabla de cada uno, que sale del "
-        "XML del BOE. No se mide lo que la orden deja a la Sede electrónica "
-        "de la AEAT (las especificaciones técnicas y la volumetría), ni la "
-        "cabecera de la respuesta, ni que la factura exista o que las fechas "
-        "sean ciertas. El NIF del emisor se acepta con el prefijo ES y sin "
-        "él, y su cac:TaxScheme, que el esquema exige y ninguna tabla da, "
-        "puede ir vacío. La tabla del mensaje de anulación escribe dos rutas "
-        "que no existen en UBL 2.5 (la factura anulada dentro de cac:Response"
-        " y el nombre del vendedor dentro de cac:PartyTaxScheme). El anexo "
-        "que la AEAT publicó en su portal el 21-10-2026 las corrige: sin "
-        "cac:Response, y el nombre en cac:PartyLegalEntity, como en el anexo "
-        "II. En cada anulación la nota dice cómo se han leído. Que no salga "
-        "ninguna queja SPFE- no quiere decir que el mensaje cumpla la orden."
+        'El documento es uno de los mensajes de la solución pública, y la nota dice con qué '
+        'se ha medido y qué no. Es una nota y no un fallo. La Orden HAC/1028/2026 define '
+        'nueve: la anulación de una factura o copia fiel (CANCELINVOICE, en el anexo I) y '
+        'los ocho del anexo II, que son el pago, el rechazo, el cobro y el impago, cada uno '
+        'con su baja. Se reconocen por el cbc:ResponseCode de cada cac:DocumentResponse, '
+        'porque la orden no les da identificador de especificación, y se miden con la tabla '
+        'de cada uno, que sale del XML del BOE. No se mide lo que la orden deja a la Sede '
+        'electrónica de la AEAT (las especificaciones técnicas y la volumetría), ni la '
+        'cabecera de la respuesta, ni que la factura exista o que las fechas sean ciertas. '
+        'El NIF del emisor se acepta con el prefijo ES y sin él, y su cac:TaxScheme, que el '
+        'esquema exige y ninguna tabla da, puede ir vacío. La tabla del mensaje de '
+        'anulación escribe dos rutas que no existen en UBL 2.5 (la factura anulada dentro '
+        'de cac:Response y el nombre del vendedor dentro de cac:PartyTaxScheme). El anexo '
+        'que la AEAT publicó en su portal el 21-10-2026 las corrige: sin cac:Response, y el '
+        'nombre en cac:PartyLegalEntity, como en el anexo II. En cada anulación la nota '
+        'dice cómo se han leído. Que no salga ninguna incidencia SPFE- no quiere decir que '
+        'el mensaje cumpla la orden.'
     ),
     "SPFE-MENSAJE-FECHA": (
         "Falta la fecha que el mensaje comunica, en el cbc:EffectiveDate de "
@@ -3932,35 +3719,19 @@ CODIGOS: dict[str, str] = {
         "cac:PartyLegalEntity."
     ),
     "SPFE-ACUSE-ALCANCE": (
-        "El documento es un acuse de la solución pública, el DocumentStatus "
-        "de UBL con que la solución pública responde en sus servicios web (a "
-        "todos menos a las descargas), y la nota dice con qué se ha leído y "
-        "qué no. Es una nota y no un fallo. Lo que se sabe de un acuse está "
-        "en lo que la AEAT ha publicado en su Portal de Desarrolladores: el "
-        "documento de formatos de entrada y salida del 20-10-2026, el "
-        "catálogo de servicios del 10-11-2026 y los ejemplos de remisión, "
-        "anulación y comunicación de estados. Con el mismo acuse contesta la solución pública a la "
-        "remisión, a la anulación y a las comunicaciones de estado, y el "
-        "acuse no dice a cuál: eso va en el sobre ebXML que lo acompaña, que "
-        "no se lee. Por eso de cada factura se dice si se aceptó lo que se "
-        "pedía sobre ella, y no qué se pedía. La cabecera dice 200 si se "
-        "aceptó todo, 406 si solo una parte y 400 si nada, y cada factura "
-        "lleva su número, su fecha, el NIF de quien la emite y su estado; en "
-        "la remisión, también su localizador. De los estados de una factura "
-        "solo está publicado el 200. Los códigos de error no, y se enseñan "
-        "tal cual. No se mira que las facturas existan o que el localizador "
-        "valga. El acuse no dice de quién es: se lee como de la solución "
-        "pública porque es quien usa este documento."
+        'El archivo es un acuse UBL DocumentStatus de la solución pública española. Primero '
+        'lee el resultado de cabecera y después el estado de cada factura. Consulta la '
+        'petición original para identificar la operación. El ejemplo de anulación de la '
+        'AEAT ilustra por qué un estado individual 200 no basta para afirmar que se dio de '
+        'alta la factura.'
     ),
     "SPFE-ACUSE-RESULTADO": (
-        "Lo que dice la cabecera del acuse, en castellano, y cuántas facturas "
-        "trae y en qué estado. Es una nota y no un fallo. La cabecera es el "
-        "cbc:ResponseCode de cac:DocumentResponse/cac:Response: 200 quiere "
-        "decir que se aceptó todo lo que se pedía, 406 que solo una parte y "
-        "400 que nada, con las palabras del documento de formatos de la "
-        "AEAT. Qué se pedía no lo dice el acuse: puede ser una remisión, una "
-        "anulación o una comunicación de estado. Lo que vale para cada "
-        "factura es su propio estado, que sale en su nota o en su aviso."
+        'La cabecera del acuse resume el resultado de la petición. En la versión `0.1.2` del '
+        'documento de formatos de la AEAT, 200 indica aceptación completa, 406 parcial y '
+        '400 que no se aceptó la petición. Consulta cbc:ResponseCode en '
+        'cac:DocumentResponse/cac:Response. El recuento por factura se obtiene de los '
+        'estados individuales. Para identificar la operación, recupera la petición '
+        'original.'
     ),
     "SPFE-ACUSE-CABECERA": (
         "La cabecera del acuse no dice el resultado del envío con uno de los "
@@ -3979,41 +3750,21 @@ CODIGOS: dict[str, str] = {
         "resumen."
     ),
     "SPFE-ACUSE-ACEPTADA": (
-        "Una factura a la que la solución pública le aceptó lo que se pedía: "
-        "su cbc:DocumentStatusCode es 200, el de los ejemplos de la AEAT, con "
-        "su descripción tal cual. Qué se pedía no lo dice el acuse (puede ser "
-        "darla de alta, anularla o comunicar su pago o su cobro), y la "
-        "descripción no sirve para saberlo: es texto libre, y en el ejemplo "
-        "de pago dice SETTLEMENT, que es el cobro. La nota dice qué factura "
-        "es, por su número, su fecha y el NIF de quien la emite, y su "
-        "localizador (cbc:ReferencedDocumentInternalAddress), que es con lo "
-        "que se descarga después por el servicio de descarga por "
-        "localizador, el que la AEAT recomienda. El localizador lo trae el "
-        "acuse de una remisión; en los de anulación y de estados viene "
-        "vacío. Si no lo trae, la nota lo dice así, sin darlo por un fallo."
+        'El estado 200 en `cbc:DocumentStatusCode` indica que se aceptó la petición '
+        'relativa a esa factura. Consulta la petición original para saber si se trataba de '
+        'una remisión, una anulación u otra operación. Distingue este campo de la cabecera '
+        'del acuse y del estado HTTP. En el ejemplo de pago conservado el 15 de noviembre '
+        'de 2026 figuraba SETTLEMENT. La versión del 19 de noviembre ya decía PAYMENT.'
     ),
     "SPFE-ACUSE-RECHAZADA": (
-        "Una factura a la que no consta que se le aceptara lo que se pedía: "
-        "su cbc:DocumentStatusCode no es 200, o no trae ninguno. Es un aviso "
-        "y no un error porque el acuse está bien hecho; lo que dice es que "
-        "no consta que se aceptara lo pedido sobre esa factura (darla de "
-        "alta, anularla o comunicar su estado). El aviso trae el código y la "
-        "descripción tal "
-        "cual vienen. Si el código es el de una regla de la norma europea que"
-        " Glosa-e explica, como BR-CO-16, el aviso dice qué incumple con la "
-        "primera frase de su ficha. Si no es de la norma europea, como uno "
-        "que empiece por SPFE-CORE, SPFE-LIST o BR-ES, o cualquier SPFE- con "
-        "su familia y un número, como SPFE-IDEN-02, lo busca en la lista de "
-        "mensajes de error de la AEAT del 30-11-2026, y dice qué "
-        "mensaje o mensajes da la lista a esa regla y si la descripción es "
-        "uno de ellos. Si no lo es, puede ser uno de los mensajes generales "
-        "de la lista (los de sus dos primeros apartados, validaciones "
-        "generales y comunes a las reglas), que la solución pública manda también con el código de "
-        "una regla (en su propio ejemplo, SPFE-IDEN-02 llega con \"El NIF "
-        "tiene un formato erróneo\" y la lista le da \"Nif del Emisor no "
-        "permitido\"): el aviso lo dice, y no elige entre los dos. Si el "
-        "código no está en la lista, lo nombra y no lo traduce. En los demás "
-        "casos, el motivo es el que diga la descripción."
+        'Lee el código literal y el mensaje del acuse junto a la factura afectada. El '
+        'estado individual falta o difiere de 200. La lista de referencia de la AEAT del 30 '
+        'de noviembre de 2026 puede contener varios mensajes para el mismo código. Si falta '
+        'el estado, la aceptación queda sin confirmar. No deduzcas una causa a partir del '
+        'número por sí solo.'
+        ' En la lista del 30-11-2026 aparecen referencias europeas como BR-CO-16, códigos'
+        ' del servicio como SPFE-CORE y SPFE-LIST, reglas españolas BR-ES y mensajes'
+        ' generales. Conserva el texto completo de la respuesta.'
     ),
     "SPFE-ACUSE-CONSULTA": (
         "El acuse es la respuesta a una consulta de facturas, por "
@@ -4063,7 +3814,7 @@ CODIGOS: dict[str, str] = {
         "mide: no es ninguno de los nueve mensajes de la orden, la anulación "
         "y los estados, ni de las tres peticiones de consulta y descarga a la "
         "solución pública. De lo que dice no se ha mirado nada; su forma, "
-        "contra el esquema, sí, como la de cualquier otro fichero. Puede ser de otra red, como las "
+        "contra el esquema, sí, como la de cualquier otro archivo. Puede ser de otra red, como las "
         "respuestas de Peppol, o un código mal escrito: si coincide con uno "
         "conocido salvo en las mayúsculas, la nota lo dice, porque la orden y "
         "el catálogo los escriben en mayúsculas y aquí se comparan tal cual."
@@ -4077,8 +3828,8 @@ CODIGOS: dict[str, str] = {
         "catálogo llama devolverlo directamente. Es una nota y no un fallo. "
         "Solo se abre un sobre "
         "que trae un único acuse en su Body: con cualquier otra cosa dentro, "
-        "el fichero no se valida y se dice qué trae. Del sobre no se mira nada "
-        "más, y las líneas que citen los errores son las del fichero entero."
+        "el archivo no se valida y se dice qué trae. Del sobre no se mira nada "
+        "más, y las líneas que citen los errores son las del archivo entero."
     ),
     "SPFE-ACUSE-FECHA": (
         "Al acuse le falta su fecha, cbc:IssueDate, que el esquema de UBL "
@@ -4140,27 +3891,13 @@ CODIGOS: dict[str, str] = {
         "factura."
     ),
     "COPIA-COMPARADA": (
-        'En el lote venía un Facturae y su copia fiel en UBL, y se han comparado. '
-        'La nota dice cuántas parejas, cuántas tienen alguna diferencia y qué se '
-        'mira: número, fechas de expedición y de operación, moneda y moneda del IVA, '
-        'periodo de facturación, factura rectificada, identificación, razón social, '
-        'dirección y contacto de las partes, suma de las líneas, descuentos y cargos '
-        'generales, base, cuotas, total con impuestos, retenciones, desglose de '
-        'impuestos, vencimiento, medio de pago, cuenta de abono, motivos de descuentos '
-        'y cargos y, línea a línea, nombre, cantidad, precio, neto, tipo, descuentos y '
-        'cargos. No se compara el total a pagar, los anticipos, los suplidos, el nombre '
-        'de una persona física, el código postal y la población de fuera de España, '
-        'los medios de pago que la tabla no sostiene por su nombre ni las notas de la '
-        'factura, porque la correspondencia de esos campos no está clara o la orden '
-        'no les da ruta. Las parejas se forman por el NIF del '
-        'emisor, sin el prefijo de país, y por el número con su serie. Que no haya '
-        'diferencias dice que los dos ficheros dicen lo mismo en lo comparado, no '
-        'que la copia sea válida: eso lo dice el informe de cada fichero. La orden '
-        'no publica la correspondencia entre los dos formatos: es la lectura de esta '
-        'herramienta.'
+        'Glosa-e emparejó un Facturae y un UBL por el NIF del emisor sin el prefijo de país '
+        'y por el número con su serie. Por ejemplo, si cambia la fecha de expedición, la '
+        'pareja sigue identificada y aparece COPIA-DATOS. El informe cuenta las parejas y '
+        'las diferencias. Cada documento conserva su propio resultado de validación.'
     ),
     "COPIA-DATOS": (
-        'La copia fiel no dice lo mismo que su Facturae en los datos de la factura: '
+        'Hay diferencias entre la copia UBL y el Facturae o falta la marca de copia. Revisa estos datos de la factura: '
         'el número con su serie (BT-1), la fecha de expedición (BT-2), la de la '
         'operación (BT-7), la moneda (BT-5), la del IVA (BT-6), el periodo de '
         'facturación (BT-73 y BT-74), la factura rectificada y su fecha (BT-25 y '
@@ -4208,7 +3945,7 @@ CODIGOS: dict[str, str] = {
         'cargos se comparan por su suma en cada línea, así que dos juntados en uno no '
         'son una diferencia. Con impuestos que no son IVA, IGIC ni IPSI, los cargos no '
         'se comparan, y el que la copia lleve de más se admite dentro del neto, porque '
-        'ahí va ese impuesto. Se comparan por su posición en el fichero, así que '
+        'ahí va ese impuesto. Se comparan por su posición en el archivo, así que '
         'una copia con las líneas en otro orden también da este aviso. El neto se '
         'compara con GrossAmount y no con TotalCost, que es la cantidad por el '
         'precio (COPIA-LINEA-NETO). El tipo no se compara en una línea con recargo '
@@ -4249,8 +3986,8 @@ CODIGOS: dict[str, str] = {
     "COPIA-SEPARADOR": (
         'La copia fiel junta la serie y el número de otra manera que aquí, por '
         'ejemplo con un guion, y por lo demás es el mismo número. Es una nota y no '
-        'un aviso, porque el anexo tiene un solo campo para los dos (BT-1) y nadie '
-        'dice cómo se juntan. Aquí se pegan sin nada, que es como los junta el '
+        'un aviso, porque el anexo tiene un solo campo para los dos (BT-1) y no se '
+        'indica cómo unirlos. Aquí se pegan sin nada, que es como los junta el '
         'código único. Hay programas que usan un guion. Si tu programa o la AEAT '
         'buscan la factura por su número, conviene escribirlo igual en todas partes.'
     ),
@@ -4317,7 +4054,7 @@ CODIGOS: dict[str, str] = {
         "lote) no hay ni uno entre sus términos europeos, ni en el borrador "
         "de abril ni en la orden, y las fechas que Facturae les pone al lado "
         "no tienen término ni en la norma. Se omiten o van en una extensión, "
-        "y no las valida nadie.\n\n"
+        "y quedan sin validar.\n\n"
         "Dos avisos, que es la razón de que esto salga escrito. El primero es "
         "el hueco: el anexo sí conserva una referencia de documento, `BT-10`, "
         "que la norma describe como un identificador asignado por el comprador "
@@ -4417,11 +4154,9 @@ CODIGOS: dict[str, str] = {
         "quedaba con sus identificadores)."
     ),
     "ANCLAS-SIN-RENOVAR": (
-        "Las anclas salen de una lista que decía renovarse antes de hoy. Que "
-        "una autoridad estuviera cualificada entonces no dice que lo esté "
-        "ahora, y una que el Estado haya añadido después no está entre ellas. "
-        "En consola se vuelven a montar con una orden; las de la página las "
-        "vuelve a montar quien la mantiene."
+        'La fecha prevista de renovación de la lista española es anterior a la fecha de '
+        'revisión. Consulta las dos fechas del informe. El aviso afecta a la actualización '
+        'de la lista y no implica que hayan caducado todos los certificados.'
     ),
 }
 

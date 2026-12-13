@@ -1,16 +1,21 @@
 <article class="entrada"
   data-fecha="2026-11-16"
-  data-titulo="Qué quiere decir un 200 en el acuse de la solución pública de la AEAT"
-  data-entradilla="Un 200 en el acuse de la solución pública no identifica la operación. Relaciona el acuse con la petición original y lee el resultado de cada factura. Los ejemplos de la AEAT muestran la diferencia entre remitir, anular y comunicar un estado."
-  data-titulo-corto="Qué dice un 200 en el acuse de la solución pública"
-  data-descripcion="Cómo distinguir en un acuse de la AEAT el código de cabecera, el estado de cada factura y la operación solicitada.">
+  data-titulo="Un 200 en el acuse de la AEAT. ¿Qué operación se aceptó?"
+  data-entradilla="Para saber a qué operación corresponde el acuse, busca la petición original. Después compara el resultado de cabecera con el estado de cada factura."
+  data-titulo-corto="Qué significa el 200 en un acuse de la AEAT"
+  data-descripcion="Para saber a qué operación corresponde el acuse, busca la petición original.">
 
   <time datetime="2026-11-16">16 de noviembre de 2026</time>
-  <h1>Qué quiere decir un 200 en el acuse de la solución pública de la AEAT</h1>
-  <p class="lema">Un <code>200</code> en la cabecera no identifica la
-  operación. Lee el estado de cada factura y relaciónalo con la petición
-  original. Los ejemplos de la AEAT del 10 de noviembre muestran que
-  remisión, anulación y comunicación de estado comparten el mismo acuse.</p>
+  <h1>Un 200 en el acuse de la AEAT. ¿Qué operación se aceptó?</h1>
+  <p class="lema">Para saber a qué operación corresponde el acuse, busca la petición original. Después compara el resultado de cabecera con el estado de cada factura.</p>
+
+  <p class="metodo"><b>Actualizada el 13 de diciembre de 2026.</b></p>
+  <div class="cuadro"><table>
+    <caption>Ejemplos del 15/11/2026 · Cómo leer el ejemplo de anulación</caption>
+    <thead><tr><th>Petición original</th><th>Cabecera del acuse</th><th>Estado individual</th></tr></thead>
+    <tbody>
+      <tr><td>Identifica la anulación</td><td>200 para el envío</td><td>200 para la operación de esa factura</td></tr>
+    </tbody></table></div><p>El estado HTTP corresponde al transporte. En el ejemplo de pago del 15 de noviembre aparecía SETTLEMENT. La revisión del 19 de noviembre ya decía PAYMENT. La descripción libre puede cambiar. Conserva la petición junto al acuse. <a href="./bitacora-tres-pruebas-con-glosa-e.html">Repetir el ejercicio</a> · <a href="./novedades.html#acuses-de-la-solucion-publica">26 de octubre</a> · <a href="./novedades.html#acuses-y-peticiones-de-la-solucion-publica">11 de noviembre</a>.</p>
 
   <aside class="correccion">
     <b>Actualizada el 3 de diciembre de 2026.</b> Se distingue el estado de
@@ -36,7 +41,7 @@
 
   <div class="cuadro">
   <table>
-    <caption>Las cuatro respuestas de ejemplo con un 200</caption>
+    <caption>Ejemplos del 15/11/2026 · Las cuatro respuestas de ejemplo con un 200</caption>
     <thead><tr><th>Qué se pidió</th><th>Cabecera</th><th>Lo que dice de la factura</th></tr></thead>
     <tbody>
       <tr><td>Remisión, el alta</td><td>200, <i>Todas las facturas correctas</i></td><td><i>Factura Ok</i></td></tr>
@@ -116,7 +121,8 @@
     filtro (apartado 6.5.3).</li>
   </ul>
 
-  <h2>Lo que traen mal los ejemplos</h2>
+  <h2>Ejemplos del 15 de noviembre de 2026</h2>
+  <aside class="correccion">La AEAT corrigió estos ejemplos el 19 de noviembre. Se conserva la lectura anterior para interpretar archivos de esa fecha.</aside>
 
   <p>Conviene saberlo antes de escribir un lector estricto que rechace lo que
   devuelve la AEAT:</p>
@@ -164,13 +170,8 @@
     antes pasaban sin una nota.</li>
   </ul>
 
-  <p>Glosa-e es gratis, es código abierto y <b>corre entero en tu
-  navegador</b>: el fichero no sale de tu ordenador. Está <b>en desarrollo y en
-  pruebas</b>. Si encuentras algo mal o tienes alguna propuesta,
-  <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20">escríbeme</a>.</p>
-
   <footer class="fuentes">
-    <h2>De dónde sale</h2>
+    <h2>Fuentes y método</h2>
     <ul>
       <li><a href="https://www.agenciatributaria.es/AEAT.desarrolladores/Desarrolladores/_menu_/Documentacion/Solucion_Publica_de_Facturacion_Electronica__SPFE_/Solucion_Publica_de_Facturacion_Electronica__SPFE_.html">Portal
       de desarrolladores de la AEAT, solución pública de facturación
@@ -183,7 +184,7 @@
       <li><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/FormatosEntradaSalida.pdf">Formatos
       de entrada y salida</a>, versión 0.1.2: el 200, el 406 y el 400 de la
       cabecera.</li>
-      <li><a href="./novedades.html">Las novedades de Glosa-e</a> del 11 y el
+      <li><a href="./novedades.html">Cambios del validador</a> del 11 y el
       12 de noviembre, y <a href="./incidencias.html">los códigos</a>, con lo
       que mira cada uno.</li>
     </ul>
@@ -193,5 +194,6 @@
     <code>UBL-DocumentStatus-2.5.xsd</code> de OASIS. Los sobres ebXML quedaron
     fuera. El día 16 se confirmó que los ejemplos citados seguían iguales.</p>
   </footer>
+  <p class="siguiente-caso"><a href="./bitacora-tres-pruebas-con-glosa-e.html">Practicar con un acuse de anulación</a></p>
 
 </article>

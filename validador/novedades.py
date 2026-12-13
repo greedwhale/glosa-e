@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import html
+from validador import secciones
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -84,7 +85,7 @@ _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 # La misma forma que un nombre de ficha: un código que no cabe en una
 # dirección no podría enlazar la suya.
 _CODIGO = re.compile(r"^[A-Z0-9-]{2,60}$")
-_DE_UNA_NOVEDAD = {"fecha", "id", "titulo", "texto", "nuevos", "retirados"}
+_DE_UNA_NOVEDAD = {"fecha", "id", "titulo", "texto", "nuevos", "retirados", "original", "revision", "lecturas"}
 _OBLIGATORIAS = {"fecha", "id", "titulo", "texto"}
 _DE_LA_PARTIDA = {"partida", "codigos"}
 _CLASE_DE_LOS_CODIGOS = "codigos"
@@ -104,6 +105,9 @@ class Novedad:
     texto: str
     nuevos: tuple[str, ...] = ()
     retirados: tuple[str, ...] = ()
+    original: str = ""
+    revision: _dt.date | None = None
+    lecturas: str = ""
 
 
 @dataclass(frozen=True)
@@ -191,6 +195,9 @@ def leer(ruta: Path) -> Novedades:
             id=bloque["id"],
             titulo=bloque["titulo"],
             texto=bloque["texto"],
+            original=bloque.get("original", ""),
+            revision=_fecha(bloque["revision"], donde) if "revision" in bloque else None,
+            lecturas=bloque.get("lecturas", ""),
             nuevos=_codigos(bloque.get("nuevos", ""), donde),
             retirados=_codigos(bloque.get("retirados", ""), donde),
         ))
@@ -266,48 +273,35 @@ def _chips(codigos, fichas: set[str], clase: str) -> str:
             + "".join(uno(c) for c in codigos) + "</ul>")
 
 
-# --- Cómo seguirlas ----------------------------------------------------------
-#
-# Un botón que se despliega con los sitios donde recibirlo, y lo que recibe
-# quien elige cada uno: no es lo mismo un boletín al mes que cada regla el día
-# que sale. Va en un `<details>` para que abra y cierre sin guion; el guion
-# solo copia la dirección de un canal, que es para lo que la caja de antes
-# enseñaba la dirección entera. Sin guion, el nombre del canal es un enlace a
-# él, que también se copia.
-#
-# El boletín de LinkedIn entra el día que exista: una opción que manda a un
-# boletín que no hay es un cartel. Basta con darle su dirección a `panel`.
+def panel(dominio: str) -> str:
+    """El canal específico de los cambios del validador."""
+    return atom.suscripcion("Recibir los cambios por Atom", f"{dominio}/{CANAL}") + atom.GUION_DE_COPIA
 
 
-def _opcion(titulo: str, enlace: str, texto: str, cuando: str) -> str:
-    return (f'<li><p class="opcion"><a href="{html.escape(enlace)}">{html.escape(titulo)}</a>'
-            f'<span class="cada">{html.escape(cuando)}</span></p>'
-            f"<p>{html.escape(texto)}</p></li>")
-
-
-def panel(dominio: str, cuenta_en_x: str, bitacora: str | None,
-          boletin: str | None = None) -> str:
-    """El botón de seguir, con un destino por cada sitio que existe: sin
-    bitácora montada, tampoco su canal."""
-    opciones = []
-    if boletin:
-        opciones.append(_opcion(
-            "Boletín La glosa del mes", boletin,
-            "Todo lo del mes en un número, por correo y en el móvil. La "
-            "suscripción se hace en LinkedIn.", "uno al mes"))
-    opciones += [
-        _opcion("Glosa-e en X", cuenta_en_x,
-                "Lo que se va publicando allí, el día que sale.", "a diario"),
-        "<li>" + atom.suscripcion("Canal Atom de las novedades", f"{dominio}/{CANAL}",
-                                   "Recibe las reglas nuevas y retiradas.") + "</li>",
-    ]
-    if bitacora:
-        opciones.append("<li>" + atom.suscripcion("Canal Atom del blog", f"{dominio}/{bitacora}",
-                                                  "Recibe los artículos nuevos del blog.") + "</li>")
-    return ('<details class="seguirlas"><summary>Seguir las novedades '
-            '<svg class="galon" viewBox="0 0 10 6" aria-hidden="true">'
-            '<path d="M1 1l4 4 4-4"/></svg></summary>'
-            '<ul class="destinos">' + "".join(opciones) + "</ul></details>" + atom.GUION_DE_COPIA)
+def _contenido(e: Novedad) -> str:
+    """Los párrafos se separan con |. El original queda fuera del resumen Atom."""
+    partes = [f"<p>{html.escape(p)}</p>" for p in e.texto.split("|")]
+    if e.id == "spfe-calificador":
+        rete = "urn:aeat:names:specification:schema:add:RETE"
+        partes = [p.replace(rete, f"<code>{rete}</code>") for p in partes]
+    if e.id == "el-anexo-de-la-orden":
+        filas = []
+        for viejo in e.retirados:
+            nuevo = "SPFE-ALCANCE" if viejo == "SPFE-BORRADOR" else "SPFE-LINEA-DE-COBRO"
+            filas.append(f"<div><dt>{viejo}</dt><dd>{nuevo}</dd></div>")
+        partes.append('<dl class="procedencia">' + "".join(filas) + "</dl>")
+    for lectura in filter(None, e.lecturas.split("|")):
+        url, _, titulo = lectura.partition(" ")
+        if not url.startswith(("./", "#", "https://www.boe.es/")) or not titulo:
+            raise NovedadMal(f"Lectura incorrecta en {e.id}")
+        partes.append(f'<p><a href="{html.escape(url)}">{html.escape(titulo)}</a></p>')
+    if e.original and e.revision:
+        partes.append(
+            f"<details><summary>Texto original del {_dicha(e.fecha)}</summary>"
+            f"<p>Versión histórica. Consulta arriba la revisión del {_dicha(e.revision)}.</p>"
+            f"<p>{html.escape(e.original)}</p></details>"
+        )
+    return "".join(partes)
 
 
 def pagina(plantilla: str, novedades: Novedades, fichas: set[str], catalogo: int,
@@ -331,7 +325,7 @@ def pagina(plantilla: str, novedades: Novedades, fichas: set[str], catalogo: int
             f'<li class="novedad" id="{e.id}">'
             f'<p class="cuando"><time datetime="{e.fecha.isoformat()}">'
             f"{_dicha(e.fecha)}</time></p>"
-            f"<h2>{html.escape(e.titulo)}</h2><p>{html.escape(e.texto)}</p>{codigos}</li>"
+            f"<h2>{html.escape(e.titulo)}</h2>{_contenido(e)}{codigos}</li>"
         )
     lista = '<ol class="novedades">' + "\n".join(partes) + "</ol>"
     partida = (
@@ -351,16 +345,16 @@ def canal(novedades: Novedades, dominio: str) -> str:
     es su ancla en la página, `/novedades#id`, que no cambia nunca."""
     entradas = []
     for e in novedades.entradas:
-        resumen = e.texto
+        resumen = e.texto.replace("|", " ")
         if e.nuevos:
             resumen += " Nuevos: " + ", ".join(e.nuevos) + "."
         if e.retirados:
             resumen += " Retirados: " + ", ".join(e.retirados) + "."
         entradas.append(atom.Entrada(
             titulo=e.titulo, enlace=atom.direccion(dominio, f"./{NOMBRE}#{e.id}"),
-            publicada=e.fecha, cambiada=e.fecha, resumen=resumen))
+            publicada=e.fecha, cambiada=e.revision or e.fecha, resumen=resumen))
     return atom.canal(
         dominio=dominio, nombre=CANAL, pagina=NOMBRE.removesuffix(".html"),
-        titulo="Novedades de Glosa-e",
-        subtitulo="Cada regla nueva o retirada del validador, con su fecha.",
+        titulo="Glosa-e · " + secciones.CAMBIOS,
+        subtitulo=secciones.DESCRIPCION_CAMBIOS,
         entradas=entradas, sin_entradas=novedades.partida)

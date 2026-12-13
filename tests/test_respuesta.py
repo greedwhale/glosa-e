@@ -446,7 +446,7 @@ class TestSiVaFirmada:
         _, tocado = firmadas
         informe = factura.validar(tocado, catalogo=sin_esquemas)
         assert informe.validado and not informe.conforme
-        assert "1 error(es)" in informe.resumen()
+        assert "1 error" in informe.resumen() and "error(es)" not in informe.resumen()
         assert "la forma no se ha podido comprobar" in informe.resumen()
         lote = factura.validar_lote(
             [escribir(tmp_path, "r.xml", tocado)], catalogo=sin_esquemas

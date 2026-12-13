@@ -393,11 +393,16 @@ class TestLaFechaDelUltimoCambio:
             "orden-contra-el-borrador", "precios-con-iva-incluido",
             "rectificativas-sin-bg-es-1", "validador-oficial-1-3-17",
         ):
-            assert por_nombre[slug].cambiada.isoformat() == "2026-12-03", slug
+            marca = "Corregida" if slug == "rectificativas-sin-bg-es-1" else "Actualizada"
+            assert f"{marca} el 3 de diciembre de 2026" in por_nombre[slug].cuerpo, slug
             assert por_nombre[slug].cambiada > por_nombre[slug].fecha, slug
         lista = por_nombre["lista-de-errores-y-reglas"]
-        assert lista.cambiada.isoformat() == "2026-12-04"
+        assert "Actualizada el 4 de diciembre de 2026" in lista.cuerpo
         assert lista.fecha.isoformat() == "2026-11-24"
+        for entrada in por_nombre.values():
+            if entrada.fecha.isoformat() <= "2026-12-07":
+                assert entrada.cambiada.isoformat() == "2026-12-13", entrada.slug
+                assert "Actualizada el 13 de diciembre de 2026" in entrada.cuerpo
 
 
 # --- El canal Atom de la bitácora, desde el 25-10-2026 ------------------------
@@ -426,8 +431,8 @@ def test_sin_articulos_el_canal_se_niega():
 
 # --- Se llama Blog, desde el 28-10-2026 ---------------------------------------
 
-def test_en_la_pagina_se_llama_blog():
-    """El titular lo pidió el 28-10-2026: en lo que se ve, Blog y no Bitácora.
+def test_en_la_pagina_se_llama_guias_y_casos():
+    """La biblioteca se presenta por su utilidad y conserva las direcciones.
     Las direcciones se quedan (`bitacora.html`, `bitacora-*.html` y su canal,
     `bitacora.xml`): están indexadas y hay lectores suscritos, y cambiarlas
     rompería los dos sin ganar nada que se vea."""
@@ -436,4 +441,4 @@ def test_en_la_pagina_se_llama_blog():
         texto = sin_comentarios.sub("", pagina.read_text(encoding="utf-8"))
         assert "Bitácora" not in texto and ">bitácora<" not in texto, (
             f"«{pagina.name}» vuelve a llamar Bitácora a lo que en la página es el Blog")
-    assert "<h1>Blog</h1>" in bitacora._PORTADA
+    assert "<h1>Guías y casos</h1>" in bitacora._PORTADA

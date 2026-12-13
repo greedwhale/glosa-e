@@ -3,11 +3,9 @@
 
 Por qué existe
 --------------
-Desde el 23-09-2026 la herramienta va arriba, dentro de un folio que enseña
-antes lo que devuelve: tres glosas de las facturas de muestra y, debajo, la
-zona de soltar. Esas tres glosas están escritas a mano en `index.html`, porque
-tienen que estar en la primera pantalla antes de que el validador haya
-terminado de bajar. Y todo lo que está escrito a mano se desvía: el día que
+La portada permite desplegar tres glosas antes de descargar el motor.
+Esas tres glosas están escritas a mano en `index.html`, para poder ver un
+informe sin abrir una factura. Y todo lo que se escribe a mano se desvía:
 cambie un mensaje o una regla, la portada enseñaría una glosa que el
 validador ya no escribe, que es exactamente prometer de más.
 
@@ -34,6 +32,44 @@ INDEX = RAIZ / "web" / "index.html"
 GLOSA_JS = RAIZ / "web" / "glosa.js"
 EJEMPLOS = RAIZ / "ejemplos"
 HOY = datetime.date(2026, 9, 20)
+
+
+def test_las_flechas_de_preguntas_tienen_tamano_y_trazo_propios():
+    """Aunque cambie el CSS del menú, el SVG de cada pregunta sigue siendo pequeño."""
+    from lxml import html as pagina
+
+    raiz = pagina.fromstring(INDEX.read_text(encoding="utf-8"))
+    preguntas = raiz.xpath('//*[@id="preguntas"]//div[@class="qa"]/details')
+    assert preguntas
+    for pregunta in preguntas:
+        flecha, = pregunta.xpath('./summary//svg[@class="galon"]')
+        assert 0 < int(flecha.get("width")) <= 24
+        assert 0 < int(flecha.get("height")) <= 24
+        assert flecha.get("fill") == "none"
+        assert flecha.get("stroke") == "currentColor"
+        assert flecha.get("aria-hidden") == "true"
+
+
+def _comprobar_paneles():
+    """Cada tarea tiene su panel y solo Validar está activa al abrir la página."""
+    from lxml import html as pagina
+
+    raiz = pagina.fromstring(INDEX.read_text(encoding="utf-8"))
+    ids = raiz.xpath("//*[@id]/@id")
+    assert len(ids) == len(set(ids))
+    assert len(raiz.xpath("//meta[@name='viewport']")) == 1
+    assert len(raiz.xpath("//meta[@name='description']")) == 1
+    botones = raiz.xpath("//*[@role='tablist']/button[@role='tab']")
+    assert [b.get("id") for b in botones] == ["tab-validar", "tab-preparar", "tab-errores"]
+    for i, boton in enumerate(botones):
+        panel, = raiz.xpath("//*[@role='tabpanel' and @id=$id]", id=boton.get("aria-controls"))
+        assert panel.get("aria-labelledby") == boton.get("id")
+        assert ("hidden" in panel.attrib) == (i != 0)
+        assert boton.get("aria-selected") == ("true" if i == 0 else "false")
+        assert boton.get("tabindex", "0") == ("0" if i == 0 else "-1")
+    assert raiz.xpath("//*[@id='zona']//button[@id='elegir-archivo' and @type='button']")
+    assert not raiz.xpath("//form[@action] | //input[@id='consulta-codigo' and @name]")
+    assert raiz.xpath("//*[@id='panel-errores']//a[@href='./incidencias.html']")
 
 
 def _texto(trozo: str) -> str:
@@ -65,7 +101,8 @@ def _informe(nombre: str):
 
 
 def test_el_folio_lleva_un_error_un_aviso_y_una_nota():
-    """Las tres gravedades son lo que hay que ver para saber qué da esto."""
+    """El folio y sus tres gravedades se conservan en el panel de validación."""
+    _comprobar_paneles()
     assert [g["gravedad"] for g in _glosas_del_folio()] == ["error", "aviso", "nota"]
 
 

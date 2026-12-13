@@ -32,8 +32,8 @@ def suscripcion(titulo: str, url: str, descripcion: str = "") -> str:
     return (
         f'<details class="canal-atom"><summary>{_html(titulo)}</summary>'
         f"<p>{descripcion}Copia esta dirección y añádela a tu lector de noticias.</p>"
-        f'<input type="text" readonly value="{_html(url)}" aria-label="Dirección del {_html(titulo)}">'
-        '<button type="button" hidden>Copiar enlace</button><p role="status"></p></details>'
+        f'<input type="text" readonly value="{_html(url)}" aria-label="Dirección del canal Atom">'
+        '<button type="button" hidden>Copiar enlace del canal</button><p role="status"></p></details>'
     )
 
 

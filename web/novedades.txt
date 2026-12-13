@@ -14,144 +14,117 @@
 
 fecha: 2026-11-12
 id: respuesta-no-medida
-titulo: RESPUESTA-NO-MEDIDA: una respuesta con un código que no se mide
+titulo: Qué indica RESPUESTA-NO-MEDIDA en un ApplicationResponse
 nuevos: RESPUESTA-NO-MEDIDA
-texto: Una respuesta (ApplicationResponse) con un código que no es de los
-  mensajes de la orden ni de las peticiones a la solución pública lleva ahora
-  una nota: dice qué código trae y que de su contenido no se mira nada. Si el
-  código es uno conocido escrito en minúsculas, lo dice. Hasta hoy solo lo
-  decía la línea final del informe. Y tres frases de los acuses, corregidas:
-  un acuse sin facturas ya no dice que todas tienen el estado 200, la nota de
-  la fecha cita el ejemplo que hay publicado hoy, y un acuse en un sobre SOAP
-  1.1 dice que el validador previo de la AEAT es SOAP 1.2.
+texto: El informe identifica el código recibido y deja constancia de que el contenido de ese mensaje quedó fuera de la revisión.|Desde el 12 de noviembre de 2026, la nota también ayuda a detectar un código conocido en minúsculas. En acuses sin facturas se suprimió la afirmación de aceptación global, se actualizó el ejemplo de fecha y se precisó la versión SOAP del servicio previo.
+original: Una respuesta (ApplicationResponse) con un código que no es de los mensajes de la orden ni de las peticiones a la solución pública lleva ahora una nota: dice qué código trae y que de su contenido no se mira nada. Si el código es uno conocido escrito en minúsculas, lo dice. Hasta hoy solo lo decía la línea final del informe. Y tres frases de los acuses, corregidas: un acuse sin facturas ya no dice que todas tienen el estado 200, la nota de la fecha cita el ejemplo que hay publicado hoy, y un acuse en un sobre SOAP 1.1 dice que el validador previo de la AEAT es SOAP 1.2.
+revision: 2026-12-13
+lecturas: #acuses-y-peticiones-de-la-solucion-publica Acuses de la AEAT. Cómo leer el 200 y contar las facturas
 
 fecha: 2026-11-11
 id: acuses-y-peticiones-de-la-solucion-publica
-titulo: SPFE-PETICION: las peticiones de consulta y de descarga, y un acuse para cada servicio
+titulo: Acuses de la AEAT. Cómo leer el 200 y contar las facturas
 nuevos: SPFE-ACUSE-CONSULTA SPFE-ACUSE-SOBRE SPFE-PETICION-ALCANCE SPFE-PETICION-FACTURA SPFE-PETICION-LIMITE
-texto: Con los ejemplos que la AEAT publicó el 10-11-2026, cinco arreglos. La
-  respuesta de su validador previo, que viene dentro de un sobre SOAP, ya se
-  abre y se lee, y la factura que trae una vez por cada error se cuenta como
-  una sola. Un
-  acuse con el estado 200 ya no dice que la factura se dio de alta: el mismo
-  acuse contesta a la remisión, a la anulación y a las comunicaciones de
-  estado, y ahora dice que se aceptó lo que se pedía, sin adivinar qué. La
-  respuesta a una consulta ya no sale con un aviso falso por su cabecera:
-  dice qué es y cuántas facturas encontró. Y las peticiones de consulta y de
-  descarga, que pasaban sin una nota, dicen qué son y avisan si piden más
-  facturas de las que admite el catálogo de servicios o si alguna no viene
-  identificada. Y los demás mensajes de la solución pública, que llevan los
-  documentos como adjuntos y no dentro, dicen qué acción son y que cada
-  documento se valida por separado; un error del servicio dice su texto.
+texto: Un mismo documento puede aparecer varias veces en la respuesta de validación. El recuento agrupa sus errores. Un 200 debe interpretarse junto a la petición original.|En una consulta, el informe cuenta las facturas encontradas. Al descargar o consultar, comprueba el límite y las referencias. Al validar, agrupa errores por factura dentro del sobre SOAP. Si hay adjuntos, revisa cada documento por separado.
+original: Con los ejemplos que la AEAT publicó el 10-11-2026, cinco arreglos. La respuesta de su validador previo, que viene dentro de un sobre SOAP, ya se abre y se lee, y la factura que trae una vez por cada error se cuenta como una sola. Un acuse con el estado 200 ya no dice que la factura se dio de alta: el mismo acuse contesta a la remisión, a la anulación y a las comunicaciones de estado, y ahora dice que se aceptó lo que se pedía, sin adivinar qué. La respuesta a una consulta ya no sale con un aviso falso por su cabecera: dice qué es y cuántas facturas encontró. Y las peticiones de consulta y de descarga, que pasaban sin una nota, dicen qué son y avisan si piden más facturas de las que admite el catálogo de servicios o si alguna no viene identificada. Y los demás mensajes de la solución pública, que llevan los documentos como adjuntos y no dentro, dicen qué acción son y que cada documento se valida por separado; un error del servicio dice su texto.
+revision: 2026-12-13
+lecturas: ./bitacora-acuse-200-solucion-publica.html Un 200 en el acuse de la AEAT. ¿Qué operación se aceptó?|./bitacora-tres-pruebas-con-glosa-e.html Prueba el validador con tres ejemplos de factura y acuse
 
 fecha: 2026-11-08
 id: base-que-cii-no-compara
-titulo: IVA-BASE-ESQUEMATRON: la base del IGIC y del IPSI que CII no compara
+titulo: CII con IGIC o IPSI. Qué añade IVA-BASE-ESQUEMATRON
 nuevos: IVA-BASE-ESQUEMATRON
-texto: Una factura CII con la base del IGIC o del IPSI descuadrada salía, y
-  sigue saliendo, con un error. Ahora lleva además una nota: el esquematrón
-  oficial de CII no compara esa base nunca, porque su regla busca el tipo un
-  nivel por encima de donde está, y quien valide solo con él dará la factura
-  por buena en esto. La base hay que corregirla igual.
+texto: El error señala la diferencia de base. La nota explica por qué el mismo fichero pudo pasar otra prueba.|En los ejemplos CII con IGIC o IPSI, las reglas del CEN 1.3.16 y 1.3.17 omitieron la comparación que sí detectó la prueba de Glosa-e.
+original: Una factura CII con la base del IGIC o del IPSI descuadrada salía, y sigue saliendo, con un error. Ahora lleva además una nota: el esquematrón oficial de CII no compara esa base nunca, porque su regla busca el tipo un nivel por encima de donde está, y quien valide solo con él dará la factura por buena en esto. La base hay que corregirla igual.
+revision: 2026-12-13
+lecturas: ./bitacora-desglose-igic-cii.html IGIC e IPSI en CII. Un descuadre que pasó dos versiones del CEN|./bitacora-validador-oficial-1-3-17.html Qué cambió entre las reglas del CEN 1.3.16 y 1.3.17
 
 fecha: 2026-11-03
 id: perfil-no-medido
-titulo: PERFIL-NO-MEDIDO: lo que la factura declara y no se comprueba
+titulo: Qué queda fuera cuando aparece PERFIL-NO-MEDIDO
 nuevos: PERFIL-NO-MEDIDO
-texto: Una factura que declara XRechnung, Peppol BIS Billing, el perfil
-  extendido francés u otra especificación que añade reglas a la norma
-  europea lleva ahora una nota: se ha comprobado la norma europea, no esas
-  reglas. Si declara una extensión, la nota dice además que un error de una
-  regla que la extensión cambia puede no serlo para ella. Hasta hoy salía
-  sin errores y nada decía que sus reglas propias no se habían mirado.
+texto: El archivo declara un perfil adicional. Comprueba en el informe qué reglas se aplicaron antes de enviarlo al destinatario.|Una especificación de uso puede añadir condiciones. Una extensión puede cambiar una regla. Distingue ambas situaciones antes de comparar el resultado con Phorm.
+original: Una factura que declara XRechnung, Peppol BIS Billing, el perfil extendido francés u otra especificación que añade reglas a la norma europea lleva ahora una nota: se ha comprobado la norma europea, no esas reglas. Si declara una extensión, la nota dice además que un error de una regla que la extensión cambia puede no serlo para ella. Hasta hoy salía sin errores y nada decía que sus reglas propias no se habían mirado.
+revision: 2026-12-13
+lecturas: ./bitacora-mismo-xml-distintas-reglas.html Por qué dos validadores pueden discrepar con el mismo XML
 
 fecha: 2026-11-03
 id: version-de-ubl-y-rechazos-de-la-aeat
-titulo: XSD-VERSION es error también en la solución pública, y los rechazos se explican
-texto: Una factura de la solución pública que declara UBL 2.1 y usa una
-  línea de cobro, que es de la 2.5, sale ahora con un error y no con un
-  aviso: lo que usa elementos de la 2.5 es de la 2.5, y esos conceptos no
-  se pueden dejar fuera por usar la 2.1. Y en los acuses, una factura
-  rechazada por una regla de la norma europea, como BR-CO-16, sale con lo
-  que esa regla pide; si el código no es de la norma europea, se nombra y se
-  dice que la lista de la solución pública no está publicada.
+titulo: UBL incompatible con la versión declarada y lectura de rechazos
+texto: La factura del ejemplo declara UBL 2.1 y contiene un elemento posterior. En el perfil de la solución pública, Glosa-e pasó a señalar esa combinación como error.|El 3 de noviembre de 2026 la consulta de la lista de rechazos seguía pendiente. Las versiones del 23 y el 30 de noviembre permiten contrastar el texto recibido con su fecha.
+original: Una factura de la solución pública que declara UBL 2.1 y usa una línea de cobro, que es de la 2.5, sale ahora con un error y no con un aviso: lo que usa elementos de la 2.5 es de la 2.5, y esos conceptos no se pueden dejar fuera por usar la 2.1. Y en los acuses, una factura rechazada por una regla de la norma europea, como BR-CO-16, sale con lo que esa regla pide; si el código no es de la norma europea, se nombra y se dice que la lista de la solución pública no está publicada.
+revision: 2026-12-13
+lecturas: ./bitacora-lista-de-errores-y-reglas.html Cómo buscar un rechazo de la AEAT cuando cambia el significado del código
 
 fecha: 2026-11-01
 id: comprobador-de-copia-fiel-pago-y-textos
-titulo: La copia fiel: también la dirección, el pago y los textos
+titulo: La comparación de copias incorpora dirección, pago y líneas
 nuevos: COPIA-PARTES COPIA-PAGO COPIA-TEXTOS
-texto: La comparación entre un Facturae y su copia en UBL mira ahora la
-  dirección y el contacto de las partes, el vencimiento, el medio de pago,
-  la cuenta de abono, el nombre y el precio de cada línea y los motivos de
-  descuentos y cargos. Avisa, por ejemplo, si el medio de pago se ha copiado
-  con el dígito de Facturae, que en la lista europea significa otra cosa.
+texto: Un código de pago puede existir en ambas listas y significar algo distinto. El informe contrasta el medio de pago del original con el de la copia.|El 19 identifica una tarjeta en Facturae y un abono de cámara de compensación en la lista europea. El cotejo incluye también dirección, contacto, vencimiento, cuenta, nombre y precio de línea y motivos de los ajustes.
+original: La comparación entre un Facturae y su copia en UBL mira ahora la dirección y el contacto de las partes, el vencimiento, el medio de pago, la cuenta de abono, el nombre y el precio de cada línea y los motivos de descuentos y cargos. Avisa, por ejemplo, si el medio de pago se ha copiado con el dígito de Facturae, que en la lista europea significa otra cosa.
+revision: 2026-12-13
+lecturas: #comprobador-de-copia-fiel Cómo comparar una factura Facturae con su copia UBL|./bitacora-copia-fiel-nadie-traduce.html Al pasar de Facturae a UBL, ¿qué total hay que comparar?
 
 fecha: 2026-11-01
 id: comprobador-de-copia-fiel
-titulo: La copia fiel comparada con su Facturae
+titulo: Cómo comparar una factura Facturae con su copia UBL
 nuevos: COPIA-COMPARADA COPIA-DATOS COPIA-IMPORTES COPIA-DESGLOSE
   COPIA-LINEAS COPIA-SEPARADOR COPIA-SIN-PAREJA
-texto: Al poner en el mismo lote un Facturae y su copia en UBL, Glosa-e
-  compara los dos y avisa de lo que no dicen igual: el número, la fecha,
-  los totales, el desglose y las líneas. Dice también lo que no compara.
-  La orden no publica la correspondencia y esta es la lectura de Glosa-e,
-  así que son avisos y no errores.
+texto: Selecciona los dos archivos en el mismo lote. El informe indica las diferencias que encuentra y los datos que deja fuera.|Glosa-e agrupa por NIF del emisor y número con serie. Una fecha cambiada permite encontrar la pareja y produce un aviso sobre el dato distinto.
+original: Al poner en el mismo lote un Facturae y su copia en UBL, Glosa-e compara los dos y avisa de lo que no dicen igual: el número, la fecha, los totales, el desglose y las líneas. Dice también lo que no compara. La orden no publica la correspondencia y esta es la lectura de Glosa-e, así que son avisos y no errores.
+revision: 2026-12-13
+lecturas: ./bitacora-copia-fiel-comparada.html Cómo comparar un Facturae y su copia UBL en el mismo lote|#comprobador-de-copia-fiel-pago-y-textos La comparación de copias incorpora dirección, pago y líneas
 
 fecha: 2026-10-30
 id: rectificativa-sin-citar
-titulo: SPFE-RECTIFICADA: una rectificativa que no cita la factura que corrige
+titulo: Por qué SPFE-RECTIFICADA avisa si falta una referencia
 nuevos: SPFE-RECTIFICADA
-texto: El Reglamento de facturación pide identificar la factura rectificada,
-  salvo en los descuentos por volumen y en lo que autorice la AEAT. La orden
-  deja el grupo opcional y desde el fichero no se ve si es una excepción, así
-  que Glosa-e da un aviso cuando una 384 o una 471 no cita ninguna.
+texto: En los tipos 384 y 471, Glosa-e avisa si falta la referencia a la factura corregida. El archivo por sí solo puede no explicar el motivo.|En España, el artículo 15 del Reglamento de facturación contempla casos como los descuentos por volumen. Revisión del 13 de diciembre de 2026. SPFE-RECTIFICATIVA examina el tipo y la modalidad por separado.
+original: El Reglamento de facturación pide identificar la factura rectificada, salvo en los descuentos por volumen y en lo que autorice la AEAT. La orden deja el grupo opcional y desde el fichero no se ve si es una excepción, así que Glosa-e da un aviso cuando una 384 o una 471 no cita ninguna.
+revision: 2026-12-13
+lecturas: ./bitacora-rectificativas-sin-bg-es-1.html Rectificativas en la solución pública española. De BG-ES-1 a BG-24|https://www.boe.es/eli/es/rd/2012/11/30/1619/con#a15 Consultar el artículo en el BOE
 
 fecha: 2026-10-29
 id: version-de-ubl
-titulo: XSD-VERSION: declara UBL 2.1 y usa la 2.5
+titulo: XSD-VERSION y los elementos de una versión posterior
 nuevos: XSD-VERSION
-texto: Cuando una factura declara una versión de UBL y usa elementos de
-  otra posterior, como una línea de cobro de la solución pública en una
-  factura que dice ser UBL 2.1, Glosa-e lo dice así, en lugar de
-  culpar al orden de los elementos. La solución pública admite versiones
-  anteriores a la 2.5, y una factura en 2.1 que no use nada de la 2.5
-  pasa limpia.
+texto: Compara la versión declarada con la de los elementos usados. Un problema de versión puede parecer un error de orden en el XML.|El 3 de noviembre se añadió un error específico para el perfil de la solución pública española. Superar la comprobación de versión solo indica el resultado de ese control.
+original: Cuando una factura declara una versión de UBL y usa elementos de otra posterior, como una línea de cobro de la solución pública en una factura que dice ser UBL 2.1, Glosa-e lo dice así, en lugar de culpar al orden de los elementos. La solución pública admite versiones anteriores a la 2.5, y una factura en 2.1 que no use nada de la 2.5 pasa limpia.
+revision: 2026-12-13
+lecturas: #version-de-ubl-y-rechazos-de-la-aeat UBL incompatible con la versión declarada y lectura de rechazos
 
 fecha: 2026-10-26
 id: acuses-de-la-solucion-publica
-titulo: SPFE-ACUSE: los acuses de la solución pública
+titulo: Primera lectura de acuses de la AEAT en Glosa-e
 nuevos: SPFE-ACUSE-ALCANCE SPFE-ACUSE-RESULTADO SPFE-ACUSE-CABECERA
   SPFE-ACUSE-NO-CUADRA SPFE-ACUSE-ACEPTADA SPFE-ACUSE-RECHAZADA
   SPFE-ACUSE-FECHA
-texto: Glosa-e lee el acuse con que contesta la solución pública, el
-  DocumentStatus de UBL: dice si se aceptaron todas las facturas del
-  envío, una parte o ninguna, y de cada factura, si consta como dada de
-  alta y su localizador. Avisa cuando la cabecera y las facturas no dicen
-  lo mismo. Los códigos de error de una factura se enseñan tal cual,
-  porque la AEAT no los ha publicado.
+texto: Esta entrada describe la lectura del 26 de octubre. Desde el 11 de noviembre, el informe distingue la aceptación de una petición de la operación a la que se refiere.|El texto original atribuía al 200 un alta. Un acuse de anulación también puede contenerlo. Comprueba la petición antes de registrar la operación.
+original: Glosa-e lee el acuse con que contesta la solución pública, el DocumentStatus de UBL: dice si se aceptaron todas las facturas del envío, una parte o ninguna, y de cada factura, si consta como dada de alta y su localizador. Avisa cuando la cabecera y las facturas no dicen lo mismo. Los códigos de error de una factura se enseñan tal cual, porque la AEAT no los ha publicado.
+revision: 2026-12-13
+lecturas: #acuses-y-peticiones-de-la-solucion-publica Acuses de la AEAT. Cómo leer el 200 y contar las facturas|./bitacora-lista-de-errores-y-reglas.html Cómo buscar un rechazo de la AEAT cuando cambia el significado del código
 
 fecha: 2026-10-25
 id: cuenta-distinta
-titulo: CUENTA-DISTINTA: el mismo emisor, otra cuenta
+titulo: CUENTA-DISTINTA detecta varias cuentas para un emisor
 nuevos: CUENTA-DISTINTA
-texto: Un aviso cuando las facturas de un mismo emisor piden el pago en
-  cuentas distintas, en un lote o en un Facturae con varias facturas.
-  Dice cuáles y en qué facturas sale cada una. Puede ser legítimo, y
-  también es la señal del fraude del cambio de cuenta.
+texto: El informe agrupa los archivos del mismo emisor e indica qué cuenta figura en cada uno. La diferencia puede tener una explicación legítima.|Por ejemplo, una cuenta terminada en 1234 y otra en 5678 requieren confirmar el destino del pago con el emisor. Los números son ficticios.
+original: Un aviso cuando las facturas de un mismo emisor piden el pago en cuentas distintas, en un lote o en un Facturae con varias facturas. Dice cuáles y en qué facturas sale cada una. Puede ser legítimo, y también es la señal del fraude del cambio de cuenta.
+revision: 2026-12-13
+lecturas: ./codigo-CUENTA-DISTINTA.html Ver la ficha del código
 
 fecha: 2026-10-25
 id: los-tres-organos-de-face
-titulo: FE-DIR3: los tres órganos de una factura a la Administración
+titulo: FACe. Cuándo aparecen FE-DIR3-FALTA y FE-DIR3-ALCANCE
 nuevos: FE-DIR3-FALTA FE-DIR3-ALCANCE
-texto: En un Facturae a una entidad pública, la oficina contable, el
-  órgano gestor y la unidad tramitadora, con el rol que les pide FACe y
-  en el comprador. Si falta alguno, un aviso que dice cuál; si están los
-  tres, una nota con sus códigos, porque que existan en el directorio
-  DIR3 no se comprueba.
+texto: Glosa-e comprueba los tres roles del comprador. La nota indica los códigos leídos. La consulta al directorio DIR3 queda fuera de esta prueba.|España, FACe. Si falta la unidad tramitadora, aparece FE-DIR3-FALTA. Con los tres roles presentes, FE-DIR3-ALCANCE permite comprobar qué se leyó.
+original: En un Facturae a una entidad pública, la oficina contable, el órgano gestor y la unidad tramitadora, con el rol que les pide FACe y en el comprador. Si falta alguno, un aviso que dice cuál; si están los tres, una nota con sus códigos, porque que existan en el directorio DIR3 no se comprueba.
+revision: 2026-12-13
+lecturas: ./codigo-FE-DIR3-ALCANCE.html Ver la ficha del código
 
 fecha: 2026-10-24
 id: la-1-3-17-del-cen
-titulo: BR-IG y BR-IP otra vez, con la versión 1.3.17 del CEN
+titulo: Cambios de nombre de las reglas de IGIC e IPSI en Glosa-e
 nuevos: BR-IG-01 BR-IG-02 BR-IG-03 BR-IG-04 BR-IG-05 BR-IG-06 BR-IG-07
   BR-IG-08 BR-IG-09 BR-IG-10 BR-IP-01 BR-IP-02 BR-IP-03 BR-IP-04
   BR-IP-05 BR-IP-06 BR-IP-07 BR-IP-08 BR-IP-09 BR-IP-10 IVA-PREFIJO-EL
@@ -159,92 +132,87 @@ nuevos: BR-IG-01 BR-IG-02 BR-IG-03 BR-IG-04 BR-IG-05 BR-IG-06 BR-IG-07
 retirados: BR-AF-01 BR-AF-02 BR-AF-03 BR-AF-04 BR-AF-05 BR-AF-06 BR-AF-07
   BR-AF-08 BR-AF-09 BR-AF-10 BR-AG-01 BR-AG-02 BR-AG-03 BR-AG-04
   BR-AG-05 BR-AG-06 BR-AG-07 BR-AG-08 BR-AG-09 BR-AG-10
-texto: Con la versión 1.3.17 de las reglas del CEN, las del IGIC y las del
-  IPSI vuelven a llamarse BR-IG y BR-IP, y las fichas de BR-AF y BR-AG
-  llevan a la de su categoría. Dos notas nuevas: IVA-PREFIJO-EL, porque
-  Glosa-e sigue admitiendo el prefijo EL de Grecia, que la 1.3.17
-  quitó, e IVA-VATEX-ES, por los 18 motivos de exención de España, que
-  ahora valen.
+texto: Las referencias antiguas BR-AF y BR-AG llevan a sus fichas de sustitución. Para comparar códigos entre motores, anota la sintaxis y la versión.|En la prueba con UBL 1.3.17 se usaron BR-IG para IGIC y BR-IP para IPSI. En CII las etiquetas de esa edición se cruzaron.
+original: Con la versión 1.3.17 de las reglas del CEN, las del IGIC y las del IPSI vuelven a llamarse BR-IG y BR-IP, y las fichas de BR-AF y BR-AG llevan a la de su categoría. Dos notas nuevas: IVA-PREFIJO-EL, porque Glosa-e sigue admitiendo el prefijo EL de Grecia, que la 1.3.17 quitó, e IVA-VATEX-ES, por los 18 motivos de exención de España, que ahora valen.
+revision: 2026-12-13
+lecturas: ./bitacora-validador-oficial-1-3-17.html Qué cambió entre las reglas del CEN 1.3.16 y 1.3.17
 
 fecha: 2026-10-22
 id: spfe-qr-url
-titulo: SPFE-QR-URL: la dirección del QR, contra la factura
+titulo: Qué datos contrasta Glosa-e en el QR de la factura
 nuevos: SPFE-QR-URL
-texto: La dirección del QR fiscal (BT-ES-25) se compara con la factura que
-  la lleva: el NIF de quien la expide, la serie y el número, la fecha y
-  el importe. Sin salir a la red: no se pregunta a Hacienda si la
-  factura está registrada.
+texto: Glosa-e compara la dirección del QR con los datos del archivo, sin consultar si la factura figura en un registro externo.|Los datos contrastados son el NIF, la serie, el número, la fecha y el importe. Un resultado coincidente solo acredita esa comparación.
+original: La dirección del QR fiscal (BT-ES-25) se compara con la factura que la lleva: el NIF de quien la expide, la serie y el número, la fecha y el importe. Sin salir a la red: no se pregunta a Hacienda si la factura está registrada.
+revision: 2026-12-13
+lecturas: ./codigo-SPFE-QR-URL.html Ver la ficha del código
 
 fecha: 2026-10-21
 id: firma-por-fuera
-titulo: FIRMA-POR-FUERA: la firma del artículo 7.3 del RD 238/2026
+titulo: Qué significa la nota FIRMA-POR-FUERA
 nuevos: FIRMA-POR-FUERA
-texto: Una nota cuando una factura española en UBL, CII o EDIFACT no lleva
-  la firma dentro. El artículo 7, apartado 3, del RD 238/2026 la pide
-  en las facturas de plataformas privadas, y el fichero no dice si pasó
-  por una ni si la firma va aparte.
+texto: En el archivo revisado no se encontró una firma integrada. El documento por sí solo no permite saber si se firmó por separado.|España, plataformas privadas. El artículo 7.3 del Real Decreto 238/2026 se refiere a ese canal. Para interpretar una firma externa necesitas el documento y la firma asociada.
+original: Una nota cuando una factura española en UBL, CII o EDIFACT no lleva la firma dentro. El artículo 7, apartado 3, del RD 238/2026 la pide en las facturas de plataformas privadas, y el fichero no dice si pasó por una ni si la firma va aparte.
+revision: 2026-12-13
+lecturas: https://www.boe.es/eli/es/rd/2026/03/25/238/con#a7 Consultar el artículo en el BOE
 
 fecha: 2026-10-19
 id: garantia-y-canje
-titulo: Dos notas: la retención de garantía y el canje de un ticket
+titulo: Dos notas españolas sobre garantías y canje
 nuevos: SPFE-GARANTIA SPFE-CANJE
-texto: SPFE-GARANTIA sale cuando un descuento dice ser la retención de
-  garantía de una obra, para la que ni la norma europea ni la orden
-  tienen campo. SPFE-CANJE, cuando una factura 388, la que sustituye a
-  facturas simplificadas, no cita ninguna: la orden no lo exige, y la
-  nota lo dice.
+texto: SPFE-GARANTIA y SPFE-CANJE describen situaciones distintas. La primera trata una retención en una obra y la segunda la referencia a facturas simplificadas.|Garantía de obra. Una parte del pago queda retenida hasta la recepción de la obra. Esta retención es distinta de la tributaria.|Canje. Una factura sustituye a las simplificadas de varias compras y debe poder relacionarse con ellas.
+original: SPFE-GARANTIA sale cuando un descuento dice ser la retención de garantía de una obra, para la que ni la norma europea ni la orden tienen campo. SPFE-CANJE, cuando una factura 388, la que sustituye a facturas simplificadas, no cita ninguna: la orden no lo exige, y la nota lo dice.
+revision: 2026-12-13
+lecturas: ./codigo-SPFE-CANJE.html Ver la ficha del código
 
 fecha: 2026-10-13
 id: spfe-calificador
-titulo: SPFE-CALIFICADOR: el calificador de las listas del anexo
+titulo: Cómo distinguir el valor de la lista a la que pertenece
 nuevos: SPFE-CALIFICADOR
-texto: Un aviso cuando un valor de las listas L7, L8 o L10 del anexo va sin
-  el calificador de su lista delante, como RETE en vez de
-  urn:aeat:names:specification:schema:add:RETE. El calificador seguido del
-  valor es lo que dice de qué lista es.
+texto: El aviso muestra un valor sin el prefijo que Glosa-e esperaba. Compara el identificador completo con el de la lista utilizada.|En el ejemplo, RETE es el valor y urn:aeat:names:specification:schema:add:RETE es la cadena que reconoce Glosa-e. Contrasta el calificador con el anexo antes de cambiarlo.
+original: Un aviso cuando un valor de las listas L7, L8 o L10 del anexo va sin el calificador de su lista delante, como RETE en vez de urn:aeat:names:specification:schema:add:RETE. El calificador seguido del valor es lo que dice de qué lista es.
+revision: 2026-12-13
+lecturas: ./bitacora-rectificativas-sin-bg-es-1.html Rectificativas en la solución pública española. De BG-ES-1 a BG-24
 
 fecha: 2026-10-12
 id: mensajes-de-la-orden
-titulo: Los mensajes de la solución pública
+titulo: Anulación y ocho mensajes de estado en la solución pública
 nuevos: SPFE-MENSAJE-ALCANCE SPFE-MENSAJE-FACTURA SPFE-MENSAJE-FECHA
   SPFE-MENSAJE-ESTADO SPFE-MENSAJE-MOTIVO SPFE-MENSAJE-VENCIMIENTO
-texto: Glosa-e lee también los mensajes que define la orden: la anulación de
-  una factura, en el anexo I, y los ocho del anexo II. Los códigos
-  nuevos miran la factura de la que informa cada mensaje, la fecha que
-  comunica, su estado, el motivo del rechazo y el vencimiento del pago.
+texto: El informe distingue la anulación de una factura de los mensajes sobre pago, rechazo, cobro e impago y sus bajas.|El anexo I trata la anulación. El anexo II agrupa ocho mensajes de estado. El acuse que responde a una petición se lee aparte.
+original: Glosa-e lee también los mensajes que define la orden: la anulación de una factura, en el anexo I, y los ocho del anexo II. Los códigos nuevos miran la factura de la que informa cada mensaje, la fecha que comunica, su estado, el motivo del rechazo y el vencimiento del pago.
+revision: 2026-12-13
+lecturas: ./bitacora-acuse-200-solucion-publica.html Un 200 en el acuse de la AEAT. ¿Qué operación se aceptó?
 
 fecha: 2026-10-12
 id: igic-a-cero-en-cii
-titulo: El IGIC a cero en CII: se sigue a la norma, y se dice
+titulo: Dos resultados para un mismo IGIC al 0 % en CII
 nuevos: IVA-CERO-ESQUEMATRON
-texto: Una nota cuando una factura en CII lleva IGIC con el tipo a cero. La
-  norma lo admite y así se valida, pero el esquematrón oficial de CII
-  lo rechaza: quien la reciba y la valide con él la verá rechazada. En
-  UBL no pasa.
+texto: La nota señala una diferencia entre el resultado de Glosa-e y el de las reglas CII usadas en el ensayo.|En el ensayo CII, el control de tipo rechazó el cero y Glosa-e añadió IVA-CERO-ESQUEMATRON. La diferencia en la base se estudió por separado.
+original: Una nota cuando una factura en CII lleva IGIC con el tipo a cero. La norma lo admite y así se valida, pero el esquematrón oficial de CII lo rechaza: quien la reciba y la valide con él la verá rechazada. En UBL no pasa.
+revision: 2026-12-13
+lecturas: ./bitacora-validador-oficial-1-3-17.html Qué cambió entre las reglas del CEN 1.3.16 y 1.3.17|./bitacora-desglose-igic-cii.html IGIC e IPSI en CII. Un descuadre que pasó dos versiones del CEN
 
 fecha: 2026-10-11
 id: el-anexo-de-la-orden
-titulo: Las reglas del anexo, al texto de la orden
+titulo: Migración de las reglas del borrador al anexo de octubre
 nuevos: SPFE-ALCANCE SPFE-EXENCION SPFE-FECHA-DE-PAGO SPFE-TIPO-DE-IVA
   SPFE-IMPUESTO-O-TASA SPFE-INFORMACION-ADICIONAL SPFE-AUTORIZACION
   SPFE-FICHERO-EMBEBIDO
 retirados: SPFE-BORRADOR SPFE-GRUPO-DE-ENTIDADES
   SPFE-RECARGO-DE-EQUIVALENCIA
-texto: Las reglas de la factura española pasan del borrador de abril al
-  texto de la Orden HAC/1028/2026, publicada en el BOE el 05-10-2026.
-  Entran el alcance de lo que se mide, la exención, la fecha de pago,
-  el tipo de la entrada no sujeta, los impuestos y tasas que no son el
-  IVA, la información adicional de la línea, la autorización de
-  facturación y los ficheros embebidos. Salen tres códigos del
-  borrador, y sus fichas llevan a la que los sustituye.
+texto: La actualización sustituyó tres códigos del borrador. Las referencias antiguas llevan a las fichas que explican el cambio.|El anexo publicado el 5 de octubre cambió los campos de origen. Los nombres que se sustituyeron pertenecen al catálogo de Glosa-e.
+original: Las reglas de la factura española pasan del borrador de abril al texto de la Orden HAC/1028/2026, publicada en el BOE el 05-10-2026. Entran el alcance de lo que se mide, la exención, la fecha de pago, el tipo de la entrada no sujeta, los impuestos y tasas que no son el IVA, la información adicional de la línea, la autorización de facturación y los ficheros embebidos. Salen tres códigos del borrador, y sus fichas llevan a la que los sustituye.
+revision: 2026-12-13
+lecturas: ./bitacora-orden-contra-el-borrador.html Qué campos del anexo español cambiaron entre abril y octubre de 2026
 
 fecha: 2026-10-07
 id: la-orden-en-el-boe
-titulo: La orden en el BOE: la cuota de la copia fiel lleva el recargo
+titulo: De COPIA-CUOTA a COPIA-TOTAL
 retirados: COPIA-CUOTA
-texto: Con la orden, el recargo de equivalencia va en el desglose del IVA y
-  la cuota de la copia fiel lo lleva. La nota que decía lo contrario,
-  COPIA-CUOTA, se retira, y su ficha lleva a la de COPIA-TOTAL.
+texto: La nota anterior sobre el recargo se retiró. La ficha COPIA-TOTAL explica cómo se compara el total de Facturae con el de la copia del ejemplo.|En el ejemplo, la retención explica los 150 € de diferencia entre los totales. Los informes antiguos conservan el acceso desde COPIA-CUOTA.
+original: Con la orden, el recargo de equivalencia va en el desglose del IVA y la cuota de la copia fiel lo lleva. La nota que decía lo contrario, COPIA-CUOTA, se retira, y su ficha lleva a la de COPIA-TOTAL.
+revision: 2026-12-13
+lecturas: ./bitacora-copia-fiel-nadie-traduce.html Al pasar de Facturae a UBL, ¿qué total hay que comparar?
 
 # Lo que había el 06-10-2026, medido en 598f34c. No se toca: un código
 # nuevo va en una novedad, no aquí.

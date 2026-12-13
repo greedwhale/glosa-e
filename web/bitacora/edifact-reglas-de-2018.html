@@ -1,17 +1,16 @@
 <article class="entrada"
   data-fecha="2026-09-07"
-  data-titulo="España admite facturas EDIFACT, y las reglas para comprobarlas son de 2018"
-  data-entradilla="El RD 238/2026 admite EDIFACT. En la revisión del 30 de octubre de 2026, los artefactos del CEN para UBL y CII estaban en la versión 1.3.17 y los de EDIFACT seguían siendo los de 2018. La entrada conserva la comparación de septiembre y las correcciones del calendario."
-  data-titulo-corto="Facturas EDIFACT en España, con reglas de 2018"
-  data-descripcion="Qué artefactos encontró Glosa-e para EDIFACT, UBL, CII y Facturae al revisar las cuatro sintaxis del RD 238/2026.">
+  data-titulo="EDIFACT y EN 16931. Qué detectaron las pruebas con EANCOM"
+  data-entradilla="En la prueba de septiembre de 2026, 73 de los 76 ficheros analizados activaron BR-13 y BR-14. Antes de trasladar ese resultado a otra factura, identifica el directorio del mensaje y la guía sectorial."
+  data-titulo-corto="EDIFACT y EN 16931 en mensajes EANCOM"
+  data-descripcion="En la prueba de septiembre de 2026, 73 de los 76 ficheros analizados activaron BR-13 y BR-14.">
 
   <time datetime="2026-09-07">7 de septiembre de 2026</time>
-  <h1>España admite facturas EDIFACT, y las reglas para comprobarlas son
-  de 2018</h1>
-  <p class="lema">Cuando revisé las cuatro sintaxis en septiembre de 2026,
-  los artefactos del CEN para UBL y CII eran de abril y los de EDIFACT,
-  de 2018. La actualización de octubre recoge el salto de UBL y CII
-  a la 1.3.17. Para Facturae no encontré un artefacto equivalente del CEN.</p>
+  <h1>EDIFACT y EN 16931. Qué detectaron las pruebas con EANCOM</h1>
+  <p class="lema">En la prueba de septiembre de 2026, 73 de los 76 ficheros analizados activaron BR-13 y BR-14. Antes de trasladar ese resultado a otra factura, identifica el directorio del mensaje y la guía sectorial.</p>
+
+  <p class="metodo"><b>Actualizada el 13 de diciembre de 2026.</b></p>
+  <p>EN 16931 define qué significa cada dato. La correspondencia indica dónde buscarlo en EDIFACT y las reglas ejecutables determinan qué llega a comprobar el programa. De los 76 archivos, solo en 70 se pudo leer el directorio. El recuento por directorio y el de errores tienen denominadores distintos.</p>
 
   <aside class="correccion">
     <b>Actualizada el 30 de octubre de 2026.</b> La tabla de abajo es la foto
@@ -25,30 +24,11 @@
   </aside>
 
   <aside class="correccion">
-    <b>Actualizada el 7 de octubre de 2026.</b> La orden ministerial ya no es
-    un proyecto: es la <b>Orden HAC/1028/2026</b>, publicada en el BOE el 5 de
-    octubre y en vigor desde el día siguiente, el 6. Con ella empiezan a
-    contar los plazos del decreto, así que las fechas de abajo ya no cuelgan de
-    un texto por publicar: el <b>6 de octubre de 2027</b> para quien facture
-    más de 8 M€ y el <b>6 de octubre de 2028</b> para el resto, contados de
-    fecha a fecha. Hasta hoy el calendario daba el 1 de octubre (de 2026, 2027
-    y 2028), que era lo que salía del proyecto de abril. La orden no contesta
-    la pregunta del final, la de qué edición de la norma se aplica: escribe
-    <code>EN16931</code>, sin año, y no habla de EDIFACT, porque regula la solución
-    pública, que va en UBL.
-  </aside>
+    <b>Actualizada el 7 de octubre de 2026.</b> El BOE publicó la orden el 5 de octubre. El plazo se cuenta desde el 6, fecha de entrada en vigor.</aside>
 
   <aside class="correccion">
     <b>Corregida el 7 de septiembre de 2026, unas horas después de
-    publicarla.</b> La primera versión decía que la obligación empezaba el 1 de
-    octubre de 2026 y lo llevaba en el titular. No es cierto: ese día, si el
-    proyecto de orden ministerial se publica como está redactado, es cuando
-    <i>empieza a contar</i> el plazo. La obligación cae doce meses después para
-    quien facture más de 8 M€ y veinticuatro para el resto. El calendario
-    correcto está abajo, con su fuente. Queda escrito porque la alternativa
-    (cambiar la fecha y callarse) es justo la que no se le acepta a
-    nadie.
-  </aside>
+    publicarla.</b> La primera versión confundía la fecha del borrador con el inicio de la obligación. La publicación de octubre permitió fijar el calendario.</aside>
 
   <p>El artículo 7.1 del <b>Real Decreto 238/2026</b> dice que una factura
   electrónica tiene que ajustarse al modelo semántico <b>EN 16931</b> bajo una
@@ -57,35 +37,7 @@
   <blockquote><p>a) CII. b) UBL. c) Mensaje EDIFACT de factura.
   d) Mensaje Facturae.</p></blockquote>
 
-  <p>Las cuatro valen igual ante la ley. <b>Cuándo</b> obliga es una pregunta
-  aparte, y tiene más pasos de los que parece:</p>
-
-  <div class="cuadro">
-  <table>
-    <caption>El calendario del RD 238/2026</caption>
-    <thead><tr><th>Hito</th><th>Fecha</th><th>Estado</th></tr></thead>
-    <tbody>
-      <tr><td>El decreto entra en vigor</td><td>20-04-2026</td><td>hecho</td></tr>
-      <tr><td>Entra en vigor la orden ministerial, y empieza a contar el plazo</td><td>06-10-2026</td><td>hecho <span class="pie">(BOE del 05-10-2026)</span></td></tr>
-      <tr><td>Obliga a quien facture más de 8 M€ <span class="pie">(12 meses)</span></td><td><b>06-10-2027</b></td><td>pendiente</td></tr>
-      <tr><td>Obliga a todos los demás <span class="pie">(24 meses)</span></td><td><b>06-10-2028</b></td><td>pendiente</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <p>La disposición final cuarta del decreto no fija una fecha: dice que su
-  aplicación efectiva queda <b>diferida</b> y se cuenta <i>desde la entrada en
-  vigor de la orden ministerial prevista en el apartado 1 de la disposición
-  final tercera</i>. Esa orden es la <b>Orden HAC/1028/2026</b>: se publicó
-  en el BOE el 5 de octubre de 2026 y entró en vigor al día siguiente. Hasta
-  entonces era un proyecto, publicado el 16 de abril, que decía el 1 de
-  octubre: la fecha que todo el mundo repetía colgaba de un documento que
-  todavía podía cambiar, y acabó siendo el 6.</p>
-
-  <p>Dicho de otra forma: <b>en octubre de 2026 no tiene que hacer nada nadie</b>
-  (y quien te diga lo contrario, incluida la primera versión de esta entrada,
-  se ha saltado un paso). Lo que sí es firme es <b>qué</b> hay que hacer cuando
-  toque, y eso es lo que va debajo.</p>
+  <p>Para elegir la sintaxis, confirma el canal de intercambio. Consulta el <a href="./sobre.html#calendario-espana">calendario español de facturación entre empresas</a>.</p>
 
   <p>Lo que la ley no dice (porque no es su trabajo) es <b>con qué se
   comprueba</b> que una factura cumple ese modelo semántico. Para eso existen
@@ -109,7 +61,7 @@
   </div>
 
   <p>Ocho años de diferencia entre la primera fila y la tercera. Y la cuarta
-  (el formato español, el que más va a circular aquí) nunca ha tenido reglas
+  (Facturae) nunca ha tenido reglas
   europeas publicadas: CEN escribió la correspondencia para UBL, CII y EDIFACT,
   y para Facturae no escribió ninguna.</p>
 
@@ -200,7 +152,7 @@
   lo decide CEN: lo decide la legislación. <b>Es una pregunta abierta y aquí no
   se va a contestar hasta poder citar la fuente.</b></p>
 
-  <h2>Dos errores por el camino, y van escritos</h2>
+  <h2>Correcciones de la prueba de septiembre</h2>
 
   <p>Esta es la parte que normalmente no se publica, y por eso se
   publica.</p>
@@ -225,7 +177,7 @@
   en el mismo sitio donde se dijo. Un validador que solo publica sus
   aciertos no le está dando a nadie forma de comprobarlo.</p>
 
-  <h2>Qué hace Glosa-e con esto, hoy</h2>
+  <h2>Qué comprobó Glosa-e en la prueba</h2>
 
   <p>Comprueba las cuatro sintaxis, EDIFACT incluido, con las reglas EN 16931
   que hay publicadas (y dice en cada informe cuáles son y de cuándo). Cuando
@@ -236,15 +188,8 @@
   <p><b>Actualizada el 3 de diciembre de 2026.</b> La entradilla fecha la
   comparación de artefactos y el texto aclara el uso de las notas.</p>
 
-  <p>Es gratis, es código abierto y <b>corre entero en tu navegador</b>: el motor se descarga a tu ordenador y la factura no sale de
-  él. No hay servidor que la reciba, ni copia que quede en ningún sitio.</p>
-
-  <p>Está <b>en desarrollo y en pruebas</b>. Si encuentras algo mal o tienes
-  alguna propuesta, <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20">escríbeme</a>:
-  es como se han arreglado las dos cosas de arriba.</p>
-
   <footer class="fuentes">
-    <h2>De dónde sale</h2>
+    <h2>Fuentes y método</h2>
     <ul>
       <li><a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-7295">Real
       Decreto 238/2026</a>: artículo 7.1 (las cuatro sintaxis) y disposición
@@ -277,5 +222,6 @@
     agregados. Las fechas de la orden se leyeron en el XML del BOE el 7 de
     octubre de 2026, y los plazos se cuentan de fecha a fecha.</p>
   </footer>
+  <p class="siguiente-caso"><a href="./#tab-validar">Revisar un mensaje EDIFACT</a></p>
 
 </article>

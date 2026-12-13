@@ -46,6 +46,11 @@ def _ids(datos: dict, consulta: str) -> list[str]:
 class TestLoQueContesta:
     def test_un_codigo_nombrado_gana_a_todo_lo_demas(self, datos):
         assert _ids(datos, "qué significa br-co-10") == ["BR-CO-10"]
+        assert _ids(datos, "¿Cuándo es obligatoria en España?") == ["tema-fechas"]
+        # Un país descarta un plazo español, pero no una consulta técnica exacta.
+        for pais in ("Alemania", "Portugal y España", "Suiza", "Reino Unido", "Francia"):
+            assert not _ids(datos, "¿Cuándo es obligatoria la factura electrónica en " + pais + "?"), pais
+            assert _ids(datos, "Qué significa BR-CO-10 en " + pais) == ["BR-CO-10"], pais
 
     def test_varios_codigos_salen_en_el_orden_en_que_se_nombran(self, datos):
         assert _ids(datos, "tengo FIRMA-CADUCADA y luego BR-CO-10, y otra vez "
@@ -58,7 +63,7 @@ class TestLoQueContesta:
         ("mis datos se suben a algun sitio", "pregunta-sube"),
         ("como te contacto", "pagina-legal"),
         ("certificado revocado", "REVOCADO"),
-        ("que es una glosa", "sobre-que-es"),
+        ("que es una glosa", "pagina-glosa"),
         ("¿sirve para VeriFactu?", "sobre-no-hace"),
     ])
     def test_la_primera_respuesta_es_la_que_toca(self, datos, consulta, primera):
@@ -159,6 +164,8 @@ class TestDeDondeLoSaca:
         assert set(datos["codigos"]) == codigos
         for codigo, n in datos["codigos"].items():
             assert datos["fichas"][n]["id"] == codigo
+        ficha = datos["fichas"][datos["codigos"]["BR-01"]]
+        assert ficha["rechazo_aeat"] and ficha["mensajes_aeat"]
 
     def test_ninguna_ficha_sale_vacia(self, datos):
         cojas = [f["id"] for f in datos["fichas"]
@@ -182,6 +189,7 @@ class TestDeDondeLoSaca:
         temas = [f for f in datos["fichas"] if f["tipo"] == "tema"]
         assert len(temas) >= 6
         for tema in temas:
+            assert tema["ambito"] == "ES" and tema["vence"] == datos["vence_es"]
             assert tema["fuentes"], tema["id"]
             for _, url in tema["fuentes"]:
                 assert url.startswith("https://www.boe.es/"), (tema["id"], url)
@@ -419,8 +427,7 @@ class TestElAsistente:
             assert peligro not in texto
 
     def test_no_guarda_nada_en_el_navegador(self, texto):
-        """El aviso legal publica medido el almacenamiento vacío y ninguna
-        cookie. Por eso el aviso del minuto vuelve en cada página."""
+        """La ayuda mantiene las preguntas solo en memoria."""
         for guardar in ("localStorage", "sessionStorage", "document.cookie", "indexedDB"):
             assert guardar not in texto
 
@@ -437,16 +444,14 @@ class TestElAsistente:
         # Los datos se piden en un solo sitio, y a ese sitio se llega al abrir
         # el panel o al preguntar: nunca desde el aviso del minuto.
         assert texto.count("fetch(") == 1
-        aviso = texto[texto.index("function preguntarSiHayDudas"):]
-        aviso = aviso[:aviso.index("setTimeout(")]
-        assert "cargar(" not in aviso and "fetch(" not in aviso
+        assert "preguntarSiHayDudas" not in texto
         # La única carga sin gesto es la de la comprobación, que se pide a mano.
         assert texto.count("conDatos(comprobar)") == 1
 
-    def test_pregunta_al_minuto_lo_que_pidio_el_titular(self, texto):
-        assert "const AL_MINUTO = 60 * 1000;" in texto
-        assert "setTimeout(preguntarSiHayDudas, AL_MINUTO);" in texto
-        assert '"¿Tienes alguna pregunta?"' in texto
+    def test_el_guia_solo_se_abre_a_peticion_del_visitante(self, texto):
+        assert "AL_MINUTO" not in texto and "setTimeout(" not in texto
+        assert 'lanzador.addEventListener("click"' in texto
+        assert 'Borrar consulta' in texto
 
     def test_no_pide_nada_fuera_del_sitio(self, texto):
         sin_el_espacio_de_nombres = texto.replace('"http://www.w3.org/2000/svg"', "")
@@ -466,3 +471,16 @@ class TestElAsistente:
     def test_cada_enlace_de_ayuda_lleva_a_una_pagina_que_existe(self, texto):
         for camino in re.findall(r'\["[^"]+", "\./([^"#]*)(?:#[^"]*)?"\]', texto):
             assert (WEB / ((camino or "index") + ".html")).is_file(), camino
+
+
+@pytest.mark.parametrize("consulta, destino", [
+    ("¿Guías y casos?", "./bitacora"), ("blog", "./bitacora"),
+    ("CAMBIOS DEL VALIDADOR", "./novedades"), ("novedades", "./novedades"),
+    ("Preguntas frecuentes", "./#preguntas"), ("FAQ", "./#preguntas"),
+    ("Requisitos por país", "./#tab-preparar"), ("Contacto", "./#contacto"),
+    ("Cobertura", "./sobre#cobertura"), ("qué es una glosa", "./sobre#glosa"),
+])
+def test_el_nombre_de_la_seccion_abre_su_destino(datos, consulta, destino):
+    resultados = guia.buscar(datos, consulta)
+    assert resultados
+    assert datos["fichas"][resultados[0]]["url"] == destino

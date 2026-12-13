@@ -106,7 +106,7 @@ def test_la_tesis_dice_cuantos_codigos_hay_de_verdad():
     from validador.codigos import codigos_del_paquete
 
     hay = len(codigos_del_paquete())
-    dice = _cifra_de_la_tesis("Códigos de aviso")
+    dice = _cifra_de_la_tesis("Códigos del validador")
     assert dice == hay, (
         f"web/sobre.html dice «{dice} códigos de aviso» y hay {hay}. La página "
         f"la lee quien está decidiendo si fiarse. Cámbiala a {hay}.")
@@ -391,10 +391,7 @@ def test_el_menu_no_apunta_a_paginas_que_no_existen():
                 "en web/")
 
 
-# El pie, igual que el menú: copiado en las ocho páginas y comparado letra por
-# letra. Desde el 25-10-2026 la barra enseña cinco entradas y el pie las
-# lleva todas, así que un pie que se quede atrás en una página deja una página
-# del sitio sin camino desde allí.
+# El pie y la barra deben ofrecer los mismos destinos en todas las páginas.
 PIE_PRINCIPIO, PIE_FIN = "<!-- PIE", "<!-- FIN PIE -->"
 
 
@@ -427,35 +424,24 @@ def test_el_pie_lleva_todo_lo_que_lleva_la_barra():
             "de la página no lo encuentra")
 
 
-def test_la_barra_no_pasa_de_cinco_entradas():
-    """Lo que la hizo desplegable fue crecer: cada página nueva, un enlace más.
-
-    Hasta el 25-10-2026 todo iba escondido en una pestaña por eso. Ahora la
-    barra enseña cinco, decididas por el titular, y lo nuevo va al pie. Si
-    hace falta una sexta, se quita otra o se decide de nuevo: no se añade
-    sola.
-    """
-    menu = _menu_de(RAIZ / "web" / "index.html")
-    barra = menu[menu.index('<nav class="principal"'):]
-    barra = barra[:barra.index("</nav>")]
-    pestana = menu[menu.index('<details class="menu">'):]
-    pestana = pestana[:pestana.index("</nav>")]
-    assert barra.count("<a ") <= 5, (
-        f"la barra lleva {barra.count('<a ')} entradas y el límite es cinco")
-    assert barra.count("<a ") == pestana.count("<a "), (
-        "la barra y la pestaña del móvil no llevan las mismas entradas: según "
-        "el ancho, el sitio enseñaría cosas distintas")
+def test_los_cuatro_grupos_de_la_barra_reproducen_el_pie():
+    """En escritorio y en móvil se utiliza un único árbol de destinos."""
+    pagina = RAIZ / "web" / "index.html"
+    barra, pie = _menu_de(pagina), _pie_de(pagina)
+    assert barra.count('<nav class="principal"') == 1
+    assert 'aria-controls="navegacion"' in barra and 'id="navegacion"' in barra
+    grupos = re.findall(r'<summary>([^<]+)</summary>(.*?)</details>', barra, re.S)
+    columnas = re.findall(r'<div><b>([^<]+)</b>(.*?)</div>', pie, re.S)
+    orden = ["Herramientas", "Proyecto", "Recursos", "Contacto"]
+    assert [g for g, _ in grupos] == [g for g, _ in columnas] == orden
+    for (_, lista), (_, columna) in zip(grupos, columnas):
+        destinos = re.findall(r'href="([^"]+)"', lista)
+        assert destinos and destinos == re.findall(r'href="([^"]+)"', columna)
 
 
 # --- La ficha de quien esta detras -------------------------------------------
-# Desde que la pagina se identifica, hay dos puertas donde antes habia una:
-# `hayIdentificacion()` -nombre y correo- enciende la ficha del aviso legal, y
-# `puedeVender()` -ademas, NIF y domicilio- enciende la seccion comercial.
-#
-# Separarlas resolvio un problema real, pero abre otro: es facil, tocando esto
-# con prisa, dejar la tienda colgando de la puerta floja. Entonces la pagina
-# ofreceria un servicio de pago sin decir quien lo ofrece, que es exactamente lo
-# que el articulo 10 de la LSSI no permite, y no fallaria nada.
+# La identificación del aviso legal y la habilitación de venta tienen requisitos
+# distintos. La portada pública queda fuera de cualquier oferta comercial.
 GLOSA_JS = RAIZ / "web" / "glosa.js"
 PORTADA = RAIZ / "web" / "index.html"
 LEGAL = RAIZ / "web" / "legal.html"
@@ -479,13 +465,11 @@ def test_no_se_puede_encender_la_tienda_sin_la_ficha_entera():
             "el articulo 10 de la LSSI pide antes de cobrar; si sobra uno, la "
             "seccion comercial puede encenderse sin el.")
 
+    # El sitio público no distribuye la oferta, ni siquiera oculta.
     portada = PORTADA.read_text(encoding="utf-8")
-    assert "if (Glosa.puedeVender()) {" in portada, (
-        "la seccion comercial de la portada ya no cuelga de `puedeVender()`")
-    encendido = portada[portada.index("if (Glosa.puedeVender()) {"):]
-    encendido = encendido[:encendido.index("\n}")]
-    assert '$("escalon").hidden = false;' in encendido, (
-        "el escalon comercial se enciende fuera del `if (Glosa.puedeVender())`")
+    for marcador in ('id="escalon"', 'escalon-boton', 'Glosa.puedeVender()',
+                     'Informe de un mes de facturas', 'Cuando hace falta mirar un mes entero.'):
+        assert marcador not in portada
 
 
 def test_si_la_pagina_se_identifica_la_privacidad_dice_quien_responde():
@@ -670,8 +654,8 @@ def test_el_aviso_legal_dice_bajo_que_licencia_se_publica():
 # texto. Cambiar una palabra de la página, o de la ficha que la página pinta,
 # sin cambiar esto deja la suite en rojo.
 
-FECHA_DE_LA_POLITICA = "4 de diciembre de 2026"
-HUELLA_DE_LA_POLITICA = "4c13fe8ad0ff256cbfd0aa19ffd22b49815215e4e779eb945d5dfd044cef3e77"
+FECHA_DE_LA_POLITICA = "13 de diciembre de 2026"
+HUELLA_DE_LA_POLITICA = "85f0debd65ae4dbb9721c15ee1e4afcbfe852fe610c01ab18a1b27fefb6b0b4c"
 
 
 def _texto_de_la_politica() -> str:

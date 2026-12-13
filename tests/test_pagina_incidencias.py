@@ -66,7 +66,7 @@ class TestLaPaginaQueSePublica:
 
     def test_la_cifra_de_arriba_es_la_de_la_tabla_de_abajo(self, pagina):
         """La cifra del titular la lee quien decide si fiarse."""
-        dice = int(re.search(r"Los (\d+) códigos que puede sacar", pagina).group(1))
+        dice = int(re.search(r"(\d+) códigos de Glosa-e en \d+ familias", pagina).group(1))
         hay = len(re.findall(r'<article class="codigo-ficha" id=', pagina))
         assert dice == hay == len(codigos_del_paquete())
 

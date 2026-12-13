@@ -74,7 +74,7 @@ def test_el_estado_de_un_lote_mixto_se_puede_compartir(tmp_path):
     lote = factura.validar_lote([EJEMPLOS / "edi-0001.edi", EJEMPLOS / "f-0006.xml", ilegible])
     texto, resumen = lote.recuento_y_resumen()
     assert resumen["estado"] == (
-        "1 fichero sin errores en lo comprobado · 1 fichero con errores · 1 fichero sin comprobar"
+        "1 archivo con errores · 1 archivo sin errores en las comprobaciones realizadas · 1 archivo sin comprobar"
     )
     assert resumen["estado"] in texto
 
@@ -106,7 +106,7 @@ def test_el_duplicado_sale_entre_ficheros_sin_el_codigo_unico(tmp_path, capsys):
     shutil.copy(EJEMPLOS / "f-0002.xml", tmp_path / "a.xml")
     shutil.copy(EJEMPLOS / "f-0002-bis.xml", tmp_path / "b.xml")
     _, salida = _recuento(capsys, tmp_path)
-    entre = salida.split("Entre ficheros (cuántas veces):")[1]
+    entre = salida.split("Entre archivos (cuántas veces):")[1]
     assert re.search(r"^  ERROR  CU-10 +1 vez  ", entre, re.M)
     assert "F-2026-0002" not in salida and "2026-03-05" not in salida
 

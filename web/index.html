@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Validador de factura electrónica con cada código explicado · Glosa-e</title>
-<meta name="description" content="Valida facturas electrónicas con cada código explicado en castellano. Con los 4 formatos de la ley: Facturae, UBL, CII y EDIFACT, gratis y sin subir el fichero.">
+<title>Glosa-e · Validador y guías de factura electrónica</title>
+<meta name="description" content="Comprueba tu factura electrónica en el navegador. Busca errores, prepara tus pruebas y revisa Facturae, UBL, CII y EDIFACT sin subir archivos.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6 -1 42 42'%3E%3Cstyle%3Eg%7Bstroke:%231c4e80%7D@media (prefers-color-scheme:dark)%7Bg%7Bstroke:%238ab4e0%7D%7D%3C/style%3E%3Cg fill='none' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 7 H8 V33 H16'/%3E%3Cpath d='M25 12 h21'/%3E%3Cpath d='M25 20 h21'/%3E%3Cpath d='M25 28 h13'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="./glosa.css">
 <!-- TEMA: el mismo, letra por letra, en las ocho páginas, y lo comprueba
@@ -48,33 +48,96 @@
 })();
 </script>
 <!-- FIN TEMA -->
-<link rel="alternate" type="application/atom+xml" title="Novedades de Glosa-e" href="./novedades.xml">
-<link rel="alternate" type="application/atom+xml" title="Blog de Glosa-e" href="./bitacora.xml">
+<link rel="alternate" type="application/atom+xml" title="Glosa-e · Cambios del validador" href="./novedades.xml">
+<link rel="alternate" type="application/atom+xml" title="Glosa-e · Guías y casos" href="./bitacora.xml">
 <style>
-/* --- La portada: el titular a un lado, la herramienta al otro -----------
-   Rehecha el 23-09-2026, tras mirarla contra las que hacen lo mismo. La zona
-   de soltar empezaba a 834 px en cualquier escritorio: a 1366x768 no asomaba,
-   y los cinco validadores españoles que siguen en pie ponen la herramienta en
-   la primera pantalla. Ahora va arriba a la derecha, dentro de un folio que
-   enseña antes lo que devuelve: tres glosas de las facturas de muestra. Es la
-   dirección B del repaso, «el folio glosado», y la eligió el titular.
-
-   El testigo acompaña al titular en ancho. En móvil va después de la
-   herramienta, donde se puede leer la medición completa tras ver las acciones. */
-.portada {
-  display: grid; grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
-  gap: 0 2.5rem; align-items: start; padding: 2.5rem 0 2.5rem;
-  grid-template-rows: auto 1fr;
+/* La mesa comparte las variables de glosa.css. El azul se extiende hasta
+   ambos bordes sin ensanchar la página al aparecer la barra de scroll. */
+.portada { padding: 0 0 2rem; isolation: isolate; }
+.portada .presenta {
+  text-align: center; position: relative; color: #fff; padding: 2.55rem 0 7.8rem;
+  background: #163e62; box-shadow: 0 0 0 100vmax #163e62; clip-path: inset(0 -100vmax);
 }
-.portada > #herramienta { grid-column: 2; grid-row: 1 / span 2; }
-.portada > .testigo { grid-column: 1; grid-row: 2; }
-/* El titular dice desde el 19-11-2026 cuántos códigos explica, y es el
-   doble de largo que el de antes. En la columna de 19rem, a 41,6 px, salía en
-   cinco líneas con "factura" sola en una; a 2rem cabe "factura electrónica,"
-   (297 px medidos en el navegador) y sale en cuatro, las mismas que la
-   tarjeta social. A una columna hay sitio, y vuelve a crecer. */
-.portada h1 { font-size: 2rem; line-height: 1.1; }
-.portada .lema { font-size: var(--t2); line-height: 1.55; margin-bottom: 1.4rem; }
+.presenta .ondas {
+  position: absolute; left: 50%; top: 0; width: 100vw; height: 100%;
+  transform: translateX(-50%); pointer-events: none; z-index: -1;
+}
+.portada h1 { font: 550 clamp(1.85rem, 3.6vw, 3rem)/1.16 var(--serif); letter-spacing: -.035em; text-wrap: balance; margin-bottom: .8rem; }
+.portada .lema { color: #e3f1fc; font-size: var(--t2); max-width: none; margin: 0 auto; text-wrap: balance; }
+.portada .lema b { color: inherit; font-weight: 400; }
+.banco-tareas {
+  max-width: 54rem; margin: -5.9rem auto 0; position: relative; background: var(--panel);
+  border: 1px solid var(--borde); border-radius: 1rem; box-shadow: 0 12px 42px -18px #122b4733;
+}
+.tareas { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-bottom: 1px solid var(--borde); }
+.tareas button {
+  display: flex; align-items: center; justify-content: center; gap: .55rem; background: none; position: relative;
+  font: 600 var(--t2)/1.3 var(--sans); color: var(--tinta-2); border: 0; padding: 1.25rem .35rem; cursor: pointer;
+}
+.tareas svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tareas button:hover, .tareas button[aria-selected=true] { color: var(--acento); }
+.tareas button[aria-selected=true]::after { content: ""; position: absolute; inset: auto 9% -1px; height: 3px; background: var(--acento); }
+.banco-tareas :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.tareas button:focus-visible { outline-offset: -5px; border-radius: .8rem; }
+.tarea { padding: 1.65rem 2rem; overflow-wrap: anywhere; }
+.tarea h2 { font: 550 1.6rem/1.24 var(--serif); letter-spacing: -.026em; margin-bottom: .6rem; }
+.tarea p { color: var(--tinta-2); }
+.tarea label, .tarea legend { font-weight: 600; font-size: var(--t1); }
+.tarea select, .tarea input[type="search"] {
+  box-sizing: border-box; width: 100%; padding: .75rem; border: 1px solid var(--borde-fuerte);
+  border-radius: .5rem; font: inherit; background: var(--papel); color: var(--tinta);
+}
+.tarea input { accent-color: var(--acento); }
+.tarea select { margin-top: .35rem; }
+.territorios { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.territorios select { font-size: var(--t2); font-weight: 400; }
+.tarea fieldset { margin: 1rem 0 .5rem; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 1rem; min-width: 0; }
+.tarea legend { padding: 0; margin-bottom: .4rem; }
+.tarea input:is([type=radio],[type=checkbox]) { width: 1.1rem; height: 1.1rem; margin: 0 .5rem .15rem 0; vertical-align: middle; }
+.tarea fieldset label, #lista-preparacion label { font-weight: 400; font-size: var(--t2); }
+.paisaje { margin: -1.65rem -2rem 1.55rem; display: grid; grid-template-columns: 57% 43%; align-items: end; background: #e5eef2; color: #152f47; }
+.paisaje > div { padding: 1.6rem 0 1.6rem 2rem; align-self: center; }
+.paisaje p { font-size: var(--t1); color: #324f65; }
+.paisaje svg { width: 100%; height: auto; }
+[data-tema=oscuro] .paisaje { background: #1b3447; color: var(--tinta); }
+[data-tema=oscuro] .paisaje p { color: var(--tinta-2); }
+.lista-acciones, .busqueda, .codigos-rapidos { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+.busqueda { margin: .4rem 0 1rem; }
+.busqueda input { flex: 1 1 13rem; min-width: 0; }
+.busqueda .boton { margin: 0; }
+.codigos-rapidos { gap: .6rem 1.1rem; margin-bottom: 1rem; font-size: var(--t1); }
+.codigos-rapidos button, .enlace-tarea {
+  padding: 0; background: none; color: var(--acento); border: 0; text-decoration: underline;
+  text-underline-offset: .19em; cursor: pointer; font: inherit;
+}
+.codigos-rapidos button { font: 600 var(--t1) var(--mono); }
+#resultado-codigos details { border-top: 1px solid var(--borde); padding: .85rem 0; }
+#resultado-codigos summary { font-weight: 600; cursor: pointer; color: var(--acento); }
+#resultado-codigos p { margin: .6rem 0; }
+#resultado-codigos > p, #estado-codigos { font-size: var(--t1); }
+#lista-preparacion h3 { font: 550 1.2rem var(--serif); margin: 1rem 0 .55rem; }
+#lista-preparacion label { display: block; margin: .55rem 0; }
+#limite-territorial { background: var(--acento-flojo); border-left: 3px solid var(--acento); padding: .85rem 1rem; font-size: var(--t1); }
+.lista-acciones { margin-top: 1rem; }
+.lista-acciones .boton { margin: 0; }
+@media (max-width: 40rem) {
+  .portada .presenta { padding: 1.65rem 0 5.6rem; }
+  .portada .lema { font-size: var(--t1); }
+  .banco-tareas { margin-top: -4.25rem; }
+  .tareas button { flex-direction: column; padding: .8rem .1rem; gap: .4rem; font-size: .8rem; }
+  .tareas button span { display: none; }
+  .tarea { padding: 1.1rem 1rem; }
+  .tarea h2 { font-size: 1.35rem; }
+  .paisaje { margin: -1.1rem -1rem 1rem; display: block; }
+  .paisaje > div { padding: 1.15rem 1rem 0; }
+  .paisaje svg { display: block; margin: -.5rem 0 0 auto; width: min(85%,17rem); }
+  .territorios { grid-template-columns: minmax(0,1fr); gap: .65rem; }
+  .tarea fieldset { gap: .6rem; }
+}
+@media print {
+  body:has(#panel-preparar:not([hidden]) #lista-preparacion:not([hidden])) :is(body > header, .presenta, .tareas, .testigo, .paisaje, .lista-acciones, main > .envoltorio > :not(.portada), footer, .guia) { display: none; }
+  .banco-tareas { margin: 0; border: 0; box-shadow: none; }
+}
 
 /* El testigo. La forma es la de la glosa del informe: el rótulo en el margen,
    contra un filete, y lo medido al lado. Sin tics verdes ni sellos: un tic
@@ -166,24 +229,13 @@
 .veredicto p.red { margin-top: .6rem; font-size: var(--t0); color: var(--tenue); }
 .veredicto p.red.mal { color: var(--error); font-weight: 600; }
 
-/* --- La herramienta: el folio ---------------------------------------------
-   Un informe de muestra con la zona de soltar dentro, en el sitio de la
-   glosa siguiente: «y aquí, al margen, las de la tuya». Enseña lo que da esto
-   antes de pedir nada, que es lo que hace Squoosh con sus imágenes de prueba;
-   y lo hace con la forma exacta del informe, porque es la forma de la marca.
-   Las glosas son las del informe, `.glosa`, con el margen más estrecho: el
-   folio mide la mitad. */
+/* El folio de muestra y los informes comparten la misma glosa. */
 #herramienta { padding: 0; scroll-margin-top: 5rem; }
-.folio {
-  background: var(--panel); border: 1px solid var(--borde);
-  border-radius: 8px; box-shadow: var(--sombra); overflow: hidden;
-}
-.folio-barra {
-  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
-  gap: .15rem 1rem; padding: .6rem 1.25rem; background: var(--panel-2);
-  border-bottom: 1px solid var(--borde); font-size: var(--t1); color: var(--tenue);
-}
-.folio-barra .rotulo { margin: 0; color: var(--tinta-2); }
+.folio { display: flex; flex-direction: column; }
+.folio-barra { padding: .8rem 1.25rem; border-top: 1px solid var(--borde); text-align: center; font-size: var(--t1); }
+.folio-barra button { background: none; border: 0; font: inherit; color: var(--acento); cursor: pointer; }
+.folio-barra button::after { content: " +"; }
+.folio-barra button[aria-expanded=true]::after { content: " −"; }
 .folio .glosa { grid-template-columns: 8.75rem minmax(0, 1fr); }
 .folio .muestra .glosa:first-child { border-top: 0; }
 .folio .glosa .margen { padding: .75rem 1rem .75rem .75rem; }
@@ -200,27 +252,37 @@
 .folio .dato b { margin-left: auto; font-weight: 600; }
 .folio .mensaje { margin: 0; font-size: var(--t1); line-height: 1.5; color: var(--tinta-2); }
 
-.suelta { display: grid; grid-template-columns: 8.75rem minmax(0, 1fr); border-top: 1px solid var(--borde); }
-.suelta .al-margen {
-  margin: 0; padding: 1.1rem 1rem 1rem .75rem; text-align: right;
-  border-right: 1px solid var(--borde); font-size: var(--t1); line-height: 1.45; color: var(--tenue);
+.suelta .mesa { padding: 1.7rem 2rem 1.1rem; }
+.carga {
+  text-align: center; padding: 1.55rem 1rem; background: color-mix(in srgb,var(--acento-flojo) 60%,var(--panel));
+  border: 1px dashed var(--borde-fuerte); border-radius: .8rem;
 }
-.suelta .mesa { padding: 1rem 1.25rem 1.1rem; }
-/* El nombre de la acción al lado del signo también identifica la zona de suelta. */
-#zona {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start;
-  gap: .6rem 1rem; padding: 1rem 1.15rem 1.1rem;
-  border: 2px dashed var(--borde-fuerte); border-radius: 10px; cursor: pointer;
-  background: var(--papel); transition: background .15s, border-color .15s;
+.carga.encima { background: var(--acento-flojo); border: 1px solid var(--acento); }
+.carga .simbolo {
+  background: var(--panel); color: var(--acento); border-radius: .8rem; padding: .8rem;
+  width: 1.8rem; height: 1.8rem; box-sizing: content-box; box-shadow: var(--sombra);
+  border: 1px solid var(--borde); transform: rotate(-5deg); margin-bottom: .65rem;
 }
-#zona:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
-#zona[aria-disabled="true"] { cursor: progress; opacity: .65; }
-#zona.encima { border-color: var(--acento); background: var(--acento-flojo); }
-#zona .icono { color: var(--acento); padding-top: .15rem; }
-#zona .icono svg { display: block; width: 2.4rem; height: auto; }
-#zona .dice { min-width: 0; }
-#zona .grande { font-size: var(--t3); font-weight: 600; margin: 0 0 .15rem; }
-#zona .chica { font-size: var(--t1); line-height: 1.45; color: var(--tenue); margin: 0; }
+.carga h2 { font: 550 clamp(1.28rem,3vw,1.65rem)/1.22 var(--serif); letter-spacing: -.025em; margin-bottom: .55rem; }
+.carga p, .privada { color: var(--tinta-2); }
+.carga p { margin-bottom: 1.25rem; }
+.elegir, .opciones-carga { display: flex; justify-content: center; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.elegir .boton { margin: 0; min-height: 3rem; padding: .75rem 1.2rem; }
+.elegir .ejemplo-principal { color: var(--acento); background: var(--panel); border: 1px solid var(--borde); }
+.elegir .boton:disabled { cursor: progress; opacity: .72; }
+.privada { text-align: center; font-size: var(--t1); margin: .85rem 0; }
+.privada svg { width: 1.1rem; height: 1.1rem; vertical-align: -.18rem; margin-right: .2rem; }
+.opciones-carga { font-size: var(--t1); gap: .6rem 2rem; }
+.opciones-carga details[open] { flex-basis: 100%; }
+.opciones-carga summary { cursor: pointer; color: var(--acento); }
+.opciones-carga .muestras, .opciones-carga .pegar { margin: 0; min-width: 0; }
+.opciones-carga .muestras ul { margin-top: .75rem; }
+@media (max-width: 40rem) {
+  .carga { padding: 1.25rem .75rem; }
+  .carga p { font-size: var(--t1); }
+  .elegir { display: grid; grid-template-columns: minmax(0,1fr); gap: .55rem; }
+  .elegir .boton { font-size: var(--t1); }
+}
 
 /* Las cuatro muestras: el nombre del fichero, que es lo que se pulsa, y el
    formato al lado, cada una entera y una detrás de otra. En dos columnas el
@@ -270,7 +332,6 @@
 .arranque.listo .riel { display: none; }
 .arranque.fallido .riel { display: none; }
 .arranque button { margin-top: .65rem; }
-.ejemplo-principal { margin-top: .65rem; white-space: normal; }
 
 /* La ficha, debajo de la portada y de la herramienta que describe: una fila
    de campo y valor entre dos filetes, como el «Qué se ha mirado» del informe. */
@@ -281,20 +342,8 @@ main > .envoltorio > .ficha {
 }
 #informe:empty { display: none; }
 
-/* En estrecho, primero el titular, después las acciones y el testigo.
-
-   Y dentro del folio, la zona delante de las glosas. En una columna las tres
-   glosas de muestra ocupaban 765 px a 375 de ancho, y la zona empezaba a 2,05
-   pantallas; a 768×1024 asomaban 62 de sus 159 px. Se mueven solo bloques en
-   los que no hay nada que enfocar —las glosas, su barra y el arranque—, así
-   que el tabulador sigue recorriendo lo que se ve en el orden en que se ve:
-   tests/test_en_un_movil.py lo comprueba. «Al margen» deja de tener glosas
-   encima y se va. */
+/* El orden visual coincide con el DOM, incluso en pantallas estrechas. */
 @media (max-width: 54rem) {
-  .portada { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 1.75rem; }
-  .portada > #herramienta, .portada > .testigo { grid-column: auto; grid-row: auto; }
-  .portada h1 { font-size: clamp(2rem, 4.4vw, 2.6rem); max-width: 34rem; }
-  .portada .lema { max-width: 34rem; }
   main > .envoltorio > .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .folio { display: flex; flex-direction: column; }
   .folio .suelta { order: 1; border-top: 0; grid-template-columns: minmax(0, 1fr); }
@@ -307,17 +356,22 @@ main > .envoltorio > .ficha {
    come media pantalla. El testigo no: cabe en su fila igual que en ancho, que
    allí va en una columna de 19rem, más estrecha que un móvil. */
 @media (max-width: 34rem) {
-  .portada { padding-top: 1.5rem; gap: 1.25rem; }
   .suelta .mesa { padding: 1rem; }
 }
 
 
-/* --- El informe ----------------------------------------------------------
-   Pasado a limpio el 23-09-2026. El veredicto era una tarjeta con una raya de
-   color a un lado y la cuenta en pastillas; ahora es una frase, en la letra de
-   los titulares, con la cuenta dentro. Y debajo, antes de ninguna glosa, lo
-   que se ha mirado en cada una de las tres partes, que antes iba al final. */
-#informe { margin-top: 2rem; scroll-margin-top: 5rem; }
+/* El informe y el testigo de privacidad. */
+.portada .testigo { max-width: 54rem; margin: 1.5rem auto 0; }
+@media (min-width: 44rem) {
+  .testigo dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; }
+  .testigo dl > div { display: block; }
+  .testigo dt { text-align: left; }
+  .testigo dd { padding: 0; border: 0; }
+}
+#informe { margin: 0; padding: clamp(1rem,3vw,2rem); scroll-margin-top: 5rem; border-top: 2px solid var(--acento); }
+#informe .glosa .margen { padding-inline-start: .65rem; border-left: 2px solid var(--borde-fuerte); }
+#informe .glosa.error .margen { border-color: var(--error); }
+#informe .glosa.aviso .margen { border-color: var(--aviso); }
 .veredicto { margin-bottom: 1.5rem; }
 .veredicto .cabeza {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .75rem;
@@ -426,16 +480,6 @@ details.documento > summary > header .estado { grid-column: 1; }
 .recuento p, .recuento li { font-size: var(--t1); line-height: 1.5; color: var(--tinta-2); }
 .recuento p { margin: .45rem 0; }
 .recuento .recuento-total { font-size: var(--t2); font-weight: 600; color: var(--tinta); }
-.recuento h4 { font-size: var(--t2); line-height: 1.4; margin: 1rem 0 .25rem; color: var(--tinta); }
-.recuento .recuento-filas { margin: .3rem 0 .65rem; padding: 0; list-style: none; }
-.recuento .recuento-filas li {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .65rem;
-  align-items: baseline; padding: .4rem 0; border-bottom: 1px solid var(--borde);
-}
-.recuento .recuento-filas li > :first-child { overflow-wrap: anywhere; }
-.recuento .codigo { color: var(--acento); font: 600 var(--t1)/1.45 var(--mono); }
-.recuento .recuento-cantidad { text-align: right; font-variant-numeric: tabular-nums; }
-.recuento .recuento-repeticiones { grid-column: 1 / -1; color: var(--tenue); }
 .recuento details { border-top: 1px solid var(--borde); }
 .recuento summary {
   padding: .65rem 0; cursor: pointer; color: var(--acento);
@@ -591,11 +635,7 @@ details.documento > summary > header .estado { grid-column: 1; }
 }
 .compruebalo b { color: var(--tinta); }
 
-/* --- El escalon de pago -------------------------------------------------- */
-.escalon { background: var(--panel-2); border: 1px solid var(--borde); border-radius: 12px; padding: 2rem; }
-.escalon h2 { font: 400 var(--t4)/1.2 var(--serif); margin-bottom: .7rem; }
-.escalon h3 { font-size: var(--t2); font-weight: 600; margin: 1.4rem 0 .5rem; }
-.escalon-lista { margin: 0 0 1rem; padding-left: 1.3rem; display: grid; gap: .45rem; max-width: 44rem; color: var(--tinta-2); }
+/* Acciones de la portada */
 .boton {
   display: inline-block; background: var(--acento); color: var(--sobre-acento); text-decoration: none;
   padding: .7rem 1.4rem; border-radius: 8px; font-weight: 600; font-size: var(--t2);
@@ -604,73 +644,60 @@ details.documento > summary > header .estado { grid-column: 1; }
 .boton:hover { filter: brightness(1.08); }
 
 
-/* --- Las preguntas -------------------------------------------------------
-   Vienen de `preguntas.html`, que era una página aparte y ahora vive al
-   final de esta. Se mudaron enteras porque una página de preguntas a la
-   que hay que ir es una página que no se lee: quien acaba de ver su
-   primer informe tiene las dudas **ahí**, no dentro de un menú. */
-/* Pregunta y respuesta con el mismo gesto que la glosa del informe: lo que se
-   pregunta a la izquierda contra un filete, la respuesta al lado. No es
-   decoración: es la misma forma para la misma relación —una afirmación corta y
-   lo que hay detrás—, y quien viene del informe la reconoce. */
-/* Las dos medidas de la retícula viven aquí porque las usan tres reglas: la
-   del <summary>, que es quien de verdad reparte las columnas, y la de la
-   respuesta, que se indenta a mano hasta donde empieza la segunda.
-
-   Y se indenta a mano por un fallo que se vio abriendo la primera pregunta en
-   el sitio montado: la respuesta salía en 266 px debajo de la pregunta, no en
-   los 594 de al lado. `<details>` ya no entrega sus hijos al grid del padre
-   —los navegadores nuevos los envuelven en `::details-content`—, así que lo
-   que se colocaba en la columna 2 era esa caja invisible y la respuesta se
-   quedaba donde cayera. Con el grid solo en el <summary> no hay nada que
-   suponer. */
-.qa { display: grid; gap: 0; max-width: 52rem; --columna: 15rem; --hueco: 1.5rem; }
-.qa > details {
-  border-top: 1px dashed var(--borde); scroll-margin-top: 5rem;
+/* Las preguntas no dependen de los iconos ni de las columnas del menú. */
+#preguntas .titulo { margin-bottom: 1.35rem; }
+.qa {
+  background: var(--panel); border: 1px solid var(--borde);
+  border-radius: var(--radio); overflow-wrap: anywhere;
 }
-.qa > details:first-child { border-top: 0; }
-.qa summary {
-  display: grid; grid-template-columns: var(--columna) 1fr;
-  column-gap: var(--hueco); cursor: pointer; list-style: none;
+.qa > details + details { border-top: 1px solid var(--borde); }
+.qa > details:first-child { border-radius: var(--radio) var(--radio) 0 0; }
+.qa > details:last-child { border-radius: 0 0 var(--radio) var(--radio); }
+.qa summary, #preguntas .grupo-faq > summary {
+  display: flex; align-items: center; gap: 1rem; cursor: pointer; list-style: none;
+  padding: 1.05rem 1.25rem; min-height: 3.6rem; border-radius: inherit;
 }
-.qa summary::-webkit-details-marker { display: none; }
-.qa summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; border-radius: 4px; }
-.qa h3 {
-  font: 400 var(--t3)/1.3 var(--serif); text-align: right;
-  color: var(--tinta); margin: 0; padding: 1.1rem 0;
+#preguntas summary::-webkit-details-marker { display: none; }
+#preguntas summary:focus-visible { outline: 2px solid var(--acento); outline-offset: -3px; }
+.qa h3 { flex: 1; min-width: 0; font: 500 var(--t3)/1.45 var(--serif); color: var(--tinta); margin: 0; }
+.qa summary:hover h3, .qa details[open] h3 { color: var(--acento); }
+.qa summary:hover { background: var(--acento-flojo); }
+.qa .a { display: flex; align-items: center; gap: 1.1rem; max-width: 43%; }
+.qa .galon {
+  flex: none; width: 1rem; height: .65rem; color: var(--acento);
+  fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round;
 }
-.qa summary:hover h3 { color: var(--acento); }
-
-/* El filete va en los hijos y no en el <summary>, que si no se corta arriba y
-   abajo por su relleno y la línea del margen aparece a trozos. Así baja
-   entero desde la pregunta hasta el final de la respuesta abierta. */
-.qa .a {
-  display: flex; align-items: center; gap: .7rem; padding: 1.1rem 0;
-  border-left: 2px solid var(--borde); padding-left: 1.5rem; margin-left: -1.6rem;
+#preguntas .grupo-faq > summary { justify-content: space-between; padding-inline: .2rem 1.4rem; }
+.grupo-faq > summary::after {
+  content: ""; flex: none; width: .55rem; height: .55rem;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
-.qa .a .galon { margin-left: auto; color: var(--tenue); }
+.grupo-faq[open] > summary::after { transform: rotate(225deg); }
 .qa details[open] .galon { transform: rotate(180deg); }
-.qa .r {
-  margin-left: calc(var(--columna) + var(--hueco) - 1.6rem);
-  border-left: 2px solid var(--borde);
-  padding-left: 1.5rem; padding-bottom: 1.4rem;
+@media (prefers-reduced-motion: no-preference) {
+  .qa .galon, .grupo-faq > summary::after { transition: transform .18s ease; }
 }
+.qa .r { max-width: 76ch; padding: 0 1.25rem 1.4rem; }
+.qa .r p { color: var(--tinta-2); margin: 0 0 .85rem; }
 .qa .r p:last-child { margin-bottom: 0; }
-.qa .r p { color: var(--tinta-2); }
 .qa .r b { color: var(--tinta); font-weight: 600; }
 .qa .r code { font-family: var(--mono); font-size: var(--t1); }
-
-/* La respuesta corta, arriba y en una palabra. Quien busca «¿esto certifica?»
-   quiere el sí o el no antes del párrafo. */
-.corta {
-  display: inline-block; font-size: var(--t0); text-transform: uppercase;
-  letter-spacing: .08em; font-weight: 700; padding: .15rem .5rem;
-  border-radius: 999px; border: 1px solid currentColor; margin-bottom: .5rem;
+.qa .corta {
+  display: inline-block; font: 600 var(--t1)/1.4 var(--sans);
+  padding: .22rem .65rem; border-radius: .65rem;
+  color: var(--nota); background: var(--nota-flojo);
 }
-.corta.no { color: var(--error); }
-.corta.si { color: var(--bien); }
-.corta.depende { color: var(--aviso); }
-.corta.dato { color: var(--nota); }
+.qa .corta.no { color: var(--error); background: var(--error-flojo); }
+.qa .corta.si { color: var(--bien); background: var(--bien-flojo); }
+.qa .corta.depende { color: var(--aviso); background: var(--aviso-flojo); }
+@media (max-width: 46rem) {
+  .qa summary { display: grid; grid-template-columns: minmax(0,1fr) 1rem; gap: .55rem .75rem; padding: 1rem; }
+  .qa h3 { font-size: 1.05rem; }
+  .qa .a { display: contents; }
+  .qa .corta { grid-column: 1; justify-self: start; }
+  .qa .galon { grid-column: 2; grid-row: 1 / 3; }
+  .qa .r { padding: 0 1rem 1.1rem; }
+}
 
 /* Lo último de la bitácora. Lo rellena el montaje (`_con_lo_ultimo`), así
    que en `web/` servido a secas no sale: el hueco es un comentario. La forma
@@ -687,50 +714,189 @@ details.documento > summary > header .estado { grid-column: 1; }
 .ultimas b { display: block; margin: .3rem 0 .25rem; font: 400 var(--t3)/1.3 var(--serif); color: var(--tinta); }
 .ultimas span { display: block; color: var(--tinta-2); font-size: var(--t1); }
 
-@media (max-width: 46rem) {
-  .qa > details, .qa summary { grid-template-columns: 1fr; }
-  .qa h3 { text-align: left; padding-bottom: .3rem; }
-  .qa .a { padding: 0 0 1.1rem; margin-left: 0; padding-left: 0; border-left: 0; }
-  .qa .r { margin-left: 0; padding-left: 1rem; }
+/* Lectura para una factura. El índice del lote usa el mismo detalle. */
+#informe { overflow-wrap: anywhere; }
+#informe :is(#revision, #lectura, #archivo-titulo, #recuento-titulo, #titulo-informe) { scroll-margin-top: 5.7rem; }
+#informe .veredicto { padding: 0; margin: 0 0 1rem; background: transparent; border: 0; }
+#informe .veredicto .de { font-size: var(--t1); }
+#informe .veredicto h3 { font: 550 clamp(1.55rem, 3vw, 2.2rem)/1.22 var(--serif); letter-spacing: -.025em; }
+#informe .veredicto.no h3 { color: var(--tinta); }
+#informe .aclaracion-perfil { margin: .65rem 0; padding: .75rem; background: var(--aviso-flojo); border-left: 3px solid var(--aviso); font-size: var(--t1); }
+.metricas {
+  margin: .9rem 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+  border: 1px solid var(--borde); border-radius: .75rem; overflow: hidden;
+}
+.metricas.individual { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.metricas > div { display: flex; align-items: center; gap: .75rem; padding: .9rem 1.1rem; }
+.metricas > div + div { border-left: 1px solid var(--borde); }
+.metricas span { font: 600 var(--t1)/1.3 var(--sans); }
+.metricas b { font: 550 1.8rem/1.15 var(--serif); font-variant-numeric: tabular-nums; }
+.metricas.individual > div:first-child { color: var(--error); }
+.metricas.individual > div:nth-child(2) { color: var(--aviso); }
+.metricas.lote { background: #173d64; color: white; border: none; }
+.metricas.lote > div { flex-direction: column; align-items: start; gap: .25rem; border-color: #ffffff36; }
+.metricas.lote > div:nth-child(2) b { color: #ffc095; }
+.metricas.lote > div:nth-child(3) b { color: #95eddb; }
+#ver-correccion, #copiar-recuento { color: var(--sobre-acento); background: var(--acento); border-color: var(--acento); }
+#informe .acciones-informe { gap: .55rem; }
+#informe .partes { margin: 0; }
+#informe .partes > summary { cursor: pointer; font: 600 var(--t1)/1.55 var(--sans); color: var(--acento); margin: .5rem 0; }
+#informe .partes > summary span { display: inline-block; margin-right: 1rem; }
+#informe .partes > summary b { display: inline; font: inherit; }
+#informe .partes > summary .error { color: var(--error); }
+#informe .partes > summary .aviso { color: var(--aviso); }
+#informe .partes[open] > summary { margin-bottom: 1rem; }
+.saltos-informe { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.5rem; border-bottom: 1px solid var(--borde); margin: 1rem 0; }
+.saltos-informe a, .volver-informe { font: 600 var(--t1)/1.4 var(--sans); padding: .6rem 0; display: inline-block; }
+.saltos-informe a { text-decoration: none; border-bottom: 3px solid transparent; }
+.saltos-informe a:hover, .saltos-informe a:focus-visible { border-color: currentColor; }
+#revision { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1rem; margin-bottom: 1.5rem; align-items: start; }
+#lectura, .indice-revision, .graficos-recuento > div {
+  border: 1px solid var(--borde); border-radius: .8rem; background: var(--panel);
+}
+#lectura { padding: 1.35rem; }
+#lectura h4 { font: 550 1.4rem/1.25 var(--serif); margin: 1.1rem 0 .65rem; letter-spacing: -.02em; }
+#lectura p { margin: .6rem 0; line-height: 1.55; }
+.revision-una #lectura { border-radius: 3px; border-top: 3px solid var(--acento); position: relative; box-shadow: var(--sombra); }
+.revision-una #lectura::after { content: ""; position: absolute; right: 0; top: 0; border: .65rem solid; border-color: var(--panel-2) var(--panel-2) var(--borde) var(--borde); }
+.cabecera-lectura { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; font-size: var(--t1); }
+.cabecera-lectura .codigo, .opciones-indice b { font: 600 var(--t1)/1.45 var(--mono); }
+.cabecera-lectura > :last-child { margin-left: auto; color: var(--tenue); font-size: var(--t0); }
+.tipo-incidencia { display: inline-block; background: var(--nota-flojo); color: var(--nota); font: 650 var(--t0)/1.45 var(--sans); padding: .18rem .5rem; border-radius: .35rem; text-transform: capitalize; }
+.tipo-incidencia.error { background: var(--error-flojo); color: var(--error); }
+.tipo-incidencia.aviso { background: var(--aviso-flojo); color: var(--aviso); }
+.comparacion { display: flex; gap: 1rem; margin: 1.1rem 0; padding: 1rem 0; border-block: 1px solid var(--borde); }
+.comparacion > div { flex: 1; min-width: 0; }
+.comparacion > div + div { border-left: 1px solid var(--borde); padding-left: 1rem; }
+.comparacion dt { font: 600 var(--t0)/1.4 var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-2); }
+.comparacion dd { margin: .35rem 0 0; font: 550 var(--t2)/1.45 var(--mono); }
+.ayuda-lectura { padding: .85rem 1rem; border-radius: .5rem; background: var(--acento-flojo); color: var(--tinta-2); font-size: var(--t1); }
+.ayuda-lectura b { display: block; margin-bottom: .25rem; color: var(--acento); }
+.origen-lectura { font-size: var(--t1); color: var(--tenue); }
+#revision button, #informe .tabla-codigos button, #informe .filtros-recuento button {
+  padding: .45rem .65rem; cursor: pointer; font: 600 var(--t1)/1.4 var(--sans); color: var(--acento);
+  background: var(--panel); border: 1px solid var(--borde); border-radius: .45rem; margin: 0;
+}
+#revision button:disabled { opacity: .55; cursor: default; }
+#revision button:not(:disabled):hover, #informe .tabla-codigos button:hover, #informe .filtros-recuento button:hover { background: var(--acento-flojo); border-color: var(--acento); }
+.pasos-lectura { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; padding-top: .9rem; border-top: 1px solid var(--borde); font-size: var(--t1); }
+#revision #quitar-filtro { margin-top: .65rem; }
+.indice-revision { overflow: hidden; }
+.cabecera-indice { padding: 1rem 1rem .45rem; }
+.cabecera-indice h4 { margin: 0; font: 550 1.1rem/1.3 var(--serif); }
+#indice-incidencias { padding: .5rem; }
+.opciones-indice { max-height: 26rem; overflow: auto; position: relative; }
+#revision .opciones-indice button { display: block; width: 100%; text-align: left; color: var(--tinta); border: 1px solid transparent; font-weight: 400; padding: .65rem; overflow-wrap: anywhere; }
+#revision .opciones-indice button[aria-current] { border-color: var(--acento); background: var(--acento-flojo); }
+.opciones-indice button:focus-visible { outline-offset: -3px; }
+.opciones-indice b { color: var(--acento); }
+.opciones-indice span, .opciones-indice small { display: block; }
+.opciones-indice small { font-size: var(--t0); color: var(--tenue); }
+#revision.revision-lote { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0; align-items: stretch; }
+.revision-lote .cabecera-indice { padding-bottom: 1rem; color: white; background: #17494d; }
+.revision-lote .indice-revision { border-radius: .8rem 0 0 .8rem; }
+.revision-lote #lectura { border-radius: 0 .8rem .8rem 0; border-left: 0; }
+#buscar-incidencia { display: block; width: 100%; margin-top: .7rem; border-radius: .4rem; padding: .6rem; font: var(--t2) var(--sans); background: var(--panel); color: var(--tinta); border: 1px solid var(--borde-fuerte); }
+#archivo-titulo { margin: 1.35rem 0 .75rem; font: 550 1.3rem/1.3 var(--serif); }
+#informe .recuento { max-width: none; }
+.graficos-recuento { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem; margin: 1rem 0; }
+.graficos-recuento > div { padding: 1rem; }
+.graficos-recuento h4 { margin: 0; }
+.barra-dato { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) auto; align-items: center; gap: .7rem; margin-top: .65rem; font-size: var(--t1); font-variant-numeric: tabular-nums; }
+.barra-dato meter { width: 100%; height: .6rem; border: none; background: var(--borde); border-radius: 1rem; overflow: hidden; --barra: var(--acento); }
+.barra-dato.error meter { --barra: var(--error); }
+.barra-dato.aviso meter { --barra: var(--aviso); }
+.barra-dato.formato meter { --barra: var(--bien); }
+.barra-dato meter::-webkit-meter-bar { background: var(--borde); border: 0; height: .6rem; }
+.barra-dato meter::-webkit-meter-optimum-value { background: var(--barra); }
+.barra-dato meter::-moz-meter-bar { background: var(--barra); }
+.filtros-recuento { display: flex; gap: .4rem; flex-wrap: wrap; }
+#informe .filtros-recuento button[aria-pressed=true] { background: var(--acento); color: var(--sobre-acento); }
+.tabla-codigos { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--t1); }
+.tabla-codigos th, .tabla-codigos td { text-align: right; padding: .62rem .3rem; border-bottom: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
+.tabla-codigos th:first-child { width: 55%; text-align: left; }
+.tabla-codigos thead { background: var(--panel-2); }
+.tabla-codigos .tipo-incidencia { margin-right: .5rem; }
+@media (min-width: 48rem) {
+  .revision-una .indice-revision { grid-column: 2; grid-row: 1; }
+  .revision-una #lectura { grid-column: 1; grid-row: 1; }
+}
+@media (max-width: 47.99rem) {
+  #revision, #revision.revision-lote, .graficos-recuento { grid-template-columns: minmax(0,1fr); }
+  #revision .indice-revision { border-radius: .8rem .8rem 0 0; }
+  #revision #lectura { border: 1px solid var(--borde); border-top: 3px solid var(--acento); border-radius: 0 0 .8rem .8rem; }
+  .opciones-indice { max-height: 10rem; }
+  #revision { gap: 0; }
+  .metricas.lote { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .metricas.lote > div:nth-child(3) { border-left: 0; }
+  .metricas.lote > div:nth-child(n+3) { border-top: 1px solid #ffffff36; }
+}
+@media (max-width: 36rem) {
+  #informe { padding: .9rem; }
+  .metricas > div { padding: .65rem .4rem; flex-direction: column; gap: .25rem; }
+  .metricas.lote > div { padding-left: .75rem; }
+  .metricas b { font-size: 1.4rem; }
+  .metricas span { font-size: .8rem; }
+  .saltos-informe { gap: .75rem; }
+  #lectura { padding: .9rem; }
+  .comparacion { flex-direction: column; }
+  .comparacion > div + div { padding: 0; border: none; }
+  .tabla-codigos th:first-child { width: auto; }
+  .tabla-codigos th:not(:first-child), .tabla-codigos td { width: 3.5rem; font-size: .74rem; padding: .45rem .1rem; }
+  .tabla-codigos .codigo { display: block; font-size: .78rem; }
+  #revision .pasos-lectura button { padding: .45rem .35rem; font-size: .78rem; }
+  #informe .tabla-codigos button { padding: .4rem; }
+}
+@media print {
+  #revision, .saltos-informe, .volver-informe, .filtros-recuento, #informe button { display: none; }
 }
 </style>
 </head>
-<body>
+<body class="vista-index">
 
 <header>
   <div class="envoltorio barra">
     <a class="marca" href="./"><span class="nombre">Glosa-e</span></a>
-    <!-- MENU: este bloque es el mismo, letra por letra, en las ocho
-         páginas. Que lo siga siendo lo comprueba tests/test_documentacion.py:
-         ocho copias de un menú se separan solas, y entonces cada página dice
-         que el sitio tiene una cosa distinta. Las entradas de la bitácora no
-         se cuentan aquí: salen de `bitacora.html`, que es su plantilla, así
-         que llevan este mismo bloque por construcción y no por acordarse.
-
-         Son las mismas cinco entradas dos veces: en la barra, a la vista, y
-         en la pestaña que se abre en el móvil, donde la barra no cabe. Cada
-         ancho enseña una y esconde la otra. Desde el 25-10-2026. -->
-    <nav class="principal" aria-label="Principal">
-      <a href="./">Validar</a>
-      <a href="./incidencias.html">Qué significa cada aviso</a>
-      <a href="./sobre.html">Sobre Glosa-e</a>
-      <a href="./bitacora.html">Blog</a>
-      <a class="escribeme" href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20">Contacto</a>
+    <!-- MENU: los cuatro grupos del pie comparten una lista para ratón y móvil. -->
+    <details class="menu"><summary aria-controls="navegacion">Menú</summary></details>
+    <nav class="principal" id="navegacion" aria-label="Principal">
+      <details class="grupo" name="seccion">
+        <summary>Herramientas</summary>
+        <div class="destinos">
+          <a href="./#tab-validar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M8 14l3 3 5-6"/></svg><span><b>Validar</b><small>Una factura o un lote</small></span></a>
+          <a href="./#tab-preparar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h11l-3-3m3 3-3 3M18 17H7l3-3m-3 3 3 3"/></svg><span><b>Prepararme</b><small>Prueba el envío o la recepción</small></span></a>
+          <a href="./#tab-errores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6 M10 7v3m0 3h.01"/></svg><span><b>Resolver errores</b><small>Busca el mensaje de tu informe</small></span></a>
+          <a href="./incidencias.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4z M4 10h16M9 5v15"/></svg><span><b>Catálogo de códigos</b><small>Consulta las fichas por referencia</small></span></a>
+        </div>
+      </details>
+      <details class="grupo" name="seccion">
+        <summary>Proyecto</summary>
+        <div class="destinos">
+          <a href="./sobre.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 11v5 M12 7h.01"/></svg><span><b>Sobre Glosa-e</b><small>Qué comprueba Glosa-e y cómo</small></span></a>
+          <a href="./banco.html#desarrolladores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16"/></svg><span><b>Para desarrolladores</b><small>Ejemplos para tu integración</small></span></a>
+          <a href="./banco.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8 M10 3v6L4 19q0 2 2 2h12q2 0 2-2L14 9V3M8 14h8"/></svg><span><b>Banco de pruebas</b><small>Ejecuta las pruebas en tu navegador</small></span></a>
+          <a href="./legal.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M9 12l2 2 4-4"/></svg><span><b>Aviso legal y privacidad</b><small>Cómo se tratan tus datos</small></span></a>
+        </div>
+      </details>
+      <details class="grupo" name="seccion">
+        <summary>Recursos</summary>
+        <div class="destinos">
+          <a href="./sobre.html#cobertura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2q-8 10 0 20 8-10 0-20"/></svg><span><b>Cobertura</b><small>Formatos, perfiles y países</small></span></a>
+          <a href="./bitacora.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span><b>Guías y casos</b><small>Aprende con facturas de ejemplo</small></span></a>
+          <a href="./novedades.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg><span><b>Cambios del validador</b><small>Cambios por fecha y código</small></span></a>
+          <a href="./#preguntas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-6 4z M9.5 9a2.5 2.5 0 1 1 4 2L12 12 M12 14.5h.01"/></svg><span><b>Preguntas frecuentes</b><small>Formatos, resultados y privacidad</small></span></a>
+        </div>
+      </details>
+      <details class="grupo" name="seccion">
+        <summary>Contacto</summary>
+        <div class="destinos">
+          <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg><span><b>Escribir por correo</b><small>Evita adjuntar facturas reales</small></span></a>
+          <a href="https://x.com/glosa_e" rel="me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5l11 16h-5zM4 20l6.7-7.6M13 11l6-7"/></svg><span><b>Glosa-e en X</b><small>@glosa_e</small></span></a>
+          <a href="https://www.linkedin.com/in/dunior-hernandez-martinez" rel="me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v11 M4 4v.5 M10 9v11 M10 14a5 5 0 0 1 10 0v6"/></svg><span><b>LinkedIn</b><small>Dunior Hernández Martínez</small></span></a>
+          <a href="https://www.linkedin.com/newsletters/7526243401491726336/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9h10 M7 14h7"/></svg><span><b>La glosa del mes</b><small>Boletín en LinkedIn</small></span></a>
+        </div>
+      </details>
     </nav>
-    <details class="menu">
-      <summary>
-        <span>Menú</span>
-        <svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>
-        <span class="tapa"></span>
-      </summary>
-      <nav aria-label="Principal">
-        <a href="./"><b>Validar</b><span>Suelta una factura y lee el informe.</span></a>
-        <a href="./incidencias.html"><b>Qué significa cada aviso</b><span>Cada código que puede salir, con la norma de la que sale.</span></a>
-        <a href="./sobre.html"><b>Sobre Glosa-e</b><span>Qué hace, qué no hace y por qué es gratis.</span></a>
-        <a href="./bitacora.html"><b>Blog</b><span>Lo que se va midiendo, con la fecha y la fuente al lado.</span></a>
-        <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20"><b>Contacto</b><span>Dudas, fallos que veas y propuestas. Se abre tu programa de correo.</span></a>
-      </nav>
-    </details>
     <button type="button" class="tema" aria-label="Tema oscuro" aria-pressed="false">
       <svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
       <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>
@@ -744,29 +910,86 @@ details.documento > summary > header .estado { grid-column: 1; }
 
     <div class="portada">
       <div class="presenta">
-        <h1><!--cifra-->438<!--/cifra--> códigos de la factura electrónica,<br>cada uno con su ficha en castellano.</h1>
-        <p class="lema"><b>Lo que dice tu factura, y lo que no se ha podido comprobar.</b>
-        Si programas facturación, cada aviso te dice de qué regla sale. Si
-        facturas, te llevas una hoja para pasársela a tu proveedor. Suelta un
-        fichero: gratis y sin registro.</p>
-
+        <svg class="ondas" aria-hidden="true" viewBox="0 0 1440 370" preserveAspectRatio="none" fill="none" stroke="#75bee3" opacity=".32">
+          <path d="M-10 43C231 50 246 473 611 356S1235 50 1451 5 M-10 51C231 52 246 470 611 353S1235 61 1451 13 M-10 59C231 54 246 467 611 350S1235 72 1451 21 M-10 67C231 56 246 464 611 347S1235 83 1451 29 M-10 75C231 58 246 461 611 344S1235 94 1451 37 M-10 83C231 60 246 458 611 341S1235 105 1451 45 M-10 91C231 62 246 455 611 338S1235 116 1451 53 M-10 99C231 64 246 452 611 335S1235 127 1451 61 M-10 107C231 66 246 449 611 332S1235 138 1451 69 M-10 115C231 68 246 446 611 329S1235 149 1451 77 M-10 123C231 70 246 443 611 326S1235 160 1451 85 M-10 131C231 72 246 440 611 323S1235 171 1451 93 M-10 139C231 74 246 437 611 320S1235 182 1451 101 M-10 147C231 76 246 434 611 317S1235 193 1451 109 M-10 155C231 78 246 431 611 314S1235 204 1451 117 M-10 163C231 80 246 428 611 311S1235 215 1451 125 M-10 171C231 82 246 425 611 308S1235 226 1451 133 M-10 179C231 84 246 422 611 305S1235 237 1451 141 M-10 187C231 86 246 419 611 302S1235 248 1451 149 M-10 195C231 88 246 416 611 299S1235 259 1451 157 M-10 203C231 90 246 413 611 296S1235 270 1451 165 M-10 211C231 92 246 410 611 293S1235 281 1451 173 M-10 219C231 94 246 407 611 290S1235 292 1451 181 M-10 227C231 96 246 404 611 287S1235 303 1451 189 M-10 235C231 98 246 401 611 284S1235 314 1451 197 M-10 243C231 100 246 398 611 281S1235 325 1451 205 M-10 251C231 102 246 395 611 278S1235 336 1451 213 M-10 259C231 104 246 392 611 275S1235 347 1451 221"/>
+        </svg>
+        <h1>Valida tu factura electrónica<br>y consulta los <!--cifra-->438<!--/cifra--> códigos.</h1>
+        <p class="lema"><b>Revisa tu factura en tu dispositivo y descubre qué debes corregir.</b><span class="formatos-portada">Facturae · UBL · CII · EDIFACT</span></p>
       </div>
-
-      <section id="herramienta" aria-label="Validar una factura">
-        <noscript><p>Para validar archivos o probar un ejemplo, activa JavaScript en el navegador.</p></noscript>
+      <div class="banco-tareas">
+        <div class="tareas" role="tablist" aria-label="Herramientas" hidden>
+          <button type="button" role="tab" id="tab-validar" aria-controls="herramienta" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H5V2h1 M14 2v6h5 M9 12h6M9 16h4"/></svg>Validar
+          </button>
+          <button type="button" role="tab" id="tab-preparar" aria-controls="panel-preparar" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l2 2 4-5M12 6h9M3 13l2 2 4-5M12 13h9M3 20h5M12 20h9"/></svg>Prepararme
+          </button>
+          <button type="button" role="tab" id="tab-errores" aria-controls="panel-errores" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M16 16l6 6"/></svg>Resolver errores
+          </button>
+        </div>
+      <section id="herramienta" role="tabpanel" aria-labelledby="tab-validar">
+        <noscript><p>Para comprobar un archivo o preparar la lista, activa JavaScript. También puedes <a href="./incidencias.html">leer las fichas de errores</a>.</p></noscript>
         <div class="folio">
-          <div class="folio-barra">
-            <span class="rotulo">Así sale el informe</span>
-            <span>Tres glosas de las facturas de muestra, resumidas</span>
+          <div class="suelta" id="entradas-validacion" hidden>
+            <div class="mesa">
+              <div id="zona" class="carga">
+                  <svg class="simbolo" viewBox="0 0 48 40" xmlns="http://www.w3.org/2000/svg" fill="none"
+                       stroke="currentColor" stroke-width="3" stroke-linecap="round"
+                       stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 7 H8 V33 H16"/>
+                    <path d="M25 12 h21"/><path d="M25 20 h21"/><path d="M25 28 h13"/>
+                  </svg>
+                <h2>Revisa una factura o un lote</h2>
+                <p id="modo-archivo">Arrastra aquí los archivos o elígelos en tu dispositivo.</p>
+                <div class="elegir">
+                  <button type="button" class="boton" id="elegir-archivo" aria-describedby="modo-archivo privacidad-local">Elegir archivo</button>
+                  <input type="file" id="fichero" accept=".xml,.xsig,.edi,.edifact,.txt" hidden multiple>
+                  <button type="button" class="boton ejemplo-principal" id="ejemplo-principal" data-ejemplo="f-0006.xml">Probar con una factura de ejemplo</button>
+                </div>
+              </div>
+              <p class="privada" id="privacidad-local">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>
+                Tus archivos se procesan en tu dispositivo. <a href="./legal.html#privacidad" target="_blank" rel="noopener">Privacidad</a>
+              </p>
+              <div class="opciones-carga">
+              <details class="muestras">
+                <summary>Ejemplos por formato</summary>
+                <ul>
+                  <li><button type="button" data-ejemplo="fe-0001.xml">fe-0001.xml</button> <span>Facturae firmada</span></li>
+                  <li><button type="button" data-ejemplo="f-0006.xml">f-0006.xml</button> <span>UBL</span></li>
+                  <li><button type="button" data-ejemplo="cii-A-0001.xml">cii-A-0001.xml</button> <span>CII</span></li>
+                  <li><button type="button" data-ejemplo="edi-0001.edi">edi-0001.edi</button> <span>EDIFACT</span></li>
+                </ul>
+                <p><a href="./bitacora-tres-pruebas-con-glosa-e.html">Seguir tres ejercicios con otros archivos</a></p>
+              </details>
+              <details class="pegar" id="pegar">
+                <summary>Pegar XML o EDIFACT</summary>
+                <textarea id="pegado" rows="7" spellcheck="false" autocomplete="off"
+                          autocapitalize="off" aria-label="El texto de la factura"
+                          placeholder="La factura entera: el XML desde &lt;?xml, o el EDIFACT desde UNA o UNB."></textarea>
+                <div class="acciones">
+                  <button type="button" id="validar-pegado" disabled>Validar texto</button>
+                  <span>El texto se procesa en este dispositivo.</span>
+                </div>
+              </details>
+              </div>
+            </div>
           </div>
 
-          <!-- Tres glosas de verdad, escritas a mano pero no inventadas: el
-               código, la gravedad, la norma, el campo, lo que tiene y cada
-               frase salen tal cual de validar la muestra que dice
-               `data-ejemplo`, y tests/test_portada.py lo comprueba contra el
-               validador. Un error, un aviso y una nota, porque las tres
-               gravedades son lo que hay que ver para saber qué da esto. -->
-          <div class="muestra" role="group" aria-label="Tres glosas de las facturas de muestra">
+          <div class="arranque" id="arranque" hidden>
+            <div class="cabeza" role="status">
+              <strong id="arranque-titulo">El validador se descargará al empezar</strong>
+              <span id="arranque-nota">Después podrás validar sin conexión mientras mantengas abierta esta página.</span> <a href="./legal.html#sin-conexion">Cómo comprobarlo</a>
+            </div>
+            <button type="button" class="boton" id="reintentar" aria-describedby="arranque-titulo" hidden>Reintentar</button>
+            <div class="riel"><i id="riel"></i></div>
+            <div class="fases" id="fases"></div>
+          </div>
+          <div class="folio-barra">
+            <button id="ver-muestra" type="button" aria-controls="glosas-ejemplo" aria-expanded="false" hidden>Cómo se lee un informe</button>
+          </div>
+          <div class="muestra" id="glosas-ejemplo" role="group" aria-label="Tres glosas de las facturas de muestra">
             <div class="glosa error" data-ejemplo="f-0006.xml">
               <div class="margen"><span class="grave">error</span><span class="codigo">BR-CO-10</span><span class="norma">EN 16931</span></div>
               <div class="cuerpo">
@@ -789,75 +1012,135 @@ details.documento > summary > header .estado { grid-column: 1; }
               </div>
             </div>
           </div>
-
-          <div class="suelta" id="entradas-validacion" hidden>
-            <p class="al-margen">Y aquí, al margen, las de la tuya.</p>
-            <div class="mesa">
-              <div id="zona" role="button" tabindex="0" aria-disabled="false" aria-labelledby="zona-titulo">
-                <div class="icono">
-                  <svg viewBox="0 0 48 40" xmlns="http://www.w3.org/2000/svg" fill="none"
-                       stroke="currentColor" stroke-width="3" stroke-linecap="round"
-                       stroke-linejoin="round" aria-hidden="true">
-                    <path d="M16 7 H8 V33 H16"/>
-                    <path d="M25 12 h21"/><path d="M25 20 h21"/><path d="M25 28 h13"/>
-                  </svg>
-                </div>
-                <div class="dice">
-                  <p class="grande" id="zona-titulo">Elegir archivo</p>
-                  <p class="chica">También puedes soltarlo aquí. <b>Se lee en tu navegador.</b></p>
-                </div>
-              </div>
-              <input type="file" id="fichero" accept=".xml,.xsig,.edi,.edifact,.txt" hidden multiple>
-              <button type="button" class="boton ejemplo-principal" id="ejemplo-principal" data-ejemplo="f-0006.xml">Probar con una factura de ejemplo</button>
-
-              <!-- Ver el informe antes de soltar nada.
-
-                   Es lo único que esta herramienta tiene que enseñar, y hasta
-                   el 23-09-2026 había una sola factura con la que verlo, y sin
-                   ningún error: se podía ver cómo es un aviso y nunca cómo es un
-                   error. Ahora son cuatro, una de cada formato, y entre las
-                   cuatro salen las tres gravedades. Viajan con la página: no hay
-                   nada que subir ni que elegir. -->
-              <div class="muestras">
-                <p>O ábrela con una de muestra:</p>
-                <ul>
-                  <li><button type="button" data-ejemplo="fe-0001.xml">fe-0001.xml</button> <span>Facturae firmada</span></li>
-                  <li><button type="button" data-ejemplo="f-0006.xml">f-0006.xml</button> <span>UBL</span></li>
-                  <li><button type="button" data-ejemplo="cii-A-0001.xml">cii-A-0001.xml</button> <span>CII</span></li>
-                  <li><button type="button" data-ejemplo="edi-0001.edi">edi-0001.edi</button> <span>EDIFACT</span></li>
-                </ul>
-              </div>
-
-              <!-- Pegar el texto, para quien tiene la factura copiada de un
-                   correo o de su programa de facturación y no guardada en un
-                   fichero. Plegado, porque es el camino de unos pocos y la
-                   zona es el de todos. Lo pegado se hace fichero y entra por
-                   el mismo sitio que uno soltado: mira «Pegar el texto» en el
-                   script. -->
-              <details class="pegar" id="pegar">
-                <summary>O pégala como texto, si la tienes copiada</summary>
-                <textarea id="pegado" rows="7" spellcheck="false" autocomplete="off"
-                          autocapitalize="off" aria-label="El texto de la factura"
-                          placeholder="La factura entera: el XML desde &lt;?xml, o el EDIFACT desde UNA o UNB."></textarea>
-                <div class="acciones">
-                  <button type="button" id="validar-pegado" disabled>Validar lo pegado</button>
-                  <span>Se lee aquí, como el fichero: no se sube.</span>
-                </div>
-              </details>
+        </div>
+        <div id="informe" data-fichas=""></div>
+      </section>
+        <div id="panel-preparar" class="tarea" role="tabpanel" aria-labelledby="tab-preparar" hidden>
+          <div class="paisaje">
+            <div>
+              <h2>Prepara tu operación en Europa</h2>
+              <p>Elige dónde operas y con quién facturas. Obtendrás una lista de pruebas técnicas para tu programa. La orientación normativa disponible se limita a España.</p>
             </div>
+            <svg class="ciudad" aria-hidden="true" viewBox="0 0 880 500" preserveAspectRatio="xMaxYMax slice" fill="none">
+            <defs>
+             <linearGradient id="ribera-distancia" x1="0" x2="1" y2=".2"><stop stop-color="#b9d4dc" stop-opacity=".1"/><stop offset="1" stop-color="#8ab0bf"/></linearGradient>
+             <linearGradient id="ribera-agua" x2="0" y2="1"><stop stop-color="#98bdc9"/><stop offset="1" stop-color="#c5d8dc"/></linearGradient>
+             <linearGradient id="ribera-bruma"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".26" stop-color="#fff"/></linearGradient>
+             <mask id="ribera-suave"><rect width="880" height="500" fill="url(#ribera-bruma)"/></mask>
+             <pattern id="ribera-ladrillo" width="17" height="10" patternUnits="userSpaceOnUse"><path stroke="#fff" opacity=".12" d="M0 0H17M0 5H17M3 0V5M12 5V10"/></pattern>
+            </defs>
+            <circle cx="633" cy="203" r="130" fill="#efbb80"/>
+            <g fill="#faf8f0" opacity=".84">
+            <path d="M395 137q16-18 49-13 32-38 82-6 20-2 43 19Z"/>
+            <path d="M707 95q15-15 35-14 38-34 72 1 30-3 51 13Z"/>
+            <path d="M139 213q14-23 43-19 18-29 56-2 23-5 46 21Z"/>
+            </g>
+            <path stroke="#487597" stroke-width="2" stroke-dasharray="5 8" d="M45 263C109 97 328 158 303 220S116 209 259 116Q311 80 403 88"/>
+            <g transform="translate(385 73) rotate(-14)">
+            <path d="M0 0L124 13 36 29Z" fill="#fffdf7" stroke="#1c4e80" stroke-width="2"/>
+            <path d="M36 29 124 13 48 61Z" fill="#1c4e80"/>
+            <path d="M48 61 57 34 124 13Z" fill="#90b2c8"/>
+            <path d="M56 34 124 13 91 73Z" fill="#fffdf7" stroke="#1c4e80" stroke-width="2"/>
+            </g>
+            <g mask="url(#ribera-suave)">
+            <path fill="url(#ribera-distancia)" d="M0 370 178 249 240 277 353 191 406 228 486 172 557 263 650 246 824 153 890 179V449H0Z"/>
+            <path fill="#7b9dae" opacity=".76" d="M120 356 314 248 391 277 505 229 614 285 842 218 896 193V424H120Z"/>
+            <path d="M279 285V204L294 144 309 204V285M786 275V164L801 115 816 164V275" fill="#517b90"/>
+            <g transform="translate(355 0)">
+            <path d="M-6 315V208H128V315" fill="#d8b88f"/>
+            <path d="M-9 212H130V221H-9Z" fill="#f9e4bd"/>
+            <path d="M6 209Q3 153 54 130V105H67V130Q118 155 115 209Z" fill="#244e6a"/>
+            <path d="M13 200Q14 153 59 133Q37 153 36 204ZM61 135Q81 166 79 205H52Q48 168 61 135" fill="#477990"/>
+            <path d="M61 108V92" stroke="#254e68" stroke-width="3"/>
+            <path d="M1 252v-17a4 4 0 0 1 8 0V252Z" fill="#395f79"/><path d="M17 252v-17a4 4 0 0 1 8 0V252Z" fill="#395f79"/><path d="M33 252v-17a4 4 0 0 1 8 0V252Z" fill="#395f79"/><path d="M49 252v-17a4 4 0 0 1 8 0V252Z" fill="#395f79"/><path d="M65 252v-17a4 4 0 0 1 8 0V252Z" fill="#395f79"/><path d="M81 252v-17a4 4 0 0 1 8 0V252Z" fill="#395f79"/><path d="M97 252v-17a4 4 0 0 1 8 0V252Z" fill="#395f79"/><path d="M113 252v-17a4 4 0 0 1 8 0V252Z" fill="#395f79"/>
+            </g>
+            <g transform="translate(653 0)">
+            <path fill="#e5c095" d="M-4 277V143H64V277Z"/>
+            <path fill="#bb7951" d="M48 277V142H64V277Z"/>
+            <path d="M-9 148 29 61 68 148Z" fill="#1c405d"/><path fill="#3b6a83" d="M-9 148 29 61 33 148Z"/>
+            <path d="M29 65V39L53 45 29 52" fill="#b65a37" stroke="#714834" stroke-width="2"/>
+            <path fill="#faf0d3" d="M-9 147H69V154H-9ZM-9 189H69V197H-9Z"/>
+            <path d="M2 184v-19.5a4.5 4.5 0 0 1 9 0V184Z" fill="#395f79"/><path d="M17 184v-19.5a4.5 4.5 0 0 1 9 0V184Z" fill="#395f79"/><path d="M32 184v-19.5a4.5 4.5 0 0 1 9 0V184Z" fill="#395f79"/><path d="M47 184v-19.5a4.5 4.5 0 0 1 9 0V184Z" fill="#395f79"/>
+            <circle cx="26" cy="226" r="20" fill="#f9e5c3" stroke="#295471" stroke-width="4"/><path d="M26 211v15l10 7" stroke="#295471" stroke-width="3"/>
+            </g>
+            <g transform="translate(99 325)"><path fill="#aebfc4" d="M0 0h55v70H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h55v6H0ZM49 0h6v70h-6Z"/><path fill="#b65a37" d="M-3 0L8 -17H46L57 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M5.366666666666666 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#f4ce88"/><path d="M23.7 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M42.03333333333334 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M5.366666666666666 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M23.7 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M42.03333333333334 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/></g>
+            <g transform="translate(153 298)"><path fill="#edc798" d="M0 0h47v97H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h47v6H0ZM41 0h6v97h-6Z"/><path fill="#9f5039" d="M-3 0L8 -17H38L49 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M7.95 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#49738a"/><path d="M31.45 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#49738a"/><path d="M7.95 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#49738a"/><path d="M31.45 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#49738a"/><path d="M7.95 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#49738a"/><path d="M31.45 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#49738a"/></g>
+            <g transform="translate(198 325)"><path fill="#e9e3d2" d="M0 0h69v70H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h69v6H0ZM63 0h6v70h-6Z"/><path fill="#e9e3d2" d="M2 0v-9h8v-8h8v-8h33v8h8v8h8v9Z"/><path d="M31.5 -7v-7a3 3 0 0 1 6 0V-7Z" fill="#395f79"/><path d="M4.825 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M22.075 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M39.325 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M56.575 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M4.825 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M22.075 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M39.325 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M56.575 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/></g>
+            <g transform="translate(258 271)"><path fill="#be684b" d="M0 0h48v124H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h48v6H0ZM42 0h6v124h-6Z"/><path fill="#b65a37" d="M-3 0L8 -17H39L50 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M4.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#f4ce88"/><path d="M20.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M36.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M4.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M20.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M36.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M4.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M20.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M36.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M4.2 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#2b5875"/><path d="M20.2 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#2b5875"/><path d="M36.2 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#2b5875"/></g>
+            <g transform="translate(302 298)"><path fill="#efce99" d="M0 0h71v97H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h71v6H0ZM65 0h6v97h-6Z"/><path fill="#9f5039" d="M-3 0L8 -17H62L73 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M5.075 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#49738a"/><path d="M22.825 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#49738a"/><path d="M40.575 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#49738a"/><path d="M58.325 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#49738a"/><path d="M5.075 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#49738a"/><path d="M22.825 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#49738a"/><path d="M40.575 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#49738a"/><path d="M58.325 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#f4ce88"/><path d="M5.075 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#49738a"/><path d="M22.825 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#49738a"/><path d="M40.575 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#f4ce88"/><path d="M58.325 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#49738a"/></g>
+            <g transform="translate(371 298)"><path fill="#f5efe2" d="M0 0h50v97H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h50v6H0ZM44 0h6v97h-6Z"/><path fill="#f5efe2" d="M2 0v-9h8v-8h8v-8h14v8h8v8h8v9Z"/><path d="M22 -7v-7a3 3 0 0 1 6 0V-7Z" fill="#395f79"/><path d="M4.533333333333334 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M21.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M37.86666666666667 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M4.533333333333334 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M21.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M37.86666666666667 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M4.533333333333334 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#275272"/><path d="M21.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#275272"/><path d="M37.86666666666667 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#275272"/></g>
+            <g transform="translate(423 325)"><path fill="#ecb17d" d="M0 0h60v70H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h60v6H0ZM54 0h6v70h-6Z"/><path fill="#b65a37" d="M-3 0L8 -17H51L62 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M6.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#f4ce88"/><path d="M26.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M46.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M6.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M26.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M46.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/></g>
+            <g transform="translate(482 298)"><path fill="#ecdcb8" d="M0 0h72v97H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h72v6H0ZM66 0h6v97h-6Z"/><path fill="#b65a37" d="M-3 0L8 -17H63L74 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M5.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#f4ce88"/><path d="M23.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M41.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M59.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M5.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M23.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M41.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M59.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M5.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M23.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M41.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M59.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/></g>
+            <g transform="translate(553 271)"><path fill="#d4754e" d="M0 0h50v124H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h50v6H0ZM44 0h6v124h-6Z"/><path fill="#d4754e" d="M2 0v-9h8v-8h8v-8h14v8h8v8h8v9Z"/><path d="M22 -7v-7a3 3 0 0 1 6 0V-7Z" fill="#395f79"/><path d="M4.533333333333334 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M21.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M37.86666666666667 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M4.533333333333334 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M21.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M37.86666666666667 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M4.533333333333334 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#275272"/><path d="M21.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#275272"/><path d="M37.86666666666667 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#275272"/><path d="M4.533333333333334 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#275272"/><path d="M21.2 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#275272"/><path d="M37.86666666666667 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#f4ce88"/></g>
+            <g transform="translate(600 298)"><path fill="#f3e6cf" d="M0 0h56v97H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h56v6H0ZM50 0h6v97h-6Z"/><path fill="#9f5039" d="M-3 0L8 -17H47L58 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M5.533333333333334 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#49738a"/><path d="M24.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#49738a"/><path d="M42.86666666666667 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#49738a"/><path d="M5.533333333333334 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#49738a"/><path d="M24.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#49738a"/><path d="M42.86666666666667 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#49738a"/><path d="M5.533333333333334 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#49738a"/><path d="M24.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#49738a"/><path d="M42.86666666666667 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#f4ce88"/></g>
+            <g transform="translate(651 271)"><path fill="#d6e3de" d="M0 0h68v124H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h68v6H0ZM62 0h6v124h-6Z"/><path fill="#b65a37" d="M-3 0L8 -17H59L70 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M4.7 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#f4ce88"/><path d="M21.7 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M38.7 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M55.7 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M4.7 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M21.7 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M38.7 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M55.7 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M4.7 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M21.7 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M38.7 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M55.7 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M4.7 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#2b5875"/><path d="M21.7 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#2b5875"/><path d="M38.7 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#2b5875"/><path d="M55.7 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#f4ce88"/></g>
+            <g transform="translate(718 298)"><path fill="#d28758" d="M0 0h45v97H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h45v6H0ZM39 0h6v97h-6Z"/><path fill="#b65a37" d="M-3 0L8 -17H36L47 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M7.45 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#f4ce88"/><path d="M29.95 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M7.45 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M29.95 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M7.45 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M29.95 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/></g>
+            <g transform="translate(762 244)"><path fill="#edcd98" d="M0 0h72v151H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h72v6H0ZM66 0h6v151h-6Z"/><path fill="#edcd98" d="M2 0v-9h8v-8h8v-8h36v8h8v8h8v9Z"/><path d="M33 -7v-7a3 3 0 0 1 6 0V-7Z" fill="#395f79"/><path d="M5.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M23.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M41.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M59.2 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#275272"/><path d="M5.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M23.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M41.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M59.2 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#275272"/><path d="M5.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#275272"/><path d="M23.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#275272"/><path d="M41.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#275272"/><path d="M59.2 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#f4ce88"/><path d="M5.2 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#275272"/><path d="M23.2 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#275272"/><path d="M41.2 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#f4ce88"/><path d="M59.2 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#275272"/><path d="M5.2 133v-10.2a3.8 3.8 0 0 1 7.6 0V133Z" fill="#275272"/><path d="M23.2 133v-10.2a3.8 3.8 0 0 1 7.6 0V133Z" fill="#f4ce88"/><path d="M41.2 133v-10.2a3.8 3.8 0 0 1 7.6 0V133Z" fill="#275272"/><path d="M59.2 133v-10.2a3.8 3.8 0 0 1 7.6 0V133Z" fill="#275272"/></g>
+            <g transform="translate(829 271)"><path fill="#bd6848" d="M0 0h70v124H0Z"/><path fill="#143c60" opacity=".18" d="M0 0h70v6H0ZM64 0h6v124h-6Z"/><path fill="#b65a37" d="M-3 0L8 -17H61L72 0Z"/><path fill="#335b75" d="M8 -17v-9h7v10Z"/><path d="M4.95 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#f4ce88"/><path d="M22.45 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M39.95 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M57.45 25v-10.2a3.8 3.8 0 0 1 7.6 0V25Z" fill="#2b5875"/><path d="M4.95 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M22.45 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M39.95 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M57.45 52v-10.2a3.8 3.8 0 0 1 7.6 0V52Z" fill="#2b5875"/><path d="M4.95 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M22.45 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M39.95 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M57.45 79v-10.2a3.8 3.8 0 0 1 7.6 0V79Z" fill="#2b5875"/><path d="M4.95 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#2b5875"/><path d="M22.45 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#2b5875"/><path d="M39.95 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#2b5875"/><path d="M57.45 106v-10.2a3.8 3.8 0 0 1 7.6 0V106Z" fill="#f4ce88"/></g>
+            <path d="M0 388H884V410H0Z" fill="#254b65"/>
+            <path d="M0 404H884V500H0Z" fill="url(#ribera-agua)"/>
+            <path d="M0 409h17" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M67 420h40" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M134 431h63" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M201 442h86" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M268 453h109" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M335 464h37" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M402 475h60" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M469 486h83" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M536 413h106" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M603 424h34" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M670 435h57" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M737 446h80" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M804 457h103" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M871 468h31" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M58 479h54" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M125 490h77" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M192 417h100" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M259 428h28" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M326 439h51" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M393 450h74" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M460 461h97" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M527 472h25" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M594 483h48" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M661 410h71" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M728 421h94" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M795 432h22" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M862 443h45" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M49 454h68" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M116 465h91" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M183 476h19" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M250 487h42" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M317 414h65" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M384 425h88" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M451 436h111" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M518 447h39" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M585 458h62" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M652 469h85" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M719 480h108" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M786 491h36" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M853 418h59" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M40 429h82" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M107 440h105" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M174 451h33" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M241 462h56" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M308 473h79" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M375 484h102" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M442 411h30" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M509 422h53" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M576 433h76" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M643 444h99" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M710 455h27" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M777 466h50" stroke="#457792" opacity=".54" stroke-width="2"/><path d="M844 477h73" stroke="#fdf4d9" opacity=".54" stroke-width="2"/><path d="M31 488h96" stroke="#fdf4d9" opacity=".54" stroke-width="2"/>
+            <g transform="translate(138 391)"><ellipse cy="-32" rx="13" ry="30" fill="#214e5a"/><path d="M0 0V-46" stroke="#183d4c" stroke-width="3"/></g>
+            <g transform="translate(225 391)"><ellipse cy="-32" rx="17" ry="37" fill="#416f70"/><path d="M0 0V-46" stroke="#183d4c" stroke-width="3"/></g>
+            <g transform="translate(342 391)"><ellipse cy="-32" rx="21" ry="44" fill="#214e5a"/><path d="M0 0V-46" stroke="#183d4c" stroke-width="3"/></g>
+            <g transform="translate(365 391)"><ellipse cy="-32" rx="13" ry="30" fill="#416f70"/><path d="M0 0V-46" stroke="#183d4c" stroke-width="3"/></g>
+            <g transform="translate(512 391)"><ellipse cy="-32" rx="17" ry="37" fill="#214e5a"/><path d="M0 0V-46" stroke="#183d4c" stroke-width="3"/></g>
+            <g transform="translate(565 391)"><ellipse cy="-32" rx="21" ry="44" fill="#416f70"/><path d="M0 0V-46" stroke="#183d4c" stroke-width="3"/></g>
+            <g transform="translate(739 391)"><ellipse cy="-32" rx="13" ry="30" fill="#214e5a"/><path d="M0 0V-46" stroke="#183d4c" stroke-width="3"/></g>
+            <g transform="translate(806 391)"><ellipse cy="-32" rx="17" ry="37" fill="#416f70"/><path d="M0 0V-46" stroke="#183d4c" stroke-width="3"/></g>
+            <g transform="translate(865 391)"><ellipse cy="-32" rx="21" ry="44" fill="#214e5a"/><path d="M0 0V-46" stroke="#183d4c" stroke-width="3"/></g>
+            <path fill="#153853" d="M0 355H580V431H543C540 363 417 363 411 431H357C347 357 222 357 212 431H166C156 359 30 359 20 431H0Z"/>
+            <path fill="url(#ribera-ladrillo)" d="M0 355H580V431H543C540 363 417 363 411 431H357C347 357 222 357 212 431H166C156 359 30 359 20 431H0Z"/>
+            <path stroke="#244f69" stroke-width="4" d="M0 336H580M0 354H580 M0 336v18M16 336v18M32 336v18M48 336v18M64 336v18M80 336v18M96 336v18M112 336v18M128 336v18M144 336v18M160 336v18M176 336v18M192 336v18M208 336v18M224 336v18M240 336v18M256 336v18M272 336v18M288 336v18M304 336v18M320 336v18M336 336v18M352 336v18M368 336v18M384 336v18M400 336v18M416 336v18M432 336v18M448 336v18M464 336v18M480 336v18M496 336v18M512 336v18M528 336v18M544 336v18M560 336v18M576 336v18"/>
+            <path stroke="#edcf9c" stroke-width="4" d="M0 356H580"/>
+            <path d="M640 439H762L739 452H658Z" fill="#2a506c"/><path d="M684 432V365L729 432Z" fill="#fcf5de"/><path d="M680 432V384L650 432Z" fill="#bb6841"/>
+            </g>
+            <path d="M152 132l10 5 10-9M201 93l10 4 11-8M568 180l11 5 11-8M590 163l6 4 9-5" stroke="#416b87" stroke-width="2" stroke-linecap="round"/>
+            </svg>
           </div>
-
-          <div class="arranque" id="arranque" hidden>
-            <div class="cabeza" role="status">
-              <strong id="arranque-titulo">El validador se descargará al empezar</strong>
-              <span id="arranque-nota">Los archivos del validador se descargan desde Glosa-e.</span>
+          <form id="operacion" autocomplete="off">
+            <div class="territorios">
+              <label>¿Desde dónde operas?<select id="origen"></select></label>
+              <label>¿Dónde está la otra parte?<select id="destino"></select></label>
             </div>
-            <button type="button" class="boton" id="reintentar" aria-describedby="arranque-titulo" hidden>Reintentar</button>
-            <div class="riel"><i id="riel"></i></div>
-            <div class="fases" id="fases"></div>
+            <fieldset>
+              <legend>Necesito prepararme para</legend>
+              <label><input type="radio" name="papel" value="emitir" checked>Emitir</label>
+              <label><input type="radio" name="papel" value="recibir">Recibir</label>
+              <label><input type="radio" name="papel" value="ambas">Ambas</label>
+            </fieldset>
+            <button class="boton">Ver mis próximos pasos</button>
+          </form>
+          <div id="lista-preparacion" hidden>
+            <h2 id="operacion-elegida" tabindex="-1"></h2>
+            <p id="limite-territorial"></p>
+            <div id="pasos"></div>
+            <div class="lista-acciones">
+              <button type="button" class="boton" id="imprimir-lista">Imprimir la lista</button>
+              <button type="button" class="enlace-tarea" id="cambiar-datos">Cambiar datos</button>
+              <button type="button" class="enlace-tarea" id="reiniciar">Reiniciar</button>
+            </div>
           </div>
         </div>
-      </section>
+        <div id="panel-errores" class="tarea" role="tabpanel" aria-labelledby="tab-errores" hidden>
+          <h2>¿Qué error te aparece?</h2>
+          <p id="ayuda-error">Busca un código o pega el mensaje sin datos de la factura. La búsqueda se hace en tu navegador.</p>
+          <form hidden id="busca-codigo" autocomplete="off" role="search" class="busqueda">
+            <input type="search" id="consulta-codigo" aria-label="Código o mensaje" aria-describedby="ayuda-error"
+                   placeholder="Por ejemplo, BR-CO-10" required maxlength="2000" spellcheck="false">
+            <button class="boton">Buscar</button>
+          </form>
+          <div class="codigos-rapidos" hidden>
+            <span>Prueba con</span>
+            <button type="button">BR-CO-10</button>
+            <button type="button">COPIA-DATOS</button>
+            <button type="button">PERFIL-NO-MEDIDO</button>
+          </div>
+          <p role="status" id="estado-codigos"></p>
+          <div id="resultado-codigos"></div>
+          <a href="./incidencias.html">Ver el catálogo completo de códigos</a>
+        </div>
+      </div>
       <!-- El testigo.
 
            Lo que distingue a esta herramienta —la factura no sale del
@@ -914,10 +1197,6 @@ details.documento > summary > header .estado { grid-column: 1; }
       </aside>
     </div>
 
-    <!-- `data-fichas` lo rellena el montaje con los códigos que tienen
-         ficha, separados por espacios; ver `paquete._con_las_fichas`. Aquí
-         va vacío, y servida `web/` a secas el informe sale sin enlaces. -->
-    <div id="informe" data-fichas=""></div>
 
     <!-- «si trae la prueba» no sobra. De las tres cosas que se miran de una
          firma, la revocación es la única que puede quedarse sin contestar:
@@ -935,430 +1214,181 @@ details.documento > summary > header .estado { grid-column: 1; }
          todos los anchos: describe la herramienta, y leída después dice lo
          mismo. -->
     <dl class="ficha">
-      <div><dt>De la norma</dt><dd>219 de sus 223 reglas</dd></div>
+      <div><dt>EN 16931</dt><dd>219 de 223 reglas en el motor</dd></div>
       <div><dt>La firma</dt><dd>Cadena, sello y revocación del firmante si trae la prueba</dd></div>
-      <div><dt>Contra qué</dt><dd>EN 16931 · RD 238/2026</dd></div>
+      <div><dt>España</dt><dd>Controles del RD 238/2026</dd></div>
       <div><dt>Formatos</dt><dd>Facturae · UBL · CII · EDIFACT</dd></div>
     </dl>
 
-    <!-- Qué hace, y lo que no, una lista al lado de la otra.
-
-         Hasta el 25-10-2026 aquí había tres paneles numerados, la forma, el
-         contenido y la firma, y debajo lo que no hace. Se quedaban cortos: el
-         lote, la copia fiel y lo de España no salían en ninguno. Ahora son las
-         siete cosas que hace, en corto, y al lado las que no, con el mismo
-         peso. Lo largo está en Sobre Glosa-e.
-
-         Con la lista se fueron también "Por qué este", la tabla que comparaba
-         con seis validadores y su nota de procedencia, y las anclas. La tabla
-         era una foto del 15-09-2026 que envejece sola y nombraba a otros por
-         lo que hacen mal; lo que defendía ya lo prueban el testigo y el banco.
-         Queda "Compruébalo tú", que lleva al banco, y las comprobaciones se
-         corren allí. Las anclas, con su fecha y la de renovarse, las enseña el
-         banco en "Lo que trae puesto", y Sobre Glosa-e explica de dónde
-         salen. -->
-    <section id="que-hace">
-      <p class="rotulo">Qué hace</p>
-      <h2 class="titulo">Validador de facturas electrónicas, con cada código, error y aviso explicado en castellano.</h2>
-      <p class="texto" style="color:var(--tinta-2);margin-bottom:1.75rem">Decir
-      que es válida, a secas, no significa nada si no dice contra qué. Cada
-      informe empieza por lo que se ha comprobado y lo que no, para que no haya
-      que suponerlo.</p>
-      <div class="dos">
-        <div>
-          <h3>Lo que hace</h3>
-          <ul class="limites">
-            <li><b>La forma</b>
-            <span>El esquema oficial de su formato: Facturae, UBL o CII. Es lo
-            primero que rechaza quien recibe una factura.</span></li>
-            <li><b>La norma europea</b>
-            <span>Las 223 reglas de EN 16931, de los campos obligatorios al
-            desglose de IVA: 219 se comprueban y 4 no se pueden, y se
-            dice.</span></li>
-            <li><b>Lo de España</b>
-            <span>El código único del RD 238/2026, las cuentas de Facturae, los
-            tres órganos que pide FACe y, en UBL para la solución pública, parte
-            del anexo I de la orden y de sus mensajes de anulación y de estado:
-            lo que no se mide lo dice cada informe.</span></li>
-            <li><b>La firma</b>
-            <span>Que no se ha tocado y de quién es, hasta la lista de confianza
-            del Estado, con su sello de tiempo. La revocación, si el documento
-            trae la prueba.</span></li>
-            <li><b>El lote</b>
-            <span>Puedes abrir varios archivos juntos. El informe señala los
-            repetidos, los números reutilizados, los huecos y los cambios de
-            cuenta de un mismo emisor.</span></li>
-            <li><b>La copia fiel</b>
-            <span>Qué se queda por el camino al pasar la factura a UBL para la
-            AEAT, y si pones en el lote el Facturae y su copia, en qué no dicen
-            lo mismo.</span></li>
-            <li><b>Cada código, explicado</b>
-            <span>Todo lo que sale lleva un código, y los 438 están <a
-            href="./incidencias.html">explicados uno a uno</a>, con la norma de
-            la que salen.</span></li>
-          </ul>
-        </div>
-        <div>
-          <h3>Lo que no hace</h3>
-          <ul class="limites">
-            <li><b>No certifica nada</b>
-            <span>Explica qué ha comprobado. La validez la da la ley y, si
-            acaso, quien recibe la factura.</span></li>
-            <li><b>No es oficial</b>
-            <span>No es de la AEAT, de FACe ni de ningún organismo, y su
-            resultado no acredita nada ante ellos.</span></li>
-            <li><b>No comprueba VeriFactu</b>
-            <span>La revisión local de la factura no incluye los registros
-            de facturación VERI*FACTU ni consultas al servicio de la AEAT.</span></li>
-            <li><b>No guarda ni envía tu factura</b>
-            <span>Para arrancar, el navegador descarga el validador desde
-            Glosa-e. Tu factura se lee en el dispositivo y no se envía.
-            <a href="./legal.html#privacidad">Cómo se comprueba</a>.</span></li>
-          </ul>
-        </div>
+    <section id="que-hace" class="recorridos">
+      <p class="rotulo">Cobertura</p>
+      <h2 class="titulo">¿Facturas en Europa?</h2>
+      <p class="texto">El formato identifica cómo está escrita la factura. El perfil y el destinatario determinan qué otras reglas debes revisar.</p>
+      <div class="rutas">
+        <div><h3>¿Qué se comprueba?</h3><p>Compara los controles de cada formato y consulta los límites de las pruebas por país.</p><a href="./sobre.html#cobertura">Ver la cobertura</a></div>
+        <div><h3>¿Te han enviado un código?</h3><p>Busca los del informe de Glosa-e. En el catálogo, los 438 están <a href="./incidencias.html">explicados uno a uno</a>.</p><a href="#tab-errores">Buscar un mensaje</a></div>
+        <div><h3>¿Desarrollas software?</h3><p>Las 46 comprobaciones del <a href="./banco.html">banco de pruebas</a> se ejecutan en tu navegador.</p><a href="./banco.html">Abrir el banco de pruebas</a></div>
       </div>
-      <p class="mas">Cada punto, más despacio, en <a href="./sobre.html">Sobre
-      Glosa-e</a>.</p>
-      <p class="compruebalo"><b>Compruébalo tú.</b> Las 46 comprobaciones del <a
-      href="./banco.html">banco de pruebas</a> corren en tu navegador, con el
-      mismo código que lee tu factura. Una de ellas es que esta página no le
-      pide nada a nadie.</p>
+      <details class="alcance-es"><summary>España · Facturae, FACe y solución pública</summary>
+        <p>Glosa-e comprueba el código único, datos de Facturae y parte del anexo I de la orden que desarrolla el RD 238/2026. El informe indica los límites de cada revisión.</p>
+        <a href="./sobre.html#espana">Ver los controles de España</a>
+      </details>
     </section>
 
     <!-- AQUI VA LO ULTIMO DE LA BITACORA -->
 
     <section id="preguntas">
-      <p class="rotulo">Preguntas frecuentes</p>
-      <h2 class="titulo">Sobre el informe y las respuestas de la AEAT</h2>
-      <div class="qa">
-
-        <details id="spfe-4028">
-          <summary>
-            <h3>¿Qué significa el error 4028 al descargar una factura?</h3>
-            <span class="a"><span class="corta">Espera y vuelve a intentarlo</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p>La solución pública devuelve el 4028 si pides la descarga por identificador o localizador antes de que la factura esté disponible. Espera el tiempo que indique el mensaje, contado desde la remisión. En el entorno de pruebas (PRE) son diez minutos. La AEAT tiene pendiente definir el tiempo inicial de producción.</p>
-            <p><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/CatalogoServicios.pdf">Catálogo de servicios de la AEAT, apartados 6.6.3 y 6.7.3</a></p>
-          </div>
-        </details>
-
-        <details id="spfe-soap">
-          <summary>
-            <h3>¿Qué hago si la AEAT devuelve un SOAP Fault?</h3>
-            <span class="a"><span class="corta">Mira el código técnico</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p>Un SOAP Fault indica un error al procesar la petición. En SOAP 1.2, si <code>Code</code> trae <code>env:Sender</code>, lee <code>Reason</code> y corrige la petición antes de repetirla. Para <code>env:Receiver</code>, el catálogo indica reenviar por un fallo del servidor. El resultado de cada factura se lee en el acuse.</p>
-            <p>Si el error técnico es 4XXX (cliente), revisa la petición y corrige la causa antes de reintentar. Si es 5XXX (servidor), la AEAT recomienda espaciar cada vez más los reintentos.</p>
-            <p><a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/CatalogoServicios.pdf">Catálogo de servicios de la AEAT, apartado 5.1</a> · <a href="https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/Validaciones_Factura_Electronica.pdf">Validaciones de factura electrónica de la AEAT, apartado 5</a></p>
-          </div>
-        </details>
-
-        <details id="validadores-distintos">
-          <summary>
-            <h3>¿Por qué dos validadores dan resultados distintos con el mismo XML?</h3>
-            <span class="a"><span class="corta">Compara las reglas aplicadas</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p>Dos validadores pueden aplicar reglas distintas al mismo XML. Por ejemplo, si una factura UBL declara Peppol BIS Billing, Phorm puede elegir ese perfil y aplicar sus reglas. Glosa-e comprueba las reglas de EN 16931 que tiene implementadas y deja las de Peppol fuera. Mira <b>Perfil declarado</b> y <b>Reglas de contenido</b> en el informe para ver qué se ha comprobado.</p>
-            <p><a href="./codigo-PERFIL-NO-MEDIDO.html">Qué significa PERFIL-NO-MEDIDO</a></p>
-          </div>
-        </details>
-
-        <details id="certifica">
-          <summary>
-            <h3>¿Esto certifica que mi factura es válida?</h3>
-            <span class="a"><span class="corta no">No</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p>Y no es una cautela legal: es lo que el producto es. Una glosa
-            explica, no certifica. Lo que hace es <b>comprobar cosas concretas
-            y decirte cuáles ha comprobado y cuáles no</b>, para que decidas
-            tú. Ninguna herramienta privada puede darle validez a una factura;
-            eso lo hace la ley y, si acaso, quien la recibe.</p>
-            <p>Por eso el informe empieza por lo que se ha mirado de la forma,
-            el contenido y la firma, y lo que no. Es la parte más importante y
-            la más fácil de saltarse.</p>
-          </div>
-        </details>
-
-        <details id="aeat">
-          <summary>
-            <h3>¿Vale ante la Agencia Tributaria o ante FACe?</h3>
-            <span class="a"><span class="corta no">No</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p>Glosa-e es una herramienta privada e independiente. <b>No es un
-            servicio oficial de ninguna administración</b> y su resultado no
-            acredita nada ante ellas. Que aquí salga sin errores no impide que
-            un organismo rechace la factura por sus propios motivos, ni al
-            revés.</p>
-            <p>Lo que sí es útil: lo que comprueba (EN 16931, el RD 238/2026 y
-            parte del anexo I de la orden que lo desarrolla) es público, y aquí
-            se dice
-            regla por regla cuál ha fallado, con su código. Eso se puede llevar
-            a quien corresponda.</p>
-            <!-- VALIDe, visto vivo el 24-09-2026. Lo que se dice de él sale de
-                 sus propias páginas: el nombre, de su pregunta «¿Qué significa
-                 VALIDe?»; que la factura se le envía, de su aviso de datos. -->
-            <p>Para la firma sí hay un servicio oficial: <a
-            href="https://valide.redsara.es/valide/" rel="noopener">VALIDe</a>,
-            la aplicación de validación de firmas y certificados de la
-            plataforma @firma. Comprueba en línea la validez de la firma y del
-            certificado, que es lo que aquí se queda a medias por no salir a la
-            red. A cambio, allí <b>la factura se envía</b>: su aviso de datos
-            dice que se borra al terminar.</p>
-          </div>
-        </details>
-
-        <details id="rechaza">
-          <summary>
-            <h3>¿Por qué sale bien aquí y luego la rechaza FACe o la solución pública?</h3>
-            <span class="a"><span class="corta dato">Porque miran más</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p>Aquí se comprueba lo que dice el fichero contra normas
-            publicadas. <b>Lo que depende de un registro de fuera no se
-            mira</b>, porque esta página no sale a la red, y el informe lo dice
-            en vez de darlo por bueno. Quien recibe la factura sí puede
-            mirarlo.</p>
-            <p>Un ejemplo claro son los tres órganos de una factura a la
-            Administración. FACe comprueba que los tres códigos DIR3 existan y
-            que la relación entre ellos esté dada de alta: lo dice el punto 8
-            del anexo II de la Orden HAP/492/2014. Aquí se mira que estén y en
-            su sitio, y una nota avisa de que no se ha comprobado que existan,
-            porque el directorio no viaja con la página.</p>
-            <p>Con la firma pasa algo parecido: si el documento no trae la
-            prueba de que su certificado no está anulado, aquí se dice que
-            falta, y quien la recibe puede consultarlo en línea. Y de la
-            solución pública se mide parte del anexo I de la orden, no entero:
-            lo que no se mide, lo dice cada informe.</p>
-            <p>Si te ha pasado con una factura y el informe no avisaba de nada,
-            <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20error%20encontrado">escríbeme</a>: es justo el fallo que conviene
-            corregir.</p>
-          </div>
-        </details>
-
-        <details id="sube">
-          <summary>
-            <h3>¿Mi factura se sube a algún servidor?</h3>
-            <span class="a"><span class="corta no">No</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p>Tu factura se comprueba en tu navegador. Puedes probarlo: espera
-            a que ponga <i>Listo</i>, desconecta internet y suelta una factura.
-            El informe sale igual.</p>
-            <p>El <a href="./legal.html">aviso legal</a> recoge qué descarga
-            el navegador y cuántas peticiones hace.</p>
-          </div>
-        </details>
-
-        <details id="no-comprobado">
-          <summary>
-            <h3>¿Por qué dice que no se ha comprobado, en vez de decir si está bien?</h3>
-            <span class="a"><span class="corta depende">Porque no lo sabe</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p>Es la decisión de diseño más importante de esta herramienta.
-            Cuando falta la prueba para contestar algo, <b>lo dice en vez de
-            pintar un tic verde</b>. Un validador que calla lo que no ha mirado
-            es más cómodo y bastante peor: te deja creyendo que se comprobó
-            algo que nadie comprobó.</p>
-            <p>El caso típico es la revocación: saber si anularon un
-            certificado exige una lista o una respuesta del emisor, y si el
-            documento no la trae dentro, no hay forma de saberlo sin salir a
-            preguntar. Aquí no se pregunta, y se explica por
-            qué en <a href="./incidencias.html#familia-REVOCACION">la familia
-            REVOCACION</a>.</p>
-          </div>
-        </details>
-
-        <details id="gravedades">
-          <summary>
-            <h3>¿Qué diferencia hay entre error, aviso y nota?</h3>
-            <span class="a"><span class="corta dato">Son tres, no dos</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p><b>Error</b>: algo incumple una norma y hay que arreglarlo.
-            <b>Aviso</b>: queda una duda sobre tu factura, porque algo no se ha
-            podido comprobar, o se ha comprobado y depende de un dato del que no
-            hay que fiarse del todo. <b>Nota</b>: añade contexto sobre lo que
-            se comprobó o explica un límite de la revisión.</p>
-            <p>El aviso y la nota se parecen, y lo que los separa es <b>de quién
-            es el hueco</b>. Si falta la lista con la que se miraría si anularon
-            un certificado, la comprobación queda pendiente y con otra lista
-            podría salir otra cosa: eso es un aviso. Si la regla pide un dato que
-            tu formato no tiene dónde guardar (<a href="./codigo-BR-01"><code>BR-01</code></a>
-            pide el identificador de la especificación y Facturae no tiene un campo equivalente), no hay nada pendiente
-            ni nada que arreglar, y sale como nota. Por eso las dos dicen que no se
-            ha podido comprobar: lo que cambia no es si se miró, sino si
-            te queda algo por hacer.</p>
-            <p>La nota es la que más se ignora y la que sostiene el resto. Que no
-            conste anulado ningún certificado no significa nada si no dice
-            según qué lista y de qué día, y eso es lo que va en la nota.</p>
-          </div>
-        </details>
-
+      <h2 class="titulo">Preguntas frecuentes</h2>
+<details class="grupo-faq" open><summary>Usar el validador</summary><div class="qa">
         <details id="formatos">
           <summary>
-            <h3>¿Qué formatos acepta?</h3>
-            <span class="a"><span class="corta si">Los cuatro de la ley</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+            <h3>¿Qué archivos puedo revisar?</h3>
+            <span class="a"><span class="corta si">Facturae, UBL, CII y EDIFACT</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
           </summary>
           <div class="r">
-            <p>Facturae (incluido <code>.xsig</code> firmado), UBL, CII y
-            EDIFACT. Son los cuatro que el RD 238/2026 admite. Se detecta solo:
-            no hay que decirle cuál es.</p>
-            <p>Si el fichero no es ninguno de los cuatro, lo dice y no lo
-            valida, que es distinto de decir que está mal.</p>
-            <p>Con una excepción: las respuestas de UBL
-            (<code>ApplicationResponse</code>), que no son facturas. Se
-            reconocen y se les mira la forma, y la firma si la traen. Lo que
-            dicen solo se mide en los nueve mensajes de la solución pública,
-            que se reconocen por su código: la anulación de una factura y los
-            estados del anexo II de la orden (el pago, el rechazo, el cobro y
-            el impago, con sus bajas). En las demás, no. La forma se mira con el esquema de UBL 2.5 aunque
-            declaren de la 2.1 a la 2.4, porque es el que viaja con la página:
-            lo que vale en esas vale en la 2.5, pero no al revés. Una que
-            declare la 2.0 sale sin comprobar: entre la 2.0 y la 2.1 el esquema
-            cambió de manera que medirla con uno posterior podría acusarla de lo
-            que no tiene. Sin versión se le supone la 2.1, como a las
-            facturas.</p>
-            <p>Y los acuses con que contesta la solución pública
-            (<code>DocumentStatus</code>), con el esquema de UBL 2.5: dicen si
-            se aceptó todo lo que se pedía, una parte o nada, y de cada
-            factura, si se le aceptó y, si lo trae, su localizador. De cada
-            código de error se dice qué mensajes le da la lista de errores de
-            la AEAT del 23-11-2026 y si el que llegó es uno de ellos. Y las
-            peticiones de consulta y de descarga: qué
-            son, cuántas facturas piden y si cada una viene identificada.</p>
+            <p>Puedes abrir facturas Facturae (también .xsig), UBL, CII y EDIFACT. Glosa-e reconoce el formato por el contenido. Si no lo identifica, la revisión se detiene.</p>
+            <p>Glosa-e también lee respuestas UBL (ApplicationResponse). Al revisar la estructura, la 2.0 sale sin comprobar porque falta un esquema compatible.</p>
+            <p>En España, Glosa-e comprueba parte del anexo I de la Orden HAC/1028/2026. También revisa mensajes de anulación y de estado e indica qué queda sin comprobar. Consulta las <a href="./sobre.html#cobertura">versiones, mensajes y perfiles cubiertos</a>.</p>
           </div>
         </details>
-
-        <details id="firma">
+        <details id="sube">
           <summary>
-            <h3>Mi factura está firmada. ¿Comprueba la firma?</h3>
-            <span class="a"><span class="corta si">Sí, y en tres pasos</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+            <h3>¿Se envía mi factura a un servidor?</h3>
+            <span class="a"><span class="corta si">Se revisa en tu dispositivo</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
           </summary>
           <div class="r">
-            <p>Primero, que <b>el documento no se haya tocado</b> después de
-            firmarlo y que la aritmética de la firma cuadre. Segundo, <b>de
-            quién es el certificado</b>: se sigue su cadena hasta una autoridad
-            de la lista de confianza del Estado. Y tercero, <b>si lo
-            anularon</b> antes de firmar con él.</p>
-            <p>Los tres se dicen por separado, porque fallan por separado. Una
-            firma puede cuadrar perfectamente y estar hecha con un certificado
-            que su emisor anuló el mes anterior.</p>
+            <p>Los datos de tu factura se procesan en tu navegador. No se suben a un servidor. Al abrir la herramienta por primera vez se descargan el motor y sus datos. Abre una factura de ejemplo. Cuando aparezcan <i>Listo</i> y el informe, desconecta la red y prueba con un archivo de tu dispositivo sin cerrar la pestaña.</p>
+            <p>El informe puede contener datos de la factura. Revísalo antes de compartirlo. <a href="./legal.html#privacidad">Cómo se tratan los datos</a>.</p>
           </div>
         </details>
-
-        <details id="anclas">
-          <summary>
-            <h3>¿De dónde salen las autoridades en las que confía?</h3>
-            <span class="a"><span class="corta dato">De la lista del Estado</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
-          </summary>
-          <div class="r">
-            <p>Para comprobar de quién es el certificado del firmante, Glosa-e
-            usa certificados de la lista de confianza del Estado español.
-            El informe indica qué lista se usó y de qué
-            fecha es. En el <a href="./banco.html#trae">banco de pruebas</a>
-            puedes ver cuándo toca renovarla.</p>
-            <p>Si esa lista se ha quedado vieja, el informe también lo dice: una
-            lista antigua sigue creyendo a autoridades a las que el Estado ya
-            les retiró la cualificación.</p>
-          </div>
-        </details>
-
         <details id="cuesta">
           <summary>
-            <h3>¿Cuánto cuesta y qué datos pide?</h3>
-            <span class="a"><span class="corta si">Gratis, y ninguno</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+            <h3>¿Hace falta registrarse para validar?</h3>
+            <span class="a"><span class="corta si">Gratis y sin cuenta</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
           </summary>
           <div class="r">
-            <p>No hay registro, no hay cuenta, no hay publicidad y la
-            herramienta no recoge datos. Tampoco hay cookies ni almacenamiento:
-            está medido y publicado en el <a href="./legal.html">aviso
-            legal</a>. Lo único que puede haber es lo que escribas tú si
-            decides escribirme, y eso también está contado allí.</p>
-            <p>Quién está detrás, y dónde escribirle, está en el <a
-            href="./legal.html#aviso">aviso legal</a>. El NIF y el domicilio
-            no: mientras no se ofrezca nada de pago, la ley no los pide. El día
-            que se ofrezca algo aparecerán, y la página está hecha de forma que
-            no se pueda cobrar sin publicarlos.</p>
+            <p>Puedes usar el validador público gratis, sin crear una cuenta. Abre una factura o prueba uno de los archivos de ejemplo. <a href="./legal.html#privacidad">Ver las preferencias que guarda el navegador</a>.</p>
           </div>
         </details>
-
         <details id="fiarme">
           <summary>
-            <h3>¿Por qué debería fiarme de lo que dice?</h3>
-            <span class="a"><span class="corta dato">Lo justo</span><svg class="galon" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+            <h3>¿Cómo puedo repetir una comprobación?</h3>
+            <span class="a"><span class="corta dato">Prueba un ejemplo</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
           </summary>
           <div class="r">
-            <p>Lo justo, y por eso está el <a href="./banco.html">banco de
-            pruebas</a>: <b>tu propio navegador corre las comprobaciones</b>
-            (las mismas que usa el validador) delante de ti, y si algo sale en
-            rojo lo ves tú antes que nadie.</p>
-            <p>Y la parte incómoda: esta herramienta se equivoca como cualquier
-            otra. Lo que promete no es acertar siempre, sino <b>no afirmar más
-            de lo que ha comprobado</b>. Cuando algo no se ha mirado, lo dice.</p>
+            <p>Descarga el UBL del céntimo y arrástralo al validador. <a href="./ejemplos/caso-ubl-cuadre-error.xml" download>Descargar UBL con error</a>. La línea indica 100,01 € y la cabecera declara 100,00 €.</p>
+            <p>Repite la prueba con la versión corregida. El error de suma de líneas debe desaparecer. <a href="./ejemplos/caso-ubl-cuadre-corregido.xml" download>Descargar UBL corregido</a>. Puedes seguir los <a href="./bitacora-tres-pruebas-con-glosa-e.html">tres ejercicios guiados</a> o consultar el <a href="./banco.html">banco de pruebas</a>.</p>
+          </div>
+        </details></div></details>
+<details class="grupo-faq"><summary>Entender el informe</summary><div class="qa">
+        <details id="gravedades">
+          <summary>
+            <h3>¿Qué hago con un error, un aviso o una nota?</h3>
+            <span class="a"><span class="corta dato">Qué revisar primero</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p><b>Error</b>. Revisa el dato que incumple la regla. Si la suma de las líneas difiere del total, comprueba ambos importes en el programa que generó el archivo.</p>
+            <p><b>Aviso</b>. Contrasta el dato con otra fuente. Si cambió la cuenta de cobro, confírmala con el emisor por un canal conocido.</p>
+            <p><b>Nota</b>. Lee el alcance del control. Por ejemplo, <a href="./codigo-BR-01"><code>BR-01</code></a> pide el identificador de la especificación. Facturae carece de un campo equivalente y el informe lo indica.</p>
           </div>
         </details>
-
-      </div>
+        <details id="certifica">
+          <summary>
+            <h3>¿El informe certifica mi factura?</h3>
+            <span class="a"><span class="corta no">No</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>El informe enumera las comprobaciones realizadas y las pendientes. La aceptación también depende del destinatario. Antes de enviar la factura, compara el perfil que pide con el que figura en el informe.</p>
+            <p>Para el perfil español, Glosa-e revisa parte del anexo I de la Orden HAC/1028/2026. Conserva el acuse del canal por el que la enviaste. <a href="./sobre.html#cobertura">Ver el alcance de cada formato</a>.</p>
+          </div>
+        </details>
+        <details id="no-comprobado">
+          <summary>
+            <h3>¿Qué significa que algo queda sin comprobar?</h3>
+            <span class="a"><span class="corta depende">Faltan datos o una regla aplicable</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>De las 223 reglas de EN 16931, el motor comprueba 219. Las otras 4 requieren interpretar el texto de la factura. La cobertura del motor y las reglas aplicables a una factura concreta pueden diferir. <a href="./sobre.html#cobertura">Consulta la cobertura</a>.</p>
+            <p>Una comprobación puede quedar pendiente porque falta un dato o porque la herramienta no aplica esa regla. Si falta el importe de una línea, vuelve a generar el archivo con ese dato y repite la suma.</p>
+            <p>Si faltan pruebas de revocación, consulta la <a href="./incidencias.html#familia-REVOCACION">evidencia que pide el control</a>. Si el perfil queda fuera de cobertura, necesitarás las reglas de ese perfil.</p>
+          </div>
+        </details>
+        <details id="validadores-distintos">
+          <summary>
+            <h3>¿Por qué cambia el resultado con el mismo XML?</h3>
+            <span class="a"><span class="corta">Compara perfil y versión</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>Busca el identificador de especificación en el informe y compara las versiones de las reglas que usó cada validador. Un XML puede superar las reglas básicas de EN 16931 y fallar un control adicional de Peppol BIS Billing.</p>
+            <p><a href="./codigo-PERFIL-NO-MEDIDO.html">PERFIL-NO-MEDIDO</a> señala ese límite. Consulta la <a href="./bitacora-mismo-xml-distintas-reglas.html">prueba con PHIVE de diciembre de 2026</a>.</p>
+          </div>
+        </details>
+        <details id="firma">
+          <summary>
+            <h3>¿Qué comprueba Glosa-e en una factura firmada?</h3>
+            <span class="a"><span class="corta si">Integridad, confianza y fecha</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>Primero se comprueba qué parte del archivo cubre la firma y si los datos firmados conservan su integridad. Después se intenta enlazar el certificado con una autoridad de confianza del paquete local.</p>
+            <p>Sin un sello de tiempo verificable, la hora que declara el firmante por sí sola no acredita cuándo firmó. Sin pruebas suficientes de revocación, el estado del certificado queda sin comprobar. Lee cada resultado por separado.</p>
+          </div>
+        </details>
+        <details id="anclas">
+          <summary>
+            <h3>¿Qué lista de confianza usa el validador?</h3>
+            <span class="a"><span class="corta dato">Lista española y fecha del paquete</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>El paquete incluye una copia de información de la lista española de confianza. Comprueba la fecha de la lista y la del paquete en el <a href="./banco.html#trae">detalle de los datos de verificación</a>.</p>
+            <p>Una autoridad extranjera puede quedar fuera de esa copia. Si la cadena termina en una autoridad desconocida, consulta la lista del territorio correspondiente antes de sacar conclusiones sobre el certificado.</p>
+          </div>
+        </details></div></details>
+<details class="grupo-faq"><summary>España · AEAT y FACe</summary><div class="qa">
+        <details id="spfe-4028">
+          <summary>
+            <h3>¿Qué hago si la AEAT devuelve el código 4028?</h3>
+            <span class="a"><span class="corta">Descarga pendiente</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>En la solución pública española, el 4028 indica que la factura todavía no está disponible para descargarla por identificador o localizador. Espera el intervalo que indica el mensaje desde la remisión y repite la descarga.</p>
+            <p>La espera afecta a la descarga. Para comprobar si se aceptó la operación, consulta el acuse de la petición original.</p>
+            <p><a href="https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/informacion-tecnica/descripcion-servicios-web.html">Catálogo de servicios de la AEAT</a> · Consulta del 13 de diciembre de 2026.</p>
+          </div>
+        </details>
+        <details id="spfe-soap">
+          <summary>
+            <h3>¿Cómo leo un SOAP Fault de la AEAT?</h3>
+            <span class="a"><span class="corta">Revisa el código y el motivo</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>Un SOAP Fault describe un problema al procesar la petición. En SOAP 1.2, lee <code>Code</code> y <code>Reason</code>. Por ejemplo, <code>env:Sender</code> con el motivo ficticio <code>Falta el campo de consulta</code> indica que debes revisar la petición. Con <code>env:Receiver</code>, comprueba la disponibilidad del servicio antes de reintentar.</p>
+            <p>Si tu programa muestra un sobre SOAP 1.1, busca <code>faultcode</code> y <code>faultstring</code>. Comprueba qué versión pide el servicio. Para conocer el resultado de cada factura, lee el acuse.</p>
+            <p><a href="https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/informacion-tecnica/descripcion-servicios-web.html">Catálogo de servicios de la AEAT</a> · Consulta del 13 de diciembre de 2026.</p>
+          </div>
+        </details>
+        <details id="aeat">
+          <summary>
+            <h3>¿El informe sustituye el acuse de la AEAT o FACe?</h3>
+            <span class="a"><span class="corta no">No</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>Glosa-e es independiente de la AEAT y de FACe. El informe describe controles locales. El justificante de envío o el acuse lo proporciona el servicio que recibió la petición en España.</p>
+            <p>Abre el <a href="./ejemplos/caso-acuse-anulacion-200.xml" download>acuse de anulación de ejemplo</a>. Un estado 200 por factura también puede aparecer en otras operaciones. <a href="./bitacora-acuse-200-solucion-publica.html">Cómo distinguirlas</a>.</p>
+          </div>
+        </details>
+        <details id="rechaza">
+          <summary>
+            <h3>¿Por qué puede rechazarla el destinatario si no hay errores?</h3>
+            <span class="a"><span class="corta dato">Puede aplicar otros controles</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
+          </summary>
+          <div class="r">
+            <p>El destinatario puede aplicar reglas de su perfil o contrastar la factura con datos externos, como el número de pedido que tiene registrado. Compara el perfil solicitado con las comprobaciones de tu informe.</p>
+            <p>Para investigar el rechazo, anota el código, el mensaje y el canal de envío. Si escribes a <a href="mailto:contacto@glosa-e.com">contacto@glosa-e.com</a>, elimina los datos personales del mensaje y evita adjuntar la factura.</p>
+          </div>
+        </details></div>
+</details>
     </section>
 
-    <!-- El informe de un mes, que es lo único de pago. Tres cosas a propósito:
-
-         - No dice "auditoría". En España suena a auditor de cuentas, que es
-           una profesión regulada, y promete más de lo que se entrega. El texto
-           anterior la usaba, hasta el 20-10-2026.
-         - No dice el precio. Si la página nombra precios, el art. 10.1.f de la
-           LSSI pide la cifra exacta y si lleva impuestos; el precio va por
-           escrito antes de empezar.
-         - Dice cómo se pasa un mes entero: la zona invita a soltar "tu
-           factura", en singular, y quien no sabe que acepta muchas a la vez
-           pasaría una y mandaría el recuento de una. Que el recuento es el de
-           todo lo soltado lo prueba `test_la_pagina_trae_el_mismo_recuento`. -->
-    <section id="escalon" hidden>
-      <div class="escalon">
-        <h2>Cuando hace falta mirar un mes entero.</h2>
-        <p class="texto" style="color:var(--tinta-2)">Esta página mira tus
-        facturas y te dice qué falla en cada una. El informe mira el conjunto:
-        por qué falla, qué arreglar primero y a quién le toca.</p>
-        <h3>Qué recibes, por escrito</h3>
-        <ul class="escalon-lista">
-          <li><b>Las causas, en orden.</b> Cuántos errores salen de cada una, y si
-          le toca arreglarla a tu proveedor del programa, a tu empresa o a tu
-          asesoría.</li>
-          <li><b>Lo que no has probado.</b> Los tipos de factura que emites y no
-          venían en el lote, con lo que pide la orden de cada uno.</li>
-          <li><b>Tus fechas,</b> según lo que facturas, cada una con su artículo.</li>
-          <li><b>Una hoja para tu proveedor del programa,</b> técnica, para
-          reenviarla tal cual.</li>
-          <li><b>Una segunda pasada</b> cuando tu proveedor tenga los cambios: qué
-          se ha arreglado y qué queda.</li>
-        </ul>
-        <h3>Cómo se hace</h3>
-        <ol class="escalon-lista">
-          <li>Pasas un mes de facturas por esta página, en tu ordenador: todas a
-          la vez, arrastrándolas juntas o eligiéndolas todas en la ventana de
-          elegir fichero. Al pie del informe sale un solo recuento de todas, con
-          códigos y cuentas y sin nombres, NIF, importes ni números de factura.
-          Léelo antes de mandarlo.</li>
-          <li>Me lo mandas, con las respuestas a siete preguntas que te paso yo.</li>
-          <li>Antes de empezar te digo por escrito qué se entrega, en qué plazo y
-          a qué precio.</li>
-        </ol>
-        <p class="texto" style="color:var(--tinta-2)">Ninguna factura sale de tu
-        empresa, y no hace falta acceso a tu programa.</p>
-        <p class="texto" style="color:var(--tinta-2)"><b>Lo que no hace:</b> no
-        certifica nada ni dice cómo responderá la solución pública, porque la
-        AEAT no lo ha publicado. No es asesoría fiscal ni comprueba si lo que
-        dicen las facturas es cierto. Y Glosa-e no es de la AEAT ni de ningún
-        organismo.</p>
-        <a class="boton" id="escalon-boton" href="#">Escríbeme</a>
-      </div>
-    </section>
 
 
 
@@ -1367,28 +1397,36 @@ details.documento > summary > header .estado { grid-column: 1; }
 
 <footer>
   <div class="envoltorio">
-    <p class="aviso-legal"><b>Aviso.</b> Glosa-e es una herramienta privada e
-    independiente. No es un servicio oficial de la Agencia Tributaria, de FACe
-    ni de ninguna administración, y su resultado no acredita nada ante ellas.
-    Comprueba lo que dicen EN 16931 y el RD 238/2026, y parte del anexo I de
-    su orden, todos públicos, y lo dice en cada informe; la responsabilidad de la
-    factura sigue siendo de quien la emite.</p>
-    <!-- PIE: el mismo en las ocho páginas, como el menú, y lo vigila la
-         misma prueba. La barra lleva cinco entradas y no más; aquí van todas,
-         para que lo que no cabe arriba no se quede sin camino. -->
-    <nav aria-label="Todas las páginas">
-      <a href="./">Validar</a>
-      <a href="./incidencias.html">Qué significa cada aviso</a>
-      <a href="./sobre.html">Sobre Glosa-e</a>
-      <a href="./bitacora.html">Blog</a>
-      <a href="./novedades.html">Novedades</a>
-      <a href="./banco.html">Banco de pruebas</a>
-      <a href="./#preguntas">Preguntas frecuentes</a>
-      <a href="./legal.html">Aviso legal y privacidad</a>
+    <p class="aviso-legal">Glosa-e es una herramienta independiente. El informe explica las comprobaciones realizadas. La aceptación de la factura depende también del destinatario.</p>
+    <!-- PIE: todos los recorridos tienen salida también sin JavaScript. -->
+    <nav aria-label="Todas las páginas" id="recursos" tabindex="-1">
+      <div><b>Herramientas</b>
+        <a href="./#tab-validar">Validar</a>
+        <a href="./#tab-preparar">Prepararme</a>
+        <a href="./#tab-errores">Resolver errores</a>
+        <a href="./incidencias.html">Catálogo de códigos</a>
+      </div>
+      <div><b>Proyecto</b>
+        <a href="./sobre.html">Sobre Glosa-e</a>
+        <a href="./banco.html#desarrolladores">Para desarrolladores</a>
+        <a href="./banco.html">Banco de pruebas</a>
+        <a href="./legal.html">Aviso legal y privacidad</a>
+      </div>
+      <div><b>Recursos</b>
+        <a href="./sobre.html#cobertura">Cobertura</a>
+        <a href="./bitacora.html">Guías y casos</a>
+        <a href="./novedades.html">Cambios del validador</a>
+        <a href="./#preguntas">Preguntas frecuentes</a>
+      </div>
+      <div><b>Contacto</b>
+        <a id="contacto" href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20">Escribir por correo</a>
+        <span>Evita adjuntar facturas reales.</span>
       <span class="redes">
         <a href="https://x.com/glosa_e" rel="me" aria-label="Glosa-e en X" title="Glosa-e en X"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
         <a href="https://www.linkedin.com/in/dunior-hernandez-martinez" rel="me" aria-label="Dunior Hernández Martínez en LinkedIn" title="Dunior Hernández Martínez en LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zM7.119 20.452H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
       </span>
+        <a href="https://www.linkedin.com/newsletters/7526243401491726336/">Boletín en LinkedIn</a>
+    </div>
     </nav>
     <!-- FIN PIE -->
     <p class="firma-pie">© 2026 Glosa-e</p>
@@ -1448,10 +1486,10 @@ function pintarTestigo() {
   $("tg-ajenos").textContent = plural(ajenos.length, "dominio ajeno", "dominios ajenos");
   $("tg-ajenos").classList.toggle("mal", ajenos.length > 0);
   $("tg-propias").textContent = ajenos.length
-    ? "La página ha pedido " + plural(vistas.length, "fichero", "ficheros") +
+    ? "La página ha pedido " + plural(vistas.length, "archivo", "archivos") +
       ", y " + vistas.filter(esAjena).length + " fuera de " + location.host +
       ": " + ajenos.join(", ") + "."
-    : "La página ha pedido " + plural(vistas.length, "fichero", "ficheros") +
+    : "La página ha pedido " + plural(vistas.length, "archivo", "archivos") +
       (vistas.length === 1 ? ", de " : ", todos de ") + location.host + ".";
 
   const porLaRed = vistas.reduce((suma, v) => suma + v.cable, 0);
@@ -1572,8 +1610,8 @@ function pintarLectura() {
   $("tg-factura-pie").hidden = false;
   if (linea) {
     linea.textContent = pedidas.length === 0
-      ? "Mientras se leía, tu navegador no ha hecho ninguna petición: la factura no ha salido de aquí."
-      : "Mientras se leía, la página ha pedido " + plural(pedidas.length, "fichero", "ficheros") +
+      ? "Durante la revisión no se detectaron peticiones de red."
+      : "Durante la revisión, la página ha solicitado " + plural(pedidas.length, "archivo", "archivos") +
         (ajenos.length ? ", también a " + ajenos.join(", ") : " de " + location.host) + ".";
     linea.classList.toggle("mal", ajenos.length > 0);
   }
@@ -1616,13 +1654,21 @@ function pintarCodigo(codigo) {
     escapar(codigo) + "</a>";
 }
 
+function valorEnFactura(inc) {
+  // Solo importes identificados. No convertir números de factura ni identificadores.
+  if (inc.codigo === "BR-CO-10" && /^-?\d+\.\d+$/.test(inc.encontrado)) {
+    return String(inc.encontrado).replace(".", ",");
+  }
+  return inc.encontrado;
+}
+
 function pintarGlosa(inc) {
   const detalles = [];
   if (inc.campo) detalles.push(["Campo", inc.campo]);
-  if (inc.esperado !== null && inc.esperado !== undefined)
-    detalles.push(["Debería ser", inc.esperado]);
-  if (inc.encontrado !== null && inc.encontrado !== undefined)
-    detalles.push(["Tiene", inc.encontrado]);
+  const valor = valorEnFactura(inc);
+  if (valor != null) detalles.push(["En la factura", valor]);
+  if (inc.esperado != null) detalles.push(["Valor esperado", inc.esperado]);
+  if (valor !== inc.encontrado) detalles.push(["Valor original del XML", inc.encontrado]);
   return (
     "<div class='glosa " + escapar(inc.gravedad) + "'>" +
       "<div class='margen'>" +
@@ -1640,7 +1686,7 @@ function pintarGlosa(inc) {
           ? "<dl>" + detalles.map(([k, v]) =>
               // Lo que tiene la factura, un punto más fuerte: es lo que se
               // viene a buscar, y va debajo de lo que debería tener.
-              "<dt>" + k + "</dt><dd" + (k === "Tiene" ? " class='tiene'" : "") +
+              "<dt>" + k + "</dt><dd" + (k === "En la factura" ? " class='tiene'" : "") +
               ">" + escapar(v) + "</dd>").join("") + "</dl>"
           : "") +
       "</div>" +
@@ -1674,9 +1720,9 @@ function vaEnCorto(datos) {
 function pintarLinea(inc) {
   let donde = inc.campo ? escapar(inc.campo) : "";
   if (inc.encontrado !== null && inc.encontrado !== undefined)
-    donde += (donde ? ": " : "") + "tiene <b>" + escapar(inc.encontrado) + "</b>";
+    donde += (donde ? ": " : "") + "en la factura <b>" + escapar(valorEnFactura(inc)) + "</b>";
   if (inc.esperado !== null && inc.esperado !== undefined)
-    donde += (donde ? ", " : "") + "debería ser <b>" + escapar(inc.esperado) + "</b>";
+    donde += (donde ? ", " : "") + "valor esperado <b>" + escapar(inc.esperado) + "</b>";
   return "<div class='apunte " + escapar(inc.gravedad) + "'>" +
     "<span class='grave'>" + escapar(inc.gravedad) + "</span>" + pintarCodigo(inc.codigo) +
     "<span class='donde'>" + donde + "</span></div>";
@@ -1782,7 +1828,7 @@ function pintarDocumentos(datos) {
   cerradosEnCorto = corto;
   return datos.documentos.map((doc, n) => {
     let estado = escapar(doc.resumen);
-    if (doc.choca && doc.conforme) estado += " Choca con otro fichero (ver abajo).";
+    if (doc.choca && doc.conforme) estado += " Choca con otro archivo (ver abajo).";
     const cabecera =
       "<header><div class='nombre'>" + escapar(doc.nombre) + "</div>" +
       "<div class='estado'>" + (doc.acuse ? "<b>Comprobación local.</b> " : "") + estado + "</div></header>";
@@ -1794,41 +1840,205 @@ function pintarDocumentos(datos) {
   }).join("");
 }
 
-function pintarFilasRecuento(codigos) {
-  return "<ul class='recuento-filas' role='list'>" + codigos.map((fila) => {
-    const esCruzada = fila.documentos === undefined;
-    const cantidad = esCruzada ? plural(fila.veces, "vez", "veces")
-      : plural(fila.documentos, "documento", "documentos");
-    return "<li><span>" +
-      (esCruzada ? escapar(fila.gravedad.toUpperCase()) + " " : "") +
-      pintarCodigo(fila.codigo) + "</span>" +
-      "<span class='recuento-cantidad'>" + cantidad + "</span>" +
-      (!esCruzada && fila.veces > fila.documentos
-        ? "<span class='recuento-repeticiones'>" + plural(fila.veces, "vez", "veces") + " en total</span>"
-        : "") + "</li>";
-  }).join("") + "</ul>";
+// La ficha de lectura y el índice del lote apuntan a las mismas incidencias
+// que el documento completo. Una cruzada pertenece al lote, nunca se imputa
+// a un archivo basándose en el texto del mensaje.
+function pintarRevision(lote) {
+  return "<div id='revision' class='" + (lote ? "revision-lote" : "revision-una") + "'>" +
+    "<div class='indice-revision'>" +
+      "<div class='cabecera-indice'><h4>" + (lote ? "Revisar el lote" : "En este informe") + "</h4>" +
+      (lote ? "<input type='search' id='buscar-incidencia' aria-label='Buscar por código, campo o archivo' " +
+        "placeholder='Código, campo o archivo' autocomplete='off' spellcheck='false' maxlength='180'>" : "") +
+      "</div><div id='indice-incidencias'></div></div>" +
+    "<div id='lectura' tabindex='-1' role='group' aria-label='Incidencia seleccionada'></div>" +
+    "</div>";
+}
+
+function fichaDeLectura(inc, nombre) {
+  const orientacion = {
+    "BR-CO-10": "Suma los importes netos de las líneas y comprueba si falta alguna. Si las líneas son correctas, vuelve a generar el total.",
+    "BR-S-08": "Revisa las líneas del mismo tipo de IVA y comprueba si hay descuentos o recargos que expliquen la diferencia.",
+    "PERFIL-NO-MEDIDO": "Comprueba las reglas específicas del perfil declarado antes de enviar la factura.",
+    "PERFIL-SIN-EN16931": "Confirma con el destinatario qué perfil espera y revisa su identificador.",
+    "FIRMA-POR-FUERA": "Si la firma está en otro archivo, este resultado no la evalúa. Comprueba si la recibiste junto con la factura.",
+    "CU-10": "Comprueba si los dos archivos corresponden a la misma factura antes de volver a enviarla."
+  };
+  const valor = (rotulo, texto) => texto == null ? "" :
+    "<div><dt>" + rotulo + "</dt><dd>" + escapar(texto) + "</dd></div>";
+  const ayuda = Object.hasOwn(orientacion, inc.codigo) ? orientacion[inc.codigo] : "";
+  const mostrado = valorEnFactura(inc);
+  const valores = valor("En la factura", mostrado) + valor("Valor esperado", inc.esperado) +
+    (mostrado !== inc.encontrado ? valor("Valor original del XML", inc.encontrado) : "");
+  return "<div class='cabecera-lectura'>" + etiquetaGravedad(inc.gravedad) + pintarCodigo(inc.codigo) +
+    "<span>" + escapar(inc.norma || "") + "</span></div>" +
+    "<h4>" + escapar(inc.campo || inc.codigo) + "</h4><p>" + escapar(inc.mensaje) + "</p>" +
+    (valores ? "<dl class='comparacion'>" + valores + "</dl>" : "") +
+    (ayuda ? "<p class='ayuda-lectura'><b>Qué revisar</b>" + escapar(ayuda) + "</p>" : "") +
+    "<p class='origen-lectura'>" + escapar(nombre) + "</p>";
+}
+
+function etiquetaGravedad(gravedad) {
+  return "<span class='tipo-incidencia " + escapar(gravedad) + "'>" + escapar(gravedad) + "</span>";
+}
+
+function enfocarInforme(destino) {
+  destino.focus({ preventScroll: true });
+  destino.scrollIntoView({ block: "start" });
+}
+
+function activarRevision(datos) {
+  const lote = datos.documentos.length > 1;
+  const entradas = [];
+  for (const doc of datos.documentos) {
+    for (const inc of doc.incidencias) entradas.push({ inc, nombre: doc.nombre, cruzada: false });
+  }
+  for (const inc of datos.cruzadas) entradas.push({ inc, nombre: "Entre archivos", cruzada: true });
+  const orden = { error: 0, aviso: 1, nota: 2 };
+  entradas.sort((a, b) => orden[a.inc.gravedad] - orden[b.inc.gravedad]);
+  const indice = $("indice-incidencias");
+  const lectura = $("lectura");
+  const buscar = $("buscar-incidencia");
+  let visibles = entradas;
+  // El índice se pagina también cuando una sola factura contiene miles de avisos.
+  const limite = 30;
+  function mostrar(n, enfocar = false) {
+    if (!visibles.length) {
+      indice.replaceChildren();
+      lectura.innerHTML = "<p role='status'>Sin coincidencias. Prueba con otro código, campo o archivo.</p>";
+      return;
+    }
+    const inicio = Math.floor(n / limite) * limite;
+    const opcion = (i, texto, elegida = false) =>
+      "<button type='button' data-pos='" + i + "'" + (elegida ? " aria-current='true'" : "") +
+      (i < 0 || i >= visibles.length ? " disabled" : "") + ">" + texto + "</button>";
+    const filas = visibles.slice(inicio, inicio + limite).map(({ inc, nombre }, j) =>
+      opcion(inicio + j, "<b>" + escapar(inc.codigo) + "</b> · " + escapar(inc.gravedad) +
+        "<span>" + escapar(inc.campo || inc.norma || "") + "</span>" +
+        (lote ? "<small>" + escapar(nombre) + "</small>" : ""), inicio + j === n));
+    indice.innerHTML = "<div class='opciones-indice'>" + filas.join("") + "</div>" +
+      (visibles.length > limite ? "<div class='pasos-lectura'>" +
+        opcion(inicio - limite, "Página anterior") + opcion(inicio + limite, "Página siguiente") + "</div>" : "");
+    const { inc, nombre } = visibles[n];
+    lectura.innerHTML = fichaDeLectura(inc, nombre) +
+      "<div class='pasos-lectura'>" + opcion(n - 1, "← Anterior") +
+      "<span role='status'>" + (n + 1) + " de " + visibles.length + "</span>" +
+      opcion(n + 1, "Siguiente →") + "</div>" +
+      (visibles !== entradas ? "<button type='button' id='quitar-filtro'>Ver todas las incidencias</button>" : "");
+    const elegido = indice.querySelector("[aria-current]");
+    const lista = elegido.parentElement;
+    if (elegido.offsetTop + elegido.offsetHeight > lista.clientHeight) {
+      lista.scrollTop = elegido.offsetTop - lista.clientHeight / 2;
+    }
+    if (enfocar) enfocarInforme(lectura);
+  }
+  function restaurar() {
+    if (buscar) buscar.value = "";
+    visibles = entradas;
+    mostrar(0, true);
+  }
+  $("revision").addEventListener("click", evento => {
+    const boton = evento.target.closest("button");
+    if (boton?.id === "quitar-filtro") restaurar();
+    else if (boton?.hasAttribute("data-pos")) mostrar(Number(boton.dataset.pos), true);
+  });
+  const normalizar = texto => texto.normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
+  buscar?.addEventListener("input", () => {
+    const consulta = normalizar(buscar.value.trim());
+    visibles = consulta ? entradas.filter(({ inc, nombre }) =>
+      normalizar([inc.codigo, inc.campo, inc.gravedad, nombre].join(" ")).includes(consulta)) : entradas;
+    mostrar(0);
+  });
+  $("recuento-lote")?.addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-ver-codigo]");
+    if (!boton) return;
+    const codigo = boton.dataset.verCodigo;
+    const cruzada = boton.dataset.origen === "lote";
+    const grupo = entradas.filter(f => f.inc.codigo === codigo && f.cruzada === cruzada &&
+      f.inc.gravedad === boton.dataset.tipo);
+    if (!grupo.length) return;
+    visibles = grupo;
+    if (buscar) buscar.value = codigo;
+    mostrar(0, true);
+  });
+  mostrar(0);
+  return restaurar;
+}
+
+function pintarMetricas(resumen, uno, errores, avisos, notas) {
+  const cifras = uno ? [[errores, errores === 1 ? "Error" : "Errores"],
+    [avisos, avisos === 1 ? "Aviso" : "Avisos"], [notas, notas === 1 ? "Nota" : "Notas"]] :
+    [[resumen.correctos + resumen.con_errores + resumen.sin_comprobar, "Archivos"],
+     [resumen.con_errores, "Con errores"], [resumen.correctos, "Sin errores en lo comprobado"],
+     [resumen.sin_comprobar, "Sin comprobar"]];
+  return "<div role='list' class='metricas" + (uno ? " individual" : " lote") + "'>" +
+    cifras.map(([n, rotulo]) => "<div role='listitem'><b>" + enMiles(n) +
+      "</b> <span>" + rotulo + "</span></div>").join("") + "</div>";
+}
+
+function pintarBarras(resumen) {
+  const recuentos = resumen.codigos.concat(resumen.cruzadas);
+  const suma = filas => filas.reduce((total, fila) => total + fila.veces, 0);
+  const cantidad = suma(recuentos);
+  const archivos = resumen.formatos.reduce((total, f) => total + f.ficheros, 0);
+  const barra = (texto, valor, maximo, clase) =>
+    "<div class='barra-dato " + clase + "'><span>" + escapar(texto) + "</span>" +
+    "<meter aria-hidden='true' min='0' max='" + Math.max(1, maximo) + "' value='" + valor +
+    "'></meter><b>" + enMiles(valor) + "</b></div>";
+  return "<div class='graficos-recuento'><div><h4>Incidencias por gravedad</h4><p>" +
+    plural(cantidad, "aparición", "apariciones") + " en total" +
+    (resumen.cruzadas.length ? " · " + suma(resumen.cruzadas) + " entre archivos" : "") + "</p>" +
+    [["Errores", "error"], ["Avisos", "aviso"], ["Notas", "nota"]].map(([texto, g]) =>
+      barra(texto, suma(recuentos.filter(f => f.gravedad === g)), cantidad, g)).join("") +
+    "</div><div><h4>Archivos por formato</h4><p>" + plural(archivos, "archivo", "archivos") + "</p>" +
+    resumen.formatos.map(f => barra(f.nombre, f.ficheros, archivos, "formato")).join("") + "</div></div>";
+}
+
+function pintarFilasRecuento(resumen) {
+  const filas = resumen.codigos.concat(resumen.cruzadas);
+  if (!filas.length) return "<p>No hay códigos en el recuento.</p>";
+  const filtros = [["todos", "Todos"], ["error", "Errores"], ["aviso", "Avisos"], ["nota", "Notas"]];
+  if (resumen.cruzadas.length) filtros.push(["lote", "Entre archivos"]);
+  return "<div class='filtros-recuento' role='group' aria-label='Filtrar los códigos'>" +
+    filtros.map(([k, texto]) => "<button type='button' data-filtro='" + k + "' aria-pressed='" +
+      (k === "todos") + "'>" + texto + "</button>").join("") +
+    "</div><p id='cuenta-codigos' role='status'>" + plural(filas.length, "código", "códigos") + "</p>" +
+    "<table class='tabla-codigos'><thead><tr><th>Código</th><th>Archivos</th><th>Veces</th><th>Detalle</th></tr></thead><tbody>" +
+    filas.map(f => {
+      const lote = f.documentos === undefined;
+      const tipo = escapar(f.gravedad), origen = lote ? "lote" : "archivo";
+      return "<tr data-tipo='" + tipo + "' data-origen='" + origen + "'><th scope='row'>" +
+        etiquetaGravedad(f.gravedad) + " " + pintarCodigo(f.codigo) + (lote ? " · lote" : "") + "</th>" +
+        "<td>" + (lote ? "—" : enMiles(f.documentos)) + "</td><td>" + enMiles(f.veces) + "</td>" +
+        "<td><button type='button' data-ver-codigo='" + escapar(f.codigo) + "' data-tipo='" + tipo +
+        "' data-origen='" + origen + "' aria-label='Ver incidencias de " + escapar(f.codigo) + "'>Ver</button></td></tr>";
+    }).join("") + "</tbody></table><p>Un archivo puede tener varios códigos. La columna Veces cuenta todas las apariciones de cada código." +
+    (resumen.cruzadas.length ? " El guion indica una comprobación entre archivos." : "") + "</p>";
 }
 
 function pintarResumenRecuento(resumen) {
-  const formatos = resumen.formatos.length === 1
-    ? "<p>" + escapar(resumen.formatos[0].nombre) + "</p>"
-    : "<ul class='recuento-filas' role='list' aria-label='Formatos'>" + resumen.formatos.map((formato) =>
-        "<li><span>" + escapar(formato.nombre) + "</span><span class='recuento-cantidad'>" +
-        plural(formato.ficheros, "fichero", "ficheros") + "</span></li>").join("") + "</ul>";
-  const errores = resumen.codigos.filter((fila) => fila.gravedad === "error");
-  const avisos = resumen.codigos.filter((fila) => fila.gravedad === "aviso");
-  const notas = resumen.codigos.filter((fila) => fila.gravedad === "nota");
-  return "<p class='recuento-total'>" + escapar(resumen.estado) + "</p>" + formatos +
-    (errores.length ? "<h4>Errores</h4>" + pintarFilasRecuento(errores) : "") +
-    (avisos.length ? "<h4>Avisos</h4>" + pintarFilasRecuento(avisos) : "") +
-    (resumen.cruzadas.length ? "<h4>Entre ficheros</h4>" + pintarFilasRecuento(resumen.cruzadas) : "") +
-    (!resumen.codigos.length && !resumen.cruzadas.length ? "<p>No hay códigos en el recuento.</p>" : "") +
-    "<p class='copiar'><button type='button' id='copiar-recuento'>Copiar el recuento</button>" +
-    "<span id='recuento-copiado' role='status'></span></p>" +
-    (notas.length ? "<details><summary>" + plural(notas.length, "código de nota", "códigos de nota") +
-      "</summary>" + pintarFilasRecuento(notas) + "</details>" : "") +
+  return "<p class='recuento-total'>" + escapar(resumen.estado) + "</p>" +
+    pintarBarras(resumen) + pintarFilasRecuento(resumen) +
     "<details><summary>Qué se comprobó</summary>" +
-    resumen.alcance.map((linea) => "<p>" + escapar(linea) + "</p>").join("") + "</details>";
+    resumen.alcance.map(linea => "<p>" + escapar(linea) + "</p>").join("") + "</details>" +
+    "<p>El texto para compartir incluye todos los códigos, aunque filtres esta vista.</p>" +
+    "<p class='copiar'><button type='button' id='copiar-recuento'>Copiar el recuento</button>" +
+    "<span id='recuento-copiado' role='status'></span></p>";
+}
+
+function activarFiltros() {
+  const barra = document.querySelector("#recuento-lote .filtros-recuento");
+  barra?.addEventListener("click", evento => {
+    const filtro = evento.target.closest("[data-filtro]");
+    if (!filtro) return;
+    const tipo = filtro.dataset.filtro;
+    for (const b of barra.children) b.setAttribute("aria-pressed", String(b === filtro));
+    let cantidad = 0;
+    for (const fila of document.querySelectorAll("#recuento-lote tbody tr")) {
+      fila.hidden = tipo !== "todos" && tipo !== fila.dataset.tipo && tipo !== fila.dataset.origen;
+      if (!fila.hidden) cantidad++;
+    }
+    $("cuenta-codigos").textContent = cantidad ? plural(cantidad, "código", "códigos") : "Sin coincidencias.";
+  });
 }
 
 function pintarParte(p, numero, clase = "") {
@@ -1913,15 +2123,22 @@ function pintarInforme(datos) {
     "<span class='" + g + "'>" + plural(n, uno, varios) + "</span>";
 
   // Un fichero sin comprobar no puede ocultar los errores del resto del lote.
+  const parciales = datos.documentos.filter(doc => doc.validado && doc.incidencias.some(
+    i => ["PERFIL-NO-MEDIDO", "PERFIL-SIN-EN16931"].includes(i.codigo)
+  )).length;
   const estado = [
     errores && cifra(errores, "error", "errores", "error"),
     avisos && cifra(avisos, "aviso", "avisos", "aviso"),
-    sinMirar && plural(sinMirar, "fichero", "ficheros") + " sin comprobar",
+    sinMirar && plural(sinMirar, "archivo", "archivos") + " sin comprobar",
   ].filter(Boolean);
-  if (!errores && sinMirar < datos.documentos.length) {
-    estado.unshift("Sin errores en las comprobaciones realizadas");
+  if (parciales) {
+    estado.unshift(datos.documentos.length === 1 ? "Comprobación parcial del perfil" :
+      plural(parciales, "documento con comprobación parcial", "documentos con comprobación parcial"));
   }
-  const clase = errores || sinMirar ? "no" : avisos ? "ojo" : "si";
+  if (!errores && sinMirar < datos.documentos.length) {
+    estado.push("Sin errores en las comprobaciones realizadas");
+  }
+  const clase = errores || sinMirar ? "no" : avisos || parciales ? "ojo" : "si";
   const titulo = estado.join(" · ");
 
   // De qué es el informe, en una línea encima. Con un fichero, su nombre; con
@@ -1929,7 +2146,12 @@ function pintarInforme(datos) {
   // como correcto.
   const uno = datos.documentos.length === 1;
   const acuse = uno ? datos.documentos[0].acuse : null;
-  const diagnostico = textoDelDiagnostico(datos, todas);
+  // La limitación viaja con las dos copias, aunque se hayan filtrado las notas.
+  const limitePerfil = parciales ? "Comprobación parcial del perfil en " +
+    plural(parciales, "archivo", "archivos") + ". Hay reglas del perfil declarado sin comprobar." : "";
+  const advertencia = [limitePerfil, sinMirar ? plural(sinMirar, "archivo", "archivos") +
+    " sin comprobar." : ""].filter(Boolean).join(" ");
+  const diagnostico = (advertencia ? advertencia + "\n\n" : "") + textoDelDiagnostico(datos, todas);
   partes.push(
     "<div class='veredicto " + clase + "'>" +
       "<p class='cabeza'><span class='rotulo'>" +
@@ -1939,7 +2161,9 @@ function pintarInforme(datos) {
       "</p>" +
       (acuse ? "<p class='rotulo'>Resultado de Glosa-e</p>" : "") +
       "<h3 id='titulo-informe' tabindex='-1'>" + titulo + "</h3>" +
-      (notas ? "<p>" + plural(notas, "nota de alcance o contexto", "notas de alcance o contexto") + ".</p>" : "") +
+      (limitePerfil ? "<p class='aclaracion-perfil'>" + escapar(limitePerfil) + "</p>" : "") +
+      (uno && sinMirar ? "<p>" + escapar(datos.documentos[0].resumen) + "</p>" :
+        pintarMetricas(datos.resumen_recuento, uno, errores, avisos, notas)) +
       "<p class='red' id='red-informe'></p>" +
       pintarAcuse(acuse) +
       "<div class='acciones-informe'>" +
@@ -1953,23 +2177,25 @@ function pintarInforme(datos) {
     "</div>"
   );
 
-  // Qué se ha comprobado, antes del detalle y no al final: quien lee «sin
-  // errores» tiene que saber en ese momento contra qué. Las tres partes, lo
-  // mirado en cada una y su cuenta salen de Python, de la misma cuenta que la
-  // frase que iba aquí abajo, así que no pueden prometer más que ella. Sin
-  // partes —no se ha podido leer ningún fichero— va la frase, que lo dice.
-  partes.push(
-    // Un div y no una sección: `section` trae de glosa.css el relleno y el
-    // filete de las secciones de la portada, y aquí abría un hueco de 110 px.
-    "<div class='partes' role='group' aria-label='Qué se ha comprobado'>" +
-      "<p class='rotulo'>Qué se ha comprobado</p>" +
-      (datos.partes.length
-        ? "<ol>" + datos.partes.map((p, n) => pintarParte(p, n + 1)).join("") +
-          (datos.copia_fiel ? pintarParte(datos.copia_fiel, datos.partes.length + 1, "copia-fiel") : "") +
-          "</ol><p class='ninguna'>" + escapar(datos.limite) + "</p>"
-        : "<p>" + escapar(datos.alcance) + "</p>") +
-    "</div>"
-  );
+  // Los resultados de cada parte se ven siempre. El detalle conserva tanto
+  // lo que se comprobó como lo que quedó fuera.
+  const alcance = datos.copia_fiel ? [...datos.partes, datos.copia_fiel] : datos.partes;
+  partes.push(datos.partes.length
+    ? "<details class='partes'><summary>Qué se comprobó · " +
+      alcance.map(p => "<span class='" + escapar(p.gravedad || "") + "'>" + escapar(p.nombre) +
+        " · <b>" + escapar(p.resultado) + "</b></span>").join("") + "</summary>" +
+      "<ol>" + datos.partes.map((p, n) => pintarParte(p, n + 1)).join("") +
+        (datos.copia_fiel ? pintarParte(datos.copia_fiel, datos.partes.length + 1, "copia-fiel") : "") +
+      "</ol><p class='ninguna'>" + escapar(datos.limite) + "</p></details>"
+    : "<p>" + escapar(datos.alcance) + "</p>");
+
+  partes.push("<div class='saltos-informe' role='navigation' aria-label='Secciones del informe'>" +
+    (todas.length ? "<a href='#revision'>Incidencias</a>" : "") +
+    (datos.recuento ? "<a href='#recuento-lote'>Recuento</a>" : "") +
+    "<a href='#archivo-titulo'>" + (uno ? "Archivo" : "Archivos") + "</a></div>");
+  if (todas.length) partes.push(pintarRevision(!uno));
+  partes.push("<h4 id='archivo-titulo' tabindex='-1'>" +
+    (uno ? "Informe completo del archivo" : "Informe por archivo") + "</h4>");
 
   const cerrados = datos.documentos.length > ABIERTOS_HASTA;
   // La casilla sale en todo lote con fichas, también con la explicación ya
@@ -1984,7 +2210,7 @@ function pintarInforme(datos) {
   if (cerrados) {
     partes.push(
       "<p class='texto' style='color:var(--tinta-2)'>Son " +
-      enMiles(datos.documentos.length) + " ficheros, así que cada uno sale " +
+      enMiles(datos.documentos.length) + " archivos, así que cada uno sale " +
       "cerrado: se abre pulsando su nombre." +
       (datos.recuento ? " El recuento de todo el lote está " +
                         "<a href='#recuento-lote'>al final</a>." : "") + "</p>");
@@ -1994,7 +2220,7 @@ function pintarInforme(datos) {
   if (datos.cruzadas.length) {
     partes.push(
       "<div class='documento' id='incidencias-cruzadas'>" +
-        "<header><div class='nombre'>Entre ficheros</div>" +
+        "<header><div class='nombre'>Entre archivos</div>" +
         "<div class='estado'>Solo se ve mirándolos todos a la vez.</div></header>" +
         datos.cruzadas.map(pintarGlosa).join("") +
       "</div>"
@@ -2006,9 +2232,11 @@ function pintarInforme(datos) {
     partes.push(
       "<section class='recuento' id='recuento-lote' aria-labelledby='recuento-titulo'>" +
         "<h3 id='recuento-titulo'>Recuento del informe</h3>" +
+        (limitePerfil ? "<p class='aclaracion-perfil'>" + escapar(limitePerfil) + "</p>" : "") +
         pintarResumenRecuento(datos.resumen_recuento) +
         "<details id='recuento-completo'><summary>Ver el texto para compartir</summary>" +
         "<pre id='recuento-texto'>" + escapar(datos.recuento) + "</pre></details>" +
+        "<a class='volver-informe' href='#titulo-informe'>↑ Volver al resultado</a>" +
         "<p class='dudas'>¿Dudas sobre el informe o sobre algo en concreto? " +
         "<a href='mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20sobre%20el%20informe'>Contacto</a>.</p>" +
       "</section>"
@@ -2017,7 +2245,12 @@ function pintarInforme(datos) {
 
   $("informe").innerHTML = partes.join("");
   if (datos.recuento) $("copiar-recuento").addEventListener("click", copiarRecuento);
-  $("ver-correccion")?.addEventListener("click", () => irACorreccion(datos));
+  const revisar = todas.length ? activarRevision(datos) : null;
+  activarFiltros();
+  $("ver-correccion")?.addEventListener("click", () => {
+    if (revisar && (errores || avisos)) revisar();
+    else irACorreccion(datos);
+  });
   $("copiar-diagnostico").addEventListener("click", () => copiarTextoDelInforme("diagnostico"));
   // Cambiar la casilla repinta solo los ficheros: el resto del informe no
   // cambia, y repintarlo entero lo llevaría otra vez arriba.
@@ -2026,8 +2259,15 @@ function pintarInforme(datos) {
     conExplicacion = casilla.checked;
     $("documentos").innerHTML = pintarDocumentos(datos);
   });
+  if (limitePerfil && datos.recuento) {
+    $("recuento-texto").prepend(limitePerfil + "\n\n");
+  }
   pintarLectura();
-  $("informe").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!$("herramienta").hidden && ($("herramienta").contains(document.activeElement) ||
+      document.activeElement === document.body)) {
+    const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("informe").scrollIntoView({ behavior: reducir ? "instant" : "smooth", block: "start" });
+  }
 }
 
 // Al portapapeles, y si el navegador no deja, el texto seleccionado para que
@@ -2094,8 +2334,8 @@ async function empezar() {
       // con el servidor apagado, las cuatro muestras dieron el mismo informe y
       // ninguna petición. Solo aquí, con el validador ya cargado: antes de
       // «Listo», sin red no arranca.
-      ? "Ya no hace falta conexión: el validador, los esquemas y las anclas están en tu navegador. " +
-        "Desconecta la red y suelta tu factura: sale igual."
+      ? "El validador, los esquemas y las anclas están en tu navegador. " +
+        "Desconecta la red sin cerrar la pestaña y prueba con un archivo de tu dispositivo."
       : "Sin el paquete de esquemas y anclas: aquí solo se comprueba el contenido de las facturas.";
   } catch (error) {
     $("arranque").classList.add("fallido");
@@ -2122,7 +2362,7 @@ let leyendo = false;
 function ocuparse(si) {
   leyendo = si;
   muestras.forEach((b) => { b.disabled = si; });
-  $("zona").setAttribute("aria-disabled", String(si));
+  $("elegir-archivo").disabled = si;
 }
 
 // `aclaracion` va encima del informe, como la de las muestras: de dónde sale
@@ -2154,7 +2394,7 @@ async function soltar(ficheros, aclaracion = "", ejemplo = "") {
         "<div class='veredicto'><h3>Preparando el validador</h3>" +
         "<p id='leyendo-espera' role='status'>" +
         (ejemplo ? "La factura de ejemplo está en espera." :
-          plural(cuantos, "fichero", "ficheros") + " en espera.") + "</p></div>";
+          plural(cuantos, "archivo", "archivos") + " en espera.") + "</p></div>";
       await empezar();
       if (!listo) {
         reintentarEntrada = () => soltar(ficheros, aclaracion, ejemplo);
@@ -2166,11 +2406,11 @@ async function soltar(ficheros, aclaracion = "", ejemplo = "") {
       }
     }
 
-    empezarLectura(ejemplo || (cuantos === 1 ? ficheros[0].name : plural(cuantos, "fichero", "ficheros")));
+    empezarLectura(ejemplo || (cuantos === 1 ? ficheros[0].name : plural(cuantos, "archivo", "archivos")));
     const total = enMiles(cuantos);
     $("informe").innerHTML =
       "<div class='veredicto'><h3>Leyendo…</h3><p id='leyendo-cuantas' role='status'>" +
-      "Preparando " + (cuantos === 1 ? "el fichero." : "los " + total + " ficheros.") + "</p>" +
+      "Preparando " + (cuantos === 1 ? "el archivo." : "los " + total + " archivos.") + "</p>" +
       "<p id='leyendo-espera'></p></div>";
     const avance = (hechas) => {
       $("leyendo-cuantas").textContent = hechas < cuantos
@@ -2191,11 +2431,7 @@ async function soltar(ficheros, aclaracion = "", ejemplo = "") {
   }
 }
 
-const zona = $("zona");
-zona.addEventListener("click", () => { if (!leyendo) $("fichero").click(); });
-zona.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zona.click(); }
-});
+$("elegir-archivo").addEventListener("click", () => { if (!leyendo) $("fichero").click(); });
 $("fichero").addEventListener("change", (e) => {
   const ficheros = [...e.target.files];
   e.target.value = "";
@@ -2207,11 +2443,12 @@ muestras.forEach((b) => b.addEventListener("click", () => {
     "</b>, una factura de muestra que viene con la página.</p>", nombre);
 }));
 $("reintentar").addEventListener("click", () => reintentarEntrada?.());
+const carga = $("zona");
 ["dragenter", "dragover"].forEach((ev) =>
-  zona.addEventListener(ev, (e) => { e.preventDefault(); if (!leyendo) zona.classList.add("encima"); }));
+  carga.addEventListener(ev, (e) => { e.preventDefault(); if (!leyendo) carga.classList.add("encima"); }));
 ["dragleave", "drop"].forEach((ev) =>
-  zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.remove("encima"); }));
-zona.addEventListener("drop", (e) => soltar([...e.dataTransfer.files]));
+  carga.addEventListener(ev, (e) => { e.preventDefault(); carga.classList.remove("encima"); }));
+carga.addEventListener("drop", (e) => soltar([...e.dataTransfer.files]));
 
 // --- Pegar el texto ----------------------------------------------------------
 //
@@ -2225,7 +2462,7 @@ zona.addEventListener("drop", (e) => soltar([...e.dataTransfer.files]));
 //   las letras se escriben en UTF-8, lxml lee «EspaÃ±a» donde ponía «España»,
 //   y sin un error. Se escriben en UTF-8 y la declaración pasa a decirlo.
 // - Lo que se pierda al copiar —un salto de línea, un espacio— cambia lo que
-//   cubre la firma, y la firma deja de cuadrar aunque el fichero esté bien.
+//   cubre la firma, y la firma deja de cuadrar aunque el archivo esté bien.
 //
 // Los blancos de delante se quitan: son del correo, no de la factura, y una
 // declaración XML que no va la primera hace que no abra.
@@ -2239,12 +2476,12 @@ function comoFichero(pegado) {
   }
   const firmada = /<([\w.-]+:)?Signature[\s>]/.test(texto);
   const aclaracion = "<p class='es-pegado'>Este informe es del <b>texto pegado</b>, " +
-    "no de un fichero." +
+    "no de un archivo." +
     (otra ? " Su declaración decía \"" + escapar(otra) + "\", pero el " +
             "portapapeles da letras y no bytes: se ha leído en UTF-8." : "") +
     (firmada ? " Si algo cambió al copiarlo (un salto de línea, un espacio), " +
-               "la firma no cuadrará aunque el fichero esté bien: para " +
-               "comprobarla, mejor el fichero." : "") + "</p>";
+               "la firma no cuadrará aunque el archivo esté bien: para " +
+               "comprobarla, mejor el archivo." : "") + "</p>";
   return { fichero: new File([texto], "texto pegado", { type: "text/plain" }), aclaracion };
 }
 
@@ -2258,15 +2495,125 @@ validarPegado.addEventListener("click", () => {
 $("entradas-validacion").hidden = false;
 $("arranque").hidden = false;
 
-// La seccion comercial solo aparece si hay titular completo en glosa.js. No es
-// prudencia: ofrecer un servicio de pago obliga a decir quien lo ofrece —NIF y
-// domicilio incluidos—, y la unica forma de que eso no se olvide es que no
-// haya manera de encender lo uno sin lo otro.
-if (Glosa.puedeVender()) {
-  $("escalon").hidden = false;
-  $("escalon-boton").href = "mailto:" + Glosa.titular.correo + "?subject=" +
-    encodeURIComponent("Informe de un mes de facturas");
+// Los tres paneles permanecen en memoria al cambiar de tarea. Solo soltar()
+// pone en marcha el motor. Ni los filtros ni los países viajan en la URL.
+const tareas = document.querySelector(".tareas");
+const pestanas = [...tareas.querySelectorAll('[role="tab"]')];
+function activarTarea(elegida) {
+  for (const boton of pestanas) {
+    const activa = boton === elegida;
+    boton.tabIndex = activa ? 0 : -1;
+    boton.setAttribute("aria-selected", String(activa));
+    $(boton.getAttribute("aria-controls")).hidden = !activa;
+  }
 }
+pestanas.forEach((boton, i) => {
+  boton.addEventListener("click", () => activarTarea(boton));
+  boton.addEventListener("keydown", (evento) => {
+    const n = pestanas.length;
+    const j = {ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1}[evento.key];
+    if (j === undefined) return;
+    evento.preventDefault();
+    activarTarea(pestanas[j]);
+    pestanas[j].focus();
+  });
+});
+tareas.hidden = false;
+function tareaEnlazada() {
+  const destino = pestanas.find(b => "#" + b.id === location.hash);
+  if (!destino) return;
+  activarTarea(destino);
+  destino.focus({preventScroll: true});
+  tareas.scrollIntoView({block: "start"});
+}
+window.addEventListener("hashchange", tareaEnlazada);
+document.addEventListener("click", evento => {
+  const a = evento.target.closest("a");
+  if (a && a.hash && a.hash === location.hash && a.pathname === location.pathname) tareaEnlazada();
+});
+tareaEnlazada();
+$("ver-muestra").hidden = false;
+$("glosas-ejemplo").hidden = true;
+$("ver-muestra").addEventListener("click", () => {
+  const bloque = $("glosas-ejemplo");
+  bloque.hidden = !bloque.hidden;
+  $("ver-muestra").setAttribute("aria-expanded", String(!bloque.hidden));
+});
+
+// La lista ayuda a ensayar el intercambio. No atribuye una obligación fiscal
+// a una empresa por su idioma o por coincidir con el país de la otra parte.
+const paises = [
+  "No lo sé", "Alemania", "Austria", "Bélgica", "Bulgaria", "Chipre", "Croacia",
+  "Dinamarca", "Eslovaquia", "Eslovenia", "España", "Estonia", "Finlandia", "Francia",
+  "Grecia", "Hungría", "Irlanda", "Italia", "Letonia", "Lituania", "Luxemburgo", "Malta",
+  "Países Bajos", "Polonia", "Portugal", "República Checa", "Rumanía", "Suecia",
+  "Albania", "Andorra", "Armenia", "Azerbaiyán", "Bielorrusia", "Bosnia y Herzegovina",
+  "Georgia", "Islandia", "Kosovo", "Liechtenstein", "Macedonia del Norte", "Moldavia",
+  "Mónaco", "Montenegro", "Noruega", "Reino Unido", "Rusia", "San Marino", "Serbia",
+  "Suiza", "Turquía", "Ucrania", "Vaticano", "Otro país"
+];
+for (const selector of [$("origen"), $("destino")]) {
+  for (const nombre of [paises[0], ...paises.slice(1, -1).sort((a, b) => a.localeCompare(b, "es")), "Otro país"]) selector.add(new Option(nombre, nombre));
+}
+
+const operacion = $("operacion");
+function anadirPasos(titulo, pasos) {
+  const grupo = document.createElement("h3");
+  grupo.textContent = titulo;
+  $("pasos").append(grupo);
+  for (const texto of pasos) {
+    const etiqueta = document.createElement("label");
+    const casilla = document.createElement("input");
+    casilla.type = "checkbox";
+    etiqueta.append(casilla, texto);
+    $("pasos").append(etiqueta);
+  }
+}
+operacion.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const origen = $("origen").value;
+  const destino = $("destino").value;
+  const papel = operacion.elements.papel.value;
+  const indeterminado = [origen, destino].some(p => p === "No lo sé" || p === "Otro país");
+  const nacional = !indeterminado && origen === destino;
+  const titulo = nacional ? origen : origen + " y " + destino;
+  $("operacion-elegida").textContent = indeterminado ? "Pruebas con el país por confirmar" : "Pruebas para " + titulo;
+  $("limite-territorial").textContent = indeterminado
+    ? "Confirma qué establecimientos intervienen. Mientras tanto, puedes hacer estas pruebas generales."
+    : nacional && origen === "España"
+      ? "Operación interior en España. Para determinar obligaciones y plazos hay que revisar también el tipo de destinatario, la fecha y las circunstancias de la empresa."
+      : (nacional ? "" : "Operación transfronteriza. ") +
+        "No hay una guía normativa revisada para este caso. Esta lista solo cubre pruebas técnicas.";
+  $("pasos").replaceChildren();
+  if (!nacional && !indeterminado) anadirPasos("Antes del intercambio", [
+    "Acordar cómo se identifican las dos partes en el canal de pruebas de " + origen + " y " + destino + ".",
+    "Probar una factura con la moneda y los identificadores que se usarán en esta operación."
+  ]);
+  if (papel !== "recibir") anadirPasos("Para emitir", [
+    "Confirmar con el destinatario el formato, el perfil y el canal de entrega.",
+    "Exportar una factura de prueba y revisar los importes y las reglas que se ejecutaron.",
+    "Enviar el ejemplo por el canal de pruebas y localizar la respuesta de cada factura."
+  ]);
+  if (papel !== "emitir") anadirPasos("Para recibir", [
+    "Pedir al proveedor un ejemplo con datos inventados y confirmar la versión del formato.",
+    "Importar el archivo y comparar las líneas, los impuestos y el total con el original.",
+    "Ensayar un rechazo y comprobar cómo se informa del motivo al emisor."
+  ]);
+  operacion.hidden = true;
+  $("lista-preparacion").hidden = false;
+  $("operacion-elegida").focus();
+});
+function editarOperacion() {
+  $("lista-preparacion").hidden = true;
+  $("pasos").replaceChildren();
+  $("operacion-elegida").textContent = "";
+  $("limite-territorial").textContent = "";
+  operacion.hidden = false;
+  $("origen").focus();
+}
+$("cambiar-datos").addEventListener("click", editarOperacion);
+$("reiniciar").addEventListener("click", () => { operacion.reset(); editarOperacion(); });
+$("imprimir-lista").addEventListener("click", () => window.print());
 
 // Una pregunta enlazada desde fuera tiene que abrirse sola. El ancla existe
 // —`#certifica`, `#sube`— y promete llevar a la respuesta; sin esto lleva a
@@ -2274,6 +2621,8 @@ if (Glosa.puedeVender()) {
 function abrirLaPreguntaDelAncla() {
   const donde = document.getElementById(location.hash.slice(1));
   if (donde && donde.tagName === "DETAILS") {
+    const grupo = donde.closest(".grupo-faq");
+    if (grupo) grupo.open = true;
     donde.open = true;
     donde.scrollIntoView();
   }

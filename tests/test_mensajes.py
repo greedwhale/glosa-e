@@ -736,7 +736,7 @@ class TestLoQueElInformeDice:
         """El panel del contenido: los mensajes, y sin «todavía», que la lista
         de lo que todavía no se mide está vacía. Lo vio el revisor de promesas."""
         portada = " ".join((RAIZ / "web" / "index.html").read_text(encoding="utf-8").split())
-        assert "y de sus mensajes de anulación y de estado: lo que no se mide lo dice" in portada
+        assert "revisa mensajes de anulación y de estado e indica qué queda sin comprobar" in portada
         assert "todavía no se mide" not in portada
 
     def test_sin_su_esquema_sigue_sin_comprobar(self):

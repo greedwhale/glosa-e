@@ -1,17 +1,22 @@
 <article class="entrada"
   data-fecha="2026-09-28"
-  data-titulo="Las rectificativas ya no van en BG-ES-1: lo que dice la orden del anexo nuevo"
-  data-entradilla="El borrador de abril metía los datos de una factura rectificativa en una extensión española, BG-ES-1. La orden del 5 de octubre la quita: van en el grupo de documentos justificativos de la norma europea, con cinco calificadores de una lista nueva, L10, que el anexo de abril no trae. El abono 381 sigue fuera, los importes rectificados no van en toda sustitución, y queda sin escribir un detalle que decide cómo se programa. Corregida el 6 de noviembre: solo cita lo que cualquiera puede leer."
-  data-titulo-corto="Las rectificativas ya no van en BG-ES-1"
-  data-descripcion="La orden saca las rectificativas del grupo español: van en los documentos justificativos de la norma europea, con cinco calificadores de la lista L10.">
+  data-titulo="Rectificativas en la solución pública española. De BG-ES-1 a BG-24"
+  data-entradilla="Si tu programa partió del borrador de abril, revisa dónde coloca el tipo y la modalidad de la rectificativa. El mismo identificador BG-ES-1 aparece después con otra función."
+  data-titulo-corto="Rectificativas españolas de BG-ES-1 a BG-24"
+  data-descripcion="Si tu programa partió del borrador de abril, revisa dónde coloca el tipo y la modalidad de la rectificativa.">
 
   <time datetime="2026-09-28">28 de septiembre de 2026</time>
-  <h1>Las rectificativas ya no van en BG-ES-1: lo que dice la orden del anexo
-  nuevo</h1>
-  <p class="lema">Quien esté programando las facturas rectificativas para la
-  solución pública con el anexo de abril delante está escribiendo contra un
-  grupo que <b>no existe en la orden</b>. La orden dice también cómo se
-  escriben ahora. No lo dice todo.</p>
+  <h1>Rectificativas en la solución pública española. De BG-ES-1 a BG-24</h1>
+  <p class="lema">Si tu programa partió del borrador de abril, revisa dónde coloca el tipo y la modalidad de la rectificativa. El mismo identificador BG-ES-1 aparece después con otra función.</p>
+
+  <p class="metodo"><b>Actualizada el 13 de diciembre de 2026.</b></p>
+  <div class="cuadro"><table>
+    <caption>Cómo identificar la rectificación en España</caption>
+    <thead><tr><th>Borrador · 16/04/2026</th><th>BOE · 05/10/2026</th><th>AEAT · anexo consultado el 13/12/2026</th></tr></thead>
+    <tbody>
+      <tr><td>BG-ES-1 para rectificar</td><td>BG-24 para rectificar. BG-ES-1 identifica al tercero</td><td>BG-24 con calificadores de L10</td></tr>
+      <tr><td>Importes en la extensión</td><td>BT-3 indica hasta tres grupos. La fila de importes indica 0..5</td><td>0..3 grupos RECT:IMPORTES</td></tr>
+    </tbody></table></div><p><b>Qué comprueba Glosa-e.</b> Más de cinco grupos producen un error. Un concepto repetido produce un aviso. Antes de enviar cuatro o cinco grupos, confirma el límite del canal con el receptor. Consulta el <a href="https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/informacion-tecnica/contenido-estructura-campos-factura-electronica-estado.html">anexo I técnico de la AEAT</a> y la <a href="./codigo-SPFE-RECTIFICATIVA.html">ficha de rectificativas</a>.</p>
 
   <aside class="correccion">
     <b>Corregida el 6 de noviembre de 2026.</b> La primera versión, del 28 de
@@ -63,7 +68,7 @@
 
   <p>Son cinco calificadores, bajo el esquema
   <code>urn:aeat:names:specification:schema:</code>, sin
-  <code>ubl:</code>:</p>
+  <code>ubl:</code>.</p>
 
   <div class="cuadro">
   <table>
@@ -151,7 +156,7 @@
   factura que cumple la EN 16931 puede, por tanto, <b>no pasar el anexo
   español</b>.</p>
 
-  <h2>Qué hacer hoy, si estás programando rectificativas</h2>
+  <h2>Cómo repetir el cálculo, si estás programando rectificativas</h2>
 
   <ul>
     <li><b>No construyas sobre la extensión de abril,
@@ -171,6 +176,7 @@
   </ul>
 
   <h2>Qué hace Glosa-e con esto, hoy</h2>
+  <p>Comportamiento revisado el 13 de diciembre de 2026. El límite del programa es estructural. El anexo técnico de la AEAT describe un máximo de tres grupos.</p>
 
   <p><b>Actualizada el 13 de octubre de 2026.</b> Desde el 11 de octubre las
   rectificativas se miden con la orden. Una rectificativa (<code>384</code> o
@@ -185,7 +191,7 @@
   <code>L2.B</code>: si el código falta o no está en su lista, también es
   <code>ERROR</code>. De los importes rectificados se comprueba la forma:
   cada uno con un código de <code>L2.C</code> y su importe en la descripción,
-  cinco como mucho, y en una sustitución. Con un código repetido sale un
+  cinco como mucho, y en una sustitución. Es el límite que acepta este control de Glosa-e. Con un código repetido sale un
   <code>AVISO</code>, porque aquí se lee uno por código, y con la modalidad
   <code>I</code>, otro <code>AVISO</code>. <b>Que la cifra sea la buena no se
   comprueba.</b> Y si la modalidad es <code>S</code> y no trae importes, sale
@@ -197,15 +203,8 @@
   <a href="./codigo-SPFE-TIPO-DE-FACTURA.html">tipo de factura</a> explica por
   qué el 381 no pasa.</p>
 
-  <p>Es gratis, es código abierto y <b>corre entero en tu navegador</b>: el motor se descarga a tu ordenador y la factura no sale de
-  él.</p>
-
-  <p>Está <b>en desarrollo y en pruebas</b>. Si encuentras algo mal, tienes
-  alguna propuesta o sabes cómo se junta el esquema con el valor,
-  <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20">escríbeme</a>.</p>
-
   <footer class="fuentes">
-    <h2>De dónde sale</h2>
+    <h2>Fuentes y método</h2>
     <ul>
       <li><a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-7295">Real
       Decreto 238/2026</a>, BOE-A-2026-7295, de 25 de marzo: el reglamento del
@@ -238,5 +237,6 @@
     entrada. Lo de la orden se leyó fila a fila en la tabla del anexo I del XML
     del BOE, el 7 de octubre de 2026.</p>
   </footer>
+  <p class="siguiente-caso"><a href="./codigo-SPFE-RECTIFICATIVA.html">Consultar SPFE-RECTIFICATIVA</a></p>
 
 </article>

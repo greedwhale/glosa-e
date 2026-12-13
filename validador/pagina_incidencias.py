@@ -51,6 +51,7 @@ from validador.codigos import (
     sin_leer_del_paquete,
 )
 from validador.glosario import explicar
+from validador.pasos_de_revision import PASOS
 from validador.sintaxis import SIN_MAPA
 
 __all__ = ["montar_pagina", "montar_fichas", "nombre_de", "NOMBRE"]
@@ -189,46 +190,13 @@ def _cuerpo(codigos: list[Codigo], sin_leer: list[SinLeer]) -> str:
         familias.setdefault(uno.familia, []).append(uno)
 
     sin_explicar = sum(1 for c in codigos if not explicar(c.codigo, c.familia)[0])
-    propias = sum(1 for c in codigos if explicar(c.codigo, c.familia)[1])
-
     partes = [
-        '<section id="resumen"><p class="rotulo">Catálogo</p>',
-        '<h2 class="titulo">Los {} códigos que puede sacar este validador.</h2>'
-        .format(len(codigos)),
-        '<p class="texto" style="color:var(--tinta-2)">Si te ha salido un código '
-        "en el informe, búscalo aquí. En su ficha te explicamos qué significa "
-        "y por qué puede aparecer."
-        # Antes aquí ponía «así que aquí no puede faltar uno que exista», y era
-        # mentira: el lector solo miraba el primer argumento de la llamada, y
-        # los diecisiete códigos que salen de una tabla recorrida con un `for`
-        # —BR-02 a BR-15, BR-22, BR-23 y BR-26— no aparecían. Ahora las tablas
-        # se leen, y lo que sigue sin poder leerse se cuenta aquí al lado en
-        # vez de prometerse que no existe.
-        + (f" Otros {len(sin_leer)} se componen al validar, con la categoría "
-           "de la operación, y no se pueden leer del fuente: no están en esta "
-           "lista, y por eso se dicen." if sin_leer else "")
-        + "</p>",
-        # Las tres cifras y no solo la buena. «Sin explicar: 0» a secas es
-        # verdad y engaña: deja creer que están explicados uno a uno cuando la
-        # mayoría llevan la de su familia, que dice de dónde viene la
-        # exigencia y no qué pasó exactamente. El hueco es ese, y se cuenta.
-        '<dl class="ficha">'
-        f"<div><dt>Códigos</dt><dd>{len(codigos)}</dd></div>"
-        f"<div><dt>Familias</dt><dd>{len(familias)}</dd></div>"
-        f"<div><dt>Explicados uno a uno</dt><dd>{propias}</dd></div>"
-        f"<div><dt>Solo con la de su familia</dt>"
-        f"<dd>{len(codigos) - propias - sin_explicar}</dd></div>"
-        + (f"<div><dt>Sin explicar</dt><dd>{sin_explicar}</dd></div>"
-           if sin_explicar else "")
-        # A la vista y con las demás, no en una nota al pie: es el único sitio
-        # donde este catálogo admite que no está entero, y esconderlo abajo
-        # sería la versión educada de no decirlo.
-        # Sin coletilla debajo del numero: `.pie` solo esta definida en
-        # `sobre.html` y aqui saldria el texto pegado a la cifra. Lo que
-        # significa ya lo dice el parrafo de arriba.
-        + (f"<div><dt>Compuestos al validar</dt>"
-           f"<dd>{len(sin_leer)}</dd></div>" if sin_leer else "")
-        + "</dl></section>",
+        '<div id="resumen" class="total-catalogo">'
+        f'{len(codigos)} códigos de Glosa-e en {len(familias)} familias'
+        + (f"<dl><dt>Sin explicar</dt><dd>{sin_explicar}</dd></dl>" if sin_explicar else "")
+        + (f"<dl><dt>Compuestos al validar</dt><dd>{len(sin_leer)}</dd></dl>"
+           "<p>Estos códigos se componen al validar y no están en esta lista.</p>" if sin_leer else "")
+        + "</div>",
     ]
 
     for familia, suyos in familias.items():
@@ -401,6 +369,13 @@ def _hermanos(uno: Codigo, todos: list[Codigo]) -> str:
 
 
 _REVISION_DE_LA_FICHA = {
+    "BR-CO-10": (
+        "Suma los importes netos de las líneas y compara el resultado con el total de líneas de la cabecera. "
+        "Si las líneas suman 90,00 € y la cabecera indica 100,00 €, la diferencia es de 10,00 €. En ese caso, revisa si falta una línea o si cambió su importe. "
+        "Corrige el dato en origen y vuelve a generar el archivo.",
+        "./bitacora-tres-pruebas-con-glosa-e.html",
+        "Probar otro caso con una diferencia de 0,01 €",
+    ),
     "BR-01": (
         "En UBL, revisa CustomizationID. En CII, revisa el identificador de la guía de especificación. "
         "Si el informe lo muestra como nota en Facturae, ese formato no tiene un campo equivalente.",
@@ -609,7 +584,7 @@ def _detalle_de_campo(campo_por_formato: tuple[str, bool, dict[str, str]] | None
                 donde += " <span>Ruta en el árbol que Glosa-e construye a partir de los segmentos.</span>"
         filas.append(f"<div><dt>{html.escape(formato)}</dt><dd>{donde}</dd></div>")
     return (
-        f'<details><summary>Dónde busca el dato según el formato</summary>'
+        f'<details><summary>Dónde está el dato según el formato</summary>'
         f'<p>{html.escape(campo)}. Ruta {contexto}.</p>'
         f'<dl class="procedencia">{"".join(filas)}</dl></details>'
     )
@@ -651,13 +626,82 @@ _FUENTES_DE_LA_FICHA = {
 }
 
 
+_LECTURA = {
+    "BR-01": ("codigo-PERFIL-NO-MEDIDO", "Qué reglas del perfil pueden quedar pendientes"),
+    "FE-TOTAL": ("codigo-COPIA-TOTAL", "Cómo comparar este importe con el UBL"),
+    "COPIA-COMPARADA": ("bitacora-copia-fiel-comparada", "Probar una pareja con fechas distintas"),
+    "SPFE-ACUSE-RECHAZADA": ("incidencias", "Consultar los mensajes de la AEAT"),
+    "SPFE-ACUSE-ACEPTADA": ("bitacora-acuse-200-solucion-publica", "Interpretar el ejemplo de anulación"),
+    "SPFE-ACUSE-ALCANCE": ("codigo-SPFE-ACUSE-ACEPTADA", "Qué permite afirmar el estado 200"),
+    "IVA-PREFIJO-EL": ("bitacora-validador-oficial-1-3-17", "Resultados por versión del CEN"),
+    "IVA-VATEX-ES": ("bitacora-validador-oficial-1-3-17", "Versiones del CEN y de Peppol"),
+    "PERFIL-NO-MEDIDO": ("bitacora-mismo-xml-distintas-reglas", "Ver la prueba con PHIVE"),
+    "ANCLAS-SIN-RENOVAR": ("banco", "Consultar el paquete de verificación"),
+}
+_ALCANCE = {
+    "SPFE-ALCANCE": (
+        ("Comprobado", "Identificadores, calificadores y repeticiones en los grupos controlados del anexo I. En BT-ES-5 se comprueba la presencia de la tipología."),
+        ("Datos externos", "Quién expidió la factura (BT-ES-5), el tratamiento del anticipo (BT-113) y la obligación de una mención (BT-21) dependen de la operación."),
+        ("Pendiente", "Importes y descripciones de cobro (BT-179 y BT-180), cuadre del recargo, BT-195 y límites técnicos de envío. La comprobación de cardinalidades es parcial."),
+    ),
+    "COPIA-COMPARADA": (
+        ("Comparados", "Referencias, fechas, monedas, periodo, partes y contactos, bases, cuotas, retenciones, total con impuestos, desglose, pago y detalle de líneas y ajustes."),
+        ("Fuera del cotejo", "Saldo a pagar, anticipos, suplidos, nombre de persona física, localidad y código postal extranjeros, medios sin equivalencia y notas."),
+        ("Criterio", "Glosa-e omite los campos sin correspondencia fiable o sin ruta en la orden española. Una coincidencia solo cubre los campos comparados."),
+    ),
+}
+
+
+def _lectura(codigo: str) -> str:
+    partes = []
+    if codigo in _ALCANCE:
+        filas = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in _ALCANCE[codigo])
+        partes.append(f'<dl class="procedencia">{filas}</dl>')
+    if codigo in _LECTURA:
+        pagina, titulo = _LECTURA[codigo]
+        ancla = {"incidencias": "#rechazos-aeat", "banco": "#trae"}.get(pagina, "")
+        partes.append(f'<p><a href="./{pagina}.html{ancla}">{titulo}</a></p>')
+    return "".join(partes)
+
+
+def _origen_acuse(codigo: str) -> str:
+    partes = []
+    if codigo in errores_de_la_aeat.REGLAS:
+        ancla = ancla_de_rechazo(codigo)
+        partes.append(
+            f'<aside class="origen-acuse"><b>¿El código aparece en un acuse de la AEAT?</b> '
+            f'Contrasta el texto recibido con los <a href="./{NOMBRE}#{ancla}">'
+            f'mensajes de {codigo}</a> de la lista del {errores_de_la_aeat.PUBLICADA}.</aside>'
+        )
+    return "".join(partes)
+
+
+def _explicacion(texto: str) -> str:
+    """Separar párrafos solo entre frases completas, fuera de marcas de código."""
+    parrafos = []
+    inicio = 0
+    for fin in re.finditer(r"[.?!] (?=[A-ZÁÉÍÓÚ¿¡])", texto):
+        i = fin.end()
+        trozo = texto[inicio:i]
+        if (len(trozo) >= 120 or (not parrafos and len(trozo) >= 55)) and trozo.count(chr(96)) % 2 == 0 and trozo.count("**") % 2 == 0:
+            parrafos.append(trozo.strip())
+            inicio = i
+    if inicio < len(texto):
+        parrafos.append(texto[inicio:])
+    salida = [f'<p class="dice">{_con_marcas(p)}</p>' for p in parrafos]
+    if len(texto) > 350 and len(salida) > 1:
+        return (salida[0] + "<details><summary>Explicación completa y excepciones</summary>"
+                + "".join(salida[1:]) + "</details>")
+    return "".join(salida)
+
+
 def _ficha(uno: Codigo, todos: list[Codigo], implementacion: str | None = None,
            campo_por_formato: tuple[str, bool, dict[str, str]] | None = None) -> str:
     texto, propia = explicar(uno.codigo, uno.familia)
     etiqueta, detalle = _norma(uno.codigo)
 
     if texto:
-        dice = f'<p class="dice">{_con_marcas(texto)}</p>'
+        dice = _explicacion(texto)
     else:
         dice = (
             '<p class="dice">Todavía no tiene una explicación escrita. Lo que '
@@ -672,15 +716,13 @@ def _ficha(uno: Codigo, todos: list[Codigo], implementacion: str | None = None,
             "exigencia, no qué ha pasado exactamente en tu factura. Este "
             "código todavía no tiene una suya."
         )
+    origen = "Glosa-e · Solución pública española" if uno.codigo.startswith("SPFE-") else "Glosa-e"
+    aviso_origen = ""
     if uno.codigo.startswith("SPFE-"):
-        # Desde el 10-11-2026 la AEAT publica códigos de rechazo con el mismo
-        # prefijo. Los de Glosa-e no se renombran (decidido por el titular el
-        # 11-11-2026): se dice aquí cómo se distinguen, y una prueba vigila
-        # que ninguno de Glosa-e lleve números.
-        matices.append(
-            "Este código es de Glosa-e, no de la AEAT. Los códigos de rechazo "
-            "de la solución pública también empiezan por SPFE-, pero acaban en "
-            "un número, como SPFE-CORE-18; los de Glosa-e no llevan números."
+        aviso_origen = (
+            '<details><summary>Distinguir un acuse de la AEAT</summary>'
+            '<p>Este código es de Glosa-e, no de la AEAT. Los códigos SPFE- de rechazo '
+            'de la AEAT terminan en un número, como SPFE-CORE-18. Los de Glosa-e no llevan números.</p></details>'
         )
     matiz = "".join(f'<p class="matiz">{m}</p>' for m in matices)
     revision = _REVISION_DE_LA_FICHA.get(uno.codigo)
@@ -691,8 +733,7 @@ def _ficha(uno: Codigo, todos: list[Codigo], implementacion: str | None = None,
             f'<div class="probar"><b>Qué revisar</b><p>{html.escape(que)}</p>'
             f'<p><a href="{enlace}">{html.escape(rotulo)}</a>.</p></div>'
         )
-    elif etiqueta == normas.CASA and uno.codigo in _REVISION_DE_CODIGOS_PROPIOS:
-        que = _REVISION_DE_CODIGOS_PROPIOS[uno.codigo]
+    elif que := _REVISION_DE_CODIGOS_PROPIOS.get(uno.codigo) or PASOS.get(uno.codigo):
         detalle_revision = f'<div class="probar"><b>Qué revisar</b><p>{html.escape(que)}</p></div>'
     procedencia = f"{etiqueta}: {detalle}"
     if etiqueta == normas.CASA:
@@ -713,18 +754,30 @@ def _ficha(uno: Codigo, todos: list[Codigo], implementacion: str | None = None,
     rutas = campo_por_formato[2] if campo_por_formato else {}
     sin_campo = tuple(nombre for nombre, ruta in rutas.items() if ruta == SIN_MAPA)
 
+    inicio, separador, resto = dice.partition("<details>")
+    ampliacion = separador + resto
+    if uno.codigo == "SPFE-INFORMACION-ADICIONAL":
+        detalle_revision += (
+            '<ul class="propiedades-linea"><li><code>INFO</code> Información adicional</li>'
+            '<li><code>REGI</code> Clave de régimen</li><li><code>RCAT</code> Referencia catastral</li></ul>'
+        )
     return (
         '<article class="ficha-codigo">'
         f'<p class="migas"><a href="./{NOMBRE}">Catálogo de códigos</a> '
         f"&middot; familia {html.escape(uno.familia)}</p>"
+        '<div class="titulo-ficha">'
         f"<h1>{html.escape(uno.codigo)}</h1>"
-        f'<p class="gravedades">{_chips(uno.gravedades)}</p>'
-        f"{dice}{matiz}"
+        f'<p class="gravedades">{_chips(uno.gravedades)}</p></div>'
+        f'<p class="origen-ficha">{origen}</p>{_origen_acuse(uno.codigo)}'
+        f'<h2 class="significado">Qué significa</h2>{inicio}{detalle_revision}{ampliacion}'
+        f"{_lectura(uno.codigo)}{matiz}{aviso_origen}"
+        f"{_detalle_de_gravedad(uno, sin_campo)}{_detalle_de_campo(campo_por_formato)}"
+        '<details class="origen-regla"><summary>Fuentes y origen de la regla</summary>'
         '<dl class="procedencia">'
         f"<div><dt>De dónde viene</dt><dd>{html.escape(procedencia)}</dd></div>"
         f"{fila_de_fuentes}"
-        f"<div><dt>Primera aparición en el código</dt><dd>{lugar}</dd></div></dl>"
-        f"{_detalle_de_gravedad(uno, sin_campo)}{detalle_revision}{_detalle_de_campo(campo_por_formato)}"
+        '</dl></details><details><summary>Detalles técnicos</summary>'
+        f'<p>Implementación · archivo y línea<br>{lugar}</p></details>'
         '<p><a href="./#herramienta">Ir al validador</a></p>'
         f"{_hermanos(uno, todos)}"
         "</article>"

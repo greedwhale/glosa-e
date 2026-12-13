@@ -1,16 +1,23 @@
 <article class="entrada"
   data-fecha="2026-11-06"
-  data-titulo="Un Facturae y su copia para la AEAT, comparados campo a campo"
-  data-entradilla="Glosa-e compara un Facturae y su copia en UBL, señala las diferencias y explica qué campos quedan fuera. En la medición del 1 de noviembre de 2026 revisé los avisos de 20 parejas de tres orígenes y no encontré falsos avisos en esa muestra."
-  data-titulo-corto="Un Facturae y su copia en UBL, comparados campo a campo"
-  data-descripcion="Qué compara Glosa-e entre Facturae y su copia fiel en UBL y qué quedó fuera al revisar 20 parejas de tres orígenes.">
+  data-titulo="Cómo comparar un Facturae y su copia UBL en el mismo lote"
+  data-entradilla="Carga el original y la copia juntos. El informe identifica discrepancias de fecha, pago e importes y enumera qué datos quedaron fuera de la comparación."
+  data-titulo-corto="Comparar un Facturae y su copia UBL en un lote"
+  data-descripcion="Carga el original y la copia juntos.">
 
   <time datetime="2026-11-06">6 de noviembre de 2026</time>
-  <h1>Un Facturae y su copia para la AEAT, comparados campo a campo</h1>
-  <p class="lema">Si abres un Facturae y su copia en UBL a la vez, Glosa-e
-  señala en qué campos difieren y cuáles quedan fuera. El 1 de noviembre de
-  2026 revisé los avisos de 20 parejas de tres orígenes. En esa muestra no
-  encontré falsos avisos.</p>
+  <h1>Cómo comparar un Facturae y su copia UBL en el mismo lote</h1>
+  <p class="lema">Carga el original y la copia juntos. El informe identifica discrepancias de fecha, pago e importes y enumera qué datos quedaron fuera de la comparación.</p>
+
+  <p class="metodo"><b>Actualizada el 13 de diciembre de 2026.</b></p>
+  <p>Descarga el <a href="./ejemplos/fe-0001.xml" download>Facturae original</a> y la <a href="./ejemplos/caso-copia-ubl-fecha-cambiada.xml" download>copia con otra fecha</a>. Ábrelos juntos y busca COPIA-DATOS. El NIF del emisor y el número con serie permiten emparejarlos aunque la fecha difiera. Con un solo archivo puedes anticipar dificultades de conversión. Para medir una diferencia concreta hacen falta los dos.</p>
+  <div class="cuadro"><table>
+    <caption>Qué permite afirmar cada prueba</caption>
+    <thead><tr><th>Muestra</th><th>Dato observado</th><th>Límite</th></tr></thead>
+    <tbody>
+      <tr><td>Septiembre · 14 originales</td><td>6 retenciones modificaban el total que se debía comparar</td><td>No había 14 parejas contrastadas</td></tr>
+      <tr><td>1 de noviembre · 20 parejas</td><td>Sin falsos avisos identificados en esa muestra</td><td>El cotejo omite campos sin equivalencia fiable</td></tr>
+    </tbody></table></div><p><a href="./codigo-COPIA-COMPARADA.html">Campos comparados y exclusiones</a></p>
 
   <aside class="correccion">
     <b>Actualizada el 3 de diciembre de 2026.</b> El texto acota el
@@ -111,13 +118,8 @@
 
   <p>Los tres se arreglaron, cada uno con su prueba.</p>
 
-  <p>Glosa-e es gratis, es código abierto y <b>corre entero en tu
-  navegador</b>: la factura no sale de tu ordenador. Está <b>en desarrollo y en
-  pruebas</b>. Si encuentras algo mal o tienes alguna propuesta,
-  <a href="mailto:contacto@glosa-e.com?subject=Glosa-e%3A%20">escríbeme</a>.</p>
-
   <footer class="fuentes">
-    <h2>De dónde sale</h2>
+    <h2>Fuentes y método</h2>
     <ul>
       <li><a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20587">Orden
       HAC/1028/2026</a>, artículo 4 (la copia fiel y su correspondencia
@@ -143,5 +145,6 @@
     Las facturas reales no salieron de esta máquina ni se publica nada de
     ellas, solo el recuento.</p>
   </footer>
+  <p class="siguiente-caso"><a href="./codigo-COPIA-DATOS.html">Revisar las diferencias de la copia con COPIA-DATOS</a></p>
 
 </article>

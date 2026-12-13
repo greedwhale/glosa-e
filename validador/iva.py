@@ -1463,9 +1463,8 @@ def _regla_tipos_espanoles(grupos: list[Grupo]) -> list[Incidencia]:
             Incidencia(
                 "IVA-TIPO",
                 AVISO,
-                f"{cifras.tipo(grupo.tipo)} no es un tipo de IVA vigente en "
-                "España. Es legal si la operación tributa en otro país, pero "
-                "si no, es un dedo torcido.",
+                f"{cifras.tipo(grupo.tipo)} queda fuera de la lista española de referencia. "
+                "Comprueba el territorio, la fecha y el impuesto de la operación.",
                 campo=f"Tipo de {nombre_categoria(grupo.categoria)}",
                 esperado="21%, 10%, 4% o 0%",
                 encontrado=cifras.tiene(grupo.tipo),

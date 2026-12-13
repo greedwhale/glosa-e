@@ -50,6 +50,19 @@ def montadas(tmp_path_factory):
 
 
 class TestLasQueSalen:
+    def test_cada_ficha_tiene_una_accion_y_distingue_los_acuses(self, montadas):
+        from validador.errores_de_la_aeat import REGLAS
+
+        destino, _ = montadas
+        for codigo in codigos_del_paquete():
+            ruta = destino / pagina_incidencias.nombre_de(codigo.codigo)
+            texto = ruta.read_text(encoding="utf-8")
+            assert texto.count("<b>Qué revisar</b>") == 1, codigo.codigo
+            assert "Fuentes y origen de la regla" in texto
+            ancla = pagina_incidencias.ancla_de_rechazo(codigo.codigo)
+            assert (f"incidencias.html#{ancla}" in texto) == (codigo.codigo in REGLAS)
+
+
     def test_las_rutas_por_formato_son_las_que_lee_el_validador(self, montadas):
         from validador.en16931 import campos_obligatorios_por_formato
         from validador.sintaxis import SIN_MAPA
@@ -57,7 +70,7 @@ class TestLasQueSalen:
         destino, _ = montadas
         for codigo, (campo, por_linea, rutas) in campos_obligatorios_por_formato().items():
             ficha = (destino / f"codigo-{codigo}.html").read_text(encoding="utf-8")
-            detalle = ficha.split("Dónde busca el dato según el formato</summary>", 1)[1]
+            detalle = ficha.split("Dónde está el dato según el formato</summary>", 1)[1]
             detalle = detalle.split("</details>", 1)[0]
             contexto = "desde cada línea" if por_linea else "desde el documento"
             assert f"{html.escape(campo)}. Ruta {contexto}." in detalle
