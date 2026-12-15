@@ -20,7 +20,7 @@ def test_cabeceras_y_pies_comparten_destinos():
                 destino = destino if "#" in destino else destino + ".html"
                 assert any(a.get("href") == destino and titulo in a.text_content()
                            for a in enlaces), (ruta.name, zona, destino)
-            assert any(a.get("href") == secciones.BOLETIN for a in enlaces)
+            assert any(a.get("href") == secciones.BOLETIN for a in enlaces) == (zona == "header")
         for canal in pagina.xpath('//link[@rel="alternate" and @type="application/atom+xml"]'):
             clave = Path(canal.get("href")).stem
             assert canal.get("title") == "Glosa-e · " + secciones.DESTINOS[clave][0]

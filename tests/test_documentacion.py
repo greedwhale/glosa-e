@@ -434,9 +434,15 @@ def test_los_cuatro_grupos_de_la_barra_reproducen_el_pie():
     columnas = re.findall(r'<div><b>([^<]+)</b>(.*?)</div>', pie, re.S)
     orden = ["Herramientas", "Proyecto", "Recursos", "Contacto"]
     assert [g for g, _ in grupos] == [g for g, _ in columnas] == orden
-    for (_, lista), (_, columna) in zip(grupos, columnas):
+    for (_, lista), (_, columna) in zip(grupos[:-1], columnas[:-1]):
         destinos = re.findall(r'href="([^"]+)"', lista)
         assert destinos and destinos == re.findall(r'href="([^"]+)"', columna)
+    correo, x, linkedin, boletin = re.findall(r'href="([^"]+)"', grupos[-1][1])
+    assert re.findall(r'href="([^"]+)"', columnas[-1][1]) == [correo]
+    cierre = pie.split('<div class="cierre-pie">', 1)[1]
+    assert '<p class="firma-pie">' in cierre
+    assert re.findall(r'href="([^"]+)"', cierre) == [x, linkedin]
+    assert boletin not in pie
 
 
 # --- La ficha de quien esta detras -------------------------------------------
