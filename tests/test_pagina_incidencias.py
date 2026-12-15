@@ -121,6 +121,18 @@ class TestLaPaginaQueSePublica:
         assert 'id="BR-01"' in pagina and 'id="rechazo-BR-01"' in pagina
         assert 'id="rechazo-BR-ES-04"' in pagina and 'id="rechazo-BR-ES-4"' not in pagina
 
+    def test_el_indice_muestra_los_rechazos_actualizados(self, pagina):
+        from lxml import html
+        from validador import errores_de_la_aeat
+
+        documento = html.fromstring(pagina)
+        for codigo in ("BR-ES-09", "SPFE-CORE-52"):
+            ancla, = documento.xpath('//*[@id=$id]', id=f"rechazo-{codigo}")
+            assert ancla.text_content() == codigo
+            mensajes = ancla.xpath("following-sibling::*[1]/ul/li/text()")
+            assert mensajes == list(errores_de_la_aeat.REGLAS[codigo])
+        assert "si hay importes rectificados (BG-24) solo puede haber hasta tres" in mensajes[2]
+
     def test_la_pagina_se_puede_leer_como_html(self, pagina):
         """Que lo generado no rompa la plantilla que lo envuelve.
 

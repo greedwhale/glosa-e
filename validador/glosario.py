@@ -3758,11 +3758,11 @@ CODIGOS: dict[str, str] = {
     ),
     "SPFE-ACUSE-RECHAZADA": (
         'Lee el código literal y el mensaje del acuse junto a la factura afectada. El '
-        'estado individual falta o difiere de 200. La lista de referencia de la AEAT del 30 '
-        'de noviembre de 2026 puede contener varios mensajes para el mismo código. Si falta '
+        'estado individual falta o difiere de 200. El índice de rechazos del catálogo '
+        'muestra la fecha de la lista de la AEAT y los mensajes de cada código. Si falta '
         'el estado, la aceptación queda sin confirmar. No deduzcas una causa a partir del '
         'número por sí solo.'
-        ' En la lista del 30-11-2026 aparecen referencias europeas como BR-CO-16, códigos'
+        ' En el índice aparecen referencias europeas como BR-CO-16, códigos'
         ' del servicio como SPFE-CORE y SPFE-LIST, reglas españolas BR-ES y mensajes'
         ' generales. Conserva el texto completo de la respuesta.'
     ),

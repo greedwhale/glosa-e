@@ -256,7 +256,7 @@ class TestCadaFactura:
         assert aviso.gravedad == AVISO
         assert aviso.encontrado == "4711"
         assert '"NIF no censado"' in aviso.mensaje
-        assert "la lista de mensajes de error de la AEAT del 30-11-2026" in aviso.mensaje
+        assert "la lista de mensajes de error de la AEAT del 14-12-2026" in aviso.mensaje
 
     def test_un_codigo_que_no_es_de_ninguna_familia_no_se_adivina(self):
         aviso = una(medir(acuse(cabecera("400", "", [factura_(estado="4711", descripcion="NIF no censado")]))),
@@ -379,7 +379,7 @@ class TestLosCodigosDeRechazo:
         aviso = self._aviso(codigo, "Campo mal informado")
         assert (f"{codigo} tiene la forma de los códigos de la solución pública, pero "
                 "no está en la lista de mensajes de error de la AEAT del "
-                "30-11-2026") in aviso.mensaje
+                "14-12-2026") in aviso.mensaje
         assert f"la regla {codigo} de la norma europea" not in aviso.mensaje
         assert '"Campo mal informado"' in aviso.mensaje
 
@@ -391,7 +391,7 @@ class TestLosCodigosDeRechazo:
                             "pago (BT-84) debe ser un IBAN válido: /Invoice/cac:PaymentMeans")
         assert ("SPFE-CORE-18 es una regla propia de la solución pública, y la "
                 "descripción es uno de sus 4 mensajes en la lista de mensajes de "
-                "error de la AEAT del 30-11-2026.") in aviso.mensaje
+                "error de la AEAT del 14-12-2026.") in aviso.mensaje
         assert "no es ese" not in aviso.mensaje and "ninguno de ellos" not in aviso.mensaje
 
     def test_con_un_mensaje_general_lo_dice_y_no_elige(self):
@@ -426,7 +426,7 @@ class TestLosCodigosDeRechazo:
 
     def test_sin_descripcion_da_lo_que_dice_la_lista(self):
         aviso = self._aviso("SPFE-LIST-01")
-        assert ('la lista de mensajes de error de la AEAT del 30-11-2026 le da '
+        assert ('la lista de mensajes de error de la AEAT del 14-12-2026 le da '
                 'un mensaje, "El valor del campo Código de tipo de factura es '
                 'incorrecto".') in aviso.mensaje
         assert "La descripción" not in aviso.mensaje
@@ -435,6 +435,20 @@ class TestLosCodigosDeRechazo:
         aviso = self._aviso("SPFE-ACTION-02", "Acción PAYMENT no permitida para el "
                             "servicio SupplierInvoiceEvents")
         assert "la descripción es uno de sus 5 mensajes" in aviso.mensaje
+
+    @pytest.mark.parametrize(("codigo", "descripcion"), [
+        ("BR-ES-09", 'Cuando el Código de país del Vendedor (BT-40) sea "ES", '
+         "la Dirección postal del Vendedor debe contener el Municipio (BT-37)"),
+        ("SPFE-CORE-52", "Si la factura es rectificativa por sustitución si hay "
+         "importes rectificados (BG-24) solo puede haber hasta tres grupos de "
+         "importes rectificados (BG-24)"),
+    ])
+    def test_conserva_y_contrasta_los_rechazos_actualizados(self, codigo, descripcion):
+        aviso = self._aviso(codigo, descripcion)
+        assert aviso.encontrado == codigo
+        assert descripcion in aviso.mensaje
+        assert "la descripción es uno de sus" in aviso.mensaje
+        assert "la lista de mensajes de error de la AEAT del 14-12-2026" in aviso.mensaje
 
     def test_con_muchos_mensajes_da_el_primero_con_sus_huecos_a_la_vista(self):
         aviso = self._aviso("SPFE-ACTION-02")
@@ -449,7 +463,7 @@ class TestLosCodigosDeRechazo:
     def test_el_glosario_cuenta_las_tres_familias(self):
         from validador import glosario
         ficha = glosario.CODIGOS["SPFE-ACUSE-RECHAZADA"]
-        for trozo in ("BR-CO-16", "SPFE-CORE", "SPFE-LIST", "BR-ES", "30-11-2026",
+        for trozo in ("BR-CO-16", "SPFE-CORE", "SPFE-LIST", "BR-ES", "índice de rechazos",
                       "mensajes generales"):
             assert trozo in ficha, trozo
 
@@ -466,7 +480,7 @@ class TestLaNota:
     def test_va_siempre_y_dice_de_donde_sale(self):
         nota = una(medir(acuse()), "SPFE-ACUSE-ALCANCE")
         assert nota.gravedad == NOTA
-        assert "20-10-2026" in nota.mensaje and "30-11-2026" in nota.mensaje
+        assert "20-10-2026" in nota.mensaje and "14-12-2026" in nota.mensaje
         assert "ebXML" in nota.mensaje
 
     def test_cuenta_lo_que_no_se_lee(self, catalogo):

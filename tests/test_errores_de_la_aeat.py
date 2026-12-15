@@ -1,6 +1,6 @@
 """La lista de mensajes de error de la solución pública, del fichero de la AEAT.
 
-Está en el Portal de Desarrolladores de la AEAT con fecha del 30-11-2026, y
+Está en el Portal de Desarrolladores de la AEAT con fecha del 14-12-2026, y
 `validador/errores_de_la_aeat.py` la lleva generada por
 `herramientas/errores_de_la_aeat.py`. Tres cosas:
 
@@ -45,7 +45,7 @@ def test_volver_a_generar_da_exactamente_lo_mismo(tmp_path):
 
 
 def test_la_fecha_es_la_de_la_cabecera():
-    assert errores_de_la_aeat.PUBLICADA == "30-11-2026"
+    assert errores_de_la_aeat.PUBLICADA == "14-12-2026"
     assert f"con fecha del {errores_de_la_aeat.PUBLICADA}" in " ".join(errores_de_la_aeat.__doc__.split())
 
 
@@ -115,11 +115,17 @@ def test_un_mensaje_sin_regla_fuera_de_los_dos_apartados_se_niega(tmp_path, cabe
         generador.tablas(camino)
 
 
-# --- 3. El contenido del fichero del 30-11-2026 -----------------------------------
+# --- 3. El contenido del fichero del 14-12-2026 -----------------------------------
+
+@pytest.mark.parametrize("codificacion", ["utf-8", "utf-8-sig", "latin-1"])
+def test_conserva_las_tildes_de_las_descargas(tmp_path, codificacion):
+    camino = tmp_path / "errores.properties"
+    camino.write_bytes("RULE_BR-ES-08_MENSAJE=Dirección obligatoria\n".encode(codificacion))
+    assert generador.tablas(camino)[0] == {"BR-ES-08": ["Dirección obligatoria"]}
 
 def test_trae_los_recuentos_del_fichero():
-    assert len(errores_de_la_aeat.REGLAS) == 316
-    assert sum(len(m) for m in errores_de_la_aeat.REGLAS.values()) == 463
+    assert len(errores_de_la_aeat.REGLAS) == 323
+    assert sum(len(m) for m in errores_de_la_aeat.REGLAS.values()) == 470
     assert len(errores_de_la_aeat.GENERALES) == 37
     assert len(errores_de_la_aeat.COMUNES) == 21
 
@@ -135,9 +141,12 @@ def test_los_cuatro_codigos_del_ejemplo_de_la_aeat():
     assert generales["ERROR_NIF_FORMATO_INCORRECTO"] == "El NIF tiene un formato erróneo"
 
 
-def test_las_claves_con_sufijo_raro_van_con_su_regla():
+def test_las_claves_con_sufijo_raro_van_con_su_regla(tmp_path):
     """`_CERO`, `_DET` y un `2` pegado: son de la regla, no generales."""
-    assert len(errores_de_la_aeat.REGLAS["BR-46"]) == 2
+    # El 14-12 se retiró el mensaje _CERO de BR-46. Se conserva el caso de lectura.
+    camino = _fichero(tmp_path, "RULE_BR-46_MENSAJE_CERO=Importe distinto de cero\n")
+    assert generador.tablas(camino)[0] == {"BR-46": ["Importe distinto de cero"]}
+    assert len(errores_de_la_aeat.REGLAS["BR-46"]) == 1
     assert len(errores_de_la_aeat.REGLAS["BR-CO-48"]) == 2
     assert len(errores_de_la_aeat.REGLAS["BR-CO-51"]) == 2
     assert not any(clave.startswith("RULE_") for clave, _ in

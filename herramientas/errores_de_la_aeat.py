@@ -38,7 +38,7 @@ fuera de esos dos apartados no se sabe de cuál es, y se niega.
 
 Cómo se lee el fichero
 ----------------------
-Como lo lee Java, que es quien lo usa: ISO-8859-1, una clave y un valor por
+Lee UTF-8 en las descargas nuevas e ISO-8859-1 en las anteriores. Conserva una clave y un valor por
 línea separados por el primer `=`, las líneas que empiezan por `#` o `!` son
 comentarios (hay reglas comentadas, que no cuentan), y `\\uXXXX` es un
 carácter (el `∑` y la raya de BR-CO-10 a BR-CO-16). Si una clave sale dos
@@ -97,7 +97,11 @@ def _cita(s):
 def lee(camino):
     """Las claves y los mensajes del fichero, en su orden, repetidas incluidas,
     cada una con la cabecera del apartado en que va (o `None` antes de la primera)."""
-    texto = pathlib.Path(camino).read_bytes().decode("latin-1")
+    datos = pathlib.Path(camino).read_bytes()
+    try:
+        texto = datos.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = datos.decode("latin-1")
     pares, apartado = [], None
     for n, linea in enumerate(texto.splitlines(), 1):
         limpia = linea.strip()

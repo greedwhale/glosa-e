@@ -7,14 +7,14 @@ mal es el lector, no esta tabla.
 De dónde sale
 -------------
 Del «Listado de códigos de error» del Portal de Desarrolladores de la AEAT,
-«SPFE - Validaciones y errores», con fecha del 30-11-2026 (la del servidor
+«SPFE - Validaciones y errores», con fecha del 14-12-2026 (la del servidor
 de la AEAT): los errores de negocio. El portal avisa de que puede cambiar al
 acabar el periodo de pruebas.
 
     https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/errores_negocio.properties
-    SHA-256 ba7efd461dbd1b08348683a8c3795a8edec938dff5d19c6388afa6ee38a44f07
+    SHA-256 661d5a10d1b3a949731f0f6c0e655766d2d00436ea8f76c76d798617abd58e56
 
-Qué trae: 316 reglas con 463 mensajes, 37 mensajes de
+Qué trae: 323 reglas con 470 mensajes, 37 mensajes de
 validaciones generales y 21 comunes a las reglas.
 
 Lo que hay que tener presente al usarlo
@@ -35,7 +35,7 @@ apartados del fichero, con su cabecera: `#MENSAJES VALIDACIONES GENERALES` y
 campo, y se copian tal cual, como las erratas.
 """
 
-PUBLICADA = "30-11-2026"
+PUBLICADA = "14-12-2026"
 
 REGLAS = {
     "BR-01": (
@@ -165,7 +165,6 @@ REGLAS = {
     ),
     "BR-46": (
         "Cada Desglose del IVA (BG-23)(%s) debe tener un Importe por categoría de IVA (BT-117)(%s) excepto para las las categorías de impuestos del Régimen de Margen.%s",
-        "El Importe por categoría de IVA (BT-117) debe ser distinto de cero excepto para las las categorías de impuestos del Régimen de Margen. %s",
     ),
     "BR-47": (
         "Cada Desglose del IVA (BG-23)(%s) debe ser definido a través de un Código de categoría de IVA (BT-118)(%s).%s",
@@ -682,6 +681,22 @@ REGLAS = {
         "Si se ha cumplimentado BillingReference el identificador de la factura referenciada (BT-25) es obligatorio",
         "Si se ha cumplimentado BillingReference la fecha de expedición de la factura referenciada (BT-26) es obligatoria",
     ),
+    "BR-ES-08": (
+        "El valor de la Dirección del Vendedor (BT-35) es obligatorio",
+    ),
+    "BR-ES-09": (
+        "Cuando el Código de país del Vendedor (BT-40) sea \"ES\", la Dirección postal del Vendedor debe contener el Municipio (BT-37)",
+        "Cuando el Código de país del Vendedor (BT-40) sea \"ES\", la Dirección postal del Vendedor debe contener el Código Postal (BT-38)",
+        "Cuando el Código de país del Vendedor (BT-40) sea \"ES\", la Dirección postal del Vendedor debe contener la Provincia (BT-39)",
+    ),
+    "BR-ES-10": (
+        "El valor de la Dirección del Comprador (BT-50) es obligatorio",
+    ),
+    "BR-ES-11": (
+        "Cuando el Código de país del Comprador (BT-55) sea \"ES\", la Dirección postal del Comprador debe contener el Municipio (BT-52)",
+        "Cuando el Código de país del Comprador (BT-55) sea \"ES\", la Dirección postal del Comprador debe contener el Código Postal (BT-53)",
+        "Cuando el Código de país del Comprador (BT-55) sea \"ES\", la Dirección postal del Comprador debe contener la Provincia (BT-54)",
+    ),
     "SPFE-ACTION-01": (
         "No existe factura sobre la que actuar",
     ),
@@ -842,14 +857,12 @@ REGLAS = {
         "No puede haber identificadores de línea de factura duplicados",
     ),
     "SPFE-CORE-38": (
-        "El valor de la dirección del vendedor no puede estar vacío",
-        "El valor del código del país del vendedor no puede estar vacío",
-        "Cuando el país de la dirección postal del vendedor sea España (ES), los campos ciudad, código postal y provincia deben cumplimentarse obligatoriamente.",
+        "La dirección postal del vendedor (BG-5) es obligatoria",
+        "El valor del código del país del vendedor (BT-40) no puede estar vacío",
     ),
     "SPFE-CORE-39": (
         "El valor de la dirección del comprador no puede estar vacío",
         "El valor del código del país del comprador no puede estar vacío",
-        "Cuando el país de la dirección postal del comprador sea España (ES), los campos ciudad, código postal y provincia deben cumplimentarse obligatoriamente.",
     ),
     "SPFE-CORE-40": (
         "El valor de la dirección del tercero no puede estar vacío",
@@ -917,9 +930,7 @@ REGLAS = {
     "SPFE-CORE-51": (
         "Si la factura es rectificativa el valor del campo Tipo de factura rectificativa debe estar relleno y solo puedo hacer uno",
         "Si la factura es rectificativa el valor del campo Modalidad rectificativa debe estar relleno y solo puedo hacer uno",
-        "Si la factura es rectificativa los campos de importes rectificados son obligatorios",
         "Si la factura es rectificativa el valor del campo Tipo de factura rectificativa no puede estar vacío o tiene un valor incorrecto",
-        "Si la factura es rectificativa el valor del campo Descripción del Tipo de factura rectificativa no puede estar vacío",
         "Si la factura es rectificativa el valor del campo Modalidad de factura rectificativa no puede estar vacío o tiene un valor incorrecto",
         "Si la factura es rectificativa el valor del campo Descripción de la Modalidad de factura rectificativa no puede estar vacío",
         "Si la factura no es rectificativa el campo Tipo de factura rectificativa no puede estar relleno",
@@ -930,14 +941,14 @@ REGLAS = {
     "SPFE-CORE-52": (
         "Si la factura no es rectificativa no puede haber importes rectificados",
         "Si la factura es rectificativa por diferencias no puede haber importes rectificados",
-        "Si la factura es rectificativa por sustitución el valor de los campos de importes rectificados son obligatorios y solo uno de cada tipo",
-        "Si la factura es rectificativa por sustitución el importe rectificativo Base imponible es obligatorio y solo puede haber uno",
-        "Si la factura es rectificativa por sustitución el importe rectificativo Cuota repercutida es obligatorio y solo puede haber uno",
-        "Si la factura es rectificativa por sustitución el importe rectificativo Cuota recargo de equivalencia es obligatorio y solo puede haber uno",
+        "Si la factura es rectificativa por sustitución si hay importes rectificados (BG-24) solo puede haber hasta tres grupos de importes rectificados (BG-24)",
+        "Si la factura es rectificativa por sustitución si hay importes rectificados de Base imponible solo puede haber uno",
+        "Si la factura es rectificativa por sustitución si hay importes rectificados de Cuota repercutida solo puede haber uno",
+        "Si la factura es rectificativa por sustitución si hay importes rectificados de Cuota recargo de equivalencia solo puede haber uno",
         "El formato del importe rectificativo Base imponible es incorrecto",
         "El formato del importe rectificativo Cuota repercutida es incorrecto",
         "El formato del importe rectificativo Cuota recargo de equivalencia es incorrecto",
-        "Si la factura es rectificativa por sustitución el importe rectificativo de tipo Base imponible no puede ser igual a su base (BT-106)",
+        "El valor de un campo Código de los importes rectificados (BT-ES-29) tiene un valor incorrecto",
     ),
     "SPFE-CORE-53": (
         "Solo puede haber un valor de periodo de la factura recapitulativa (BG-14)(%s)",
@@ -1129,6 +1140,16 @@ REGLAS = {
     ),
     "SPFE-LIST-17": (
         "El valor del campo Referencia de documento justificativo tiene un valor incorrecto",
+    ),
+    "SPFE-LIST-18": (
+        "El valor del campo Código de bienes/servicios del desglose de IVA (BT-210) tiene un valor incorrecto",
+    ),
+    "SPFE-LIST-19": (
+        "El valor del campo Código de bienes/servicios de la información del IVA a nivel de línea (BT-196) tiene un valor incorrecto",
+    ),
+    "SPFE-LIST-20": (
+        "El valor del campo Código de bienes/servicios de la minoración a nivel de documento (BT-213) tiene un valor incorrecto",
+        "El valor del campo Código de bienes/servicios del cargo a nivel de documento (BT-214) tiene un valor incorrecto",
     ),
     "SPFE-PLAT-01": (
         "No está autorizado para realizar la consulta",
