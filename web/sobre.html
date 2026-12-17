@@ -199,9 +199,10 @@ article li { margin-bottom: .4rem; }
         formato: el de Facturae, el de UBL o el de CII. Es lo primero que
         rechaza quien recibe una factura.</span></li>
         <li><b>La norma europea</b>
-        <span>Las 223 reglas de la EN 16931, de los campos obligatorios al
-        desglose del IVA: 219 se comprueban, y las que no se pueden se dicen
-        en vez de adivinarse.</span></li>
+        <span>Glosa-e implementa 219 de las 223 reglas de negocio y listas de
+        códigos inventariadas para EN 16931-1:2017. El recuento se contrasta
+        con los <a href="https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108974/Registry%2Bof%2Bsupporting%2Bartefacts%2Bto%2Bimplement%2BEN16931">artefactos del CEN 1.3.17</a>.
+        Las reglas que se aplican a cada factura dependen de su sintaxis y su contenido.</span></li>
         <li id="espana"><b>España · Controles específicos</b>
         <span>El código único de factura del RD 238/2026; parte del anexo I
         de la Orden HAC/1028/2026 y de sus mensajes de anulación y de estado,
@@ -270,11 +271,10 @@ article li { margin-bottom: .4rem; }
         lleva el número de serie del certificado y le diría a la autoridad qué
         factura estás mirando y cuándo.</span></li>
         <li><b>No lo comprueba todo</b>
-        <span>No comprueba 4 de las 223 reglas de la EN 16931, las que piden
-        entender una frase: que el motivo escrito de un descuento diga lo
-        mismo que su código. Se declaran en vez de adivinarse, y el
-        <a href="./legal.html#aviso">aviso legal</a> dice qué cubren las
-        otras 219 y qué queda fuera.</span></li>
+        <span>Cuatro reglas de ese conjunto requieren interpretar el motivo
+        escrito de un descuento o cargo y comprobar que coincide con su código.
+        Quedan fuera de la revisión automática. El
+        <a href="./legal.html#aviso">aviso legal</a> detalla el alcance.</span></li>
       </ul>
 
       <h2 id="explica">Por qué explica en vez de certificar</h2>

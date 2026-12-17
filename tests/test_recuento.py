@@ -9,10 +9,13 @@ EDIFACT) y los nombres de los ficheros, y falla si alguno aparece en la salida.
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
+import pytest
 from lxml import etree
 
 from test_lo_que_ensena_la_pagina import la_pagina  # noqa: F401  (la fixture)
@@ -351,3 +354,61 @@ def test_la_portada_lo_pinta_escapado_y_lo_deja_copiar():
     assert 'CAMPOS_COMPARTIBLES.has(inc.campo) ? " · Campo: " + inc.campo : ""' in diagnostico
     for atributo in ("inc.mensaje", "inc.esperado", "inc.encontrado", "doc.nombre", "alcance.perfil"):
         assert atributo not in diagnostico
+
+
+def test_el_diagnostico_copia_el_alcance_sin_datos_del_xml(la_pagina):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js no está disponible para ejecutar el JavaScript de la portada")
+
+    espanola = (EJEMPLOS / "f-0001.xml").read_bytes()
+    perfil = b"urn:cen.eu:en16931:2026#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+    # Como en C2 del corpus de NormAPI, cambia el total con impuestos y
+    # conserva lo pagadero. Así saltan las dos reglas de cuadre.
+    alemana = espanola.replace(b"urn:cen.eu:en16931:2017", perfil)
+    alemana = alemana.replace(b"IdentificationCode>ES<", b"IdentificationCode>DE<", 1)
+    alemana = alemana.replace(b'TaxInclusiveAmount currencyID="EUR">121.00',
+                              b'TaxInclusiveAmount currencyID="EUR">221.00')
+    alemana = alemana.replace(b"UBLVersionID>2.1<", b"UBLVersionID>nombre-confidencial<")
+    archivo = {"referencia-privada.xml": alemana}
+    datos = json.loads(la_pagina({**archivo, "otra-factura.xml": alemana}))
+    datos_es = json.loads(la_pagina({"factura-espanola.xml": espanola}))
+    portada = PORTADA.read_text(encoding="utf-8")
+    funciones = ("filasAlcanceFactura", "textoDelDiagnostico", "partesDelInforme")
+    codigo = next(linea for linea in portada.splitlines() if linea.startswith("const plural = "))
+    codigo += "\n" + "\n".join(
+        portada[portada.index(f"function {nombre}("):].split("\n}\n", 1)[0] + "\n}"
+        for nombre in funciones
+    )
+    codigo += portada[portada.index("const CAMPOS_COMPARTIBLES"):portada.index("function textoDelDiagnostico")]
+    codigo += """
+const datos = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const incidencias = datos.documentos.flatMap(doc => doc.incidencias);
+const CON_FICHA = new Set(incidencias.map(inc => inc.codigo));
+console.log(textoDelDiagnostico(datos, incidencias));
+"""
+    def diagnostico(datos):
+        return subprocess.run(
+            [node, "-e", codigo], input=json.dumps(datos), encoding="utf-8",
+            capture_output=True, check=True,
+        ).stdout
+
+    salida = diagnostico(datos)
+    control = "código único del RD 238/2026"
+    assert control not in salida
+    assert control not in datos["recuento"]
+    assert "ERROR BR-CO-15" in salida and "ERROR BR-CO-16" in salida
+    assert control in datos_es["documentos"][0]["alcance_factura"]["comprobaciones"]
+    assert control in diagnostico(datos_es)
+    assert control in datos_es["recuento"]
+    assert "2 archivos con este alcance" in salida
+    assert "Sintaxis: UBL versión no reconocida" in salida
+    assert "Perfil declarado: XRechnung (Alemania)" in salida
+    assert "Reglas de contenido aplicadas por Glosa-e: Comprobaciones de EN 16931" in salida
+    assert "Edición de referencia: EN 16931-1:2017" in salida
+    assert "Artefactos del CEN usados como referencia: 1.3.17" in salida
+    assert "Sin comprobar: Reglas específicas de XRechnung (Alemania)" in salida
+    assert "NOTA PERFIL-NO-MEDIDO" in salida
+    for dato in ("referencia-privada", "otra-factura", "nombre-confidencial",
+                 "urn:cen.eu:en16931:2026", *_textos(EJEMPLOS / "f-0001.xml")):
+        assert dato not in salida

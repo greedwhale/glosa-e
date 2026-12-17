@@ -126,6 +126,8 @@ class Informe:
     # fichero necesita saber si llegó a ejecutar las reglas de contenido.
     contenido_factura_medido: bool = False
     acuse: ResumenDelAcuse | None = None
+    # También se registra cuando la comprobación no produce incidencias.
+    codigo_unico_comprobado: bool = False
 
     @property
     def errores(self) -> list[Incidencia]:

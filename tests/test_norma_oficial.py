@@ -876,11 +876,12 @@ def cifras_de_la_norma() -> dict[str, int]:
 # La página, el patrón con un grupo por cifra —sobre el texto con los espacios
 # y saltos de línea reducidos a uno— y qué medida es cada grupo.
 PUBLICADAS = (
-    ("index.html", r"<dt>EN 16931</dt><dd>(\d+) de (\d+) reglas en el motor</dd>",
+    ("index.html", r"<dt>EN 16931-1:2017</dt><dd>(\d+) de (\d+) reglas del conjunto de referencia</dd>",
      ("comprobadas", "reglas")),
     ("index.html",
-     r"De las (\d+) reglas de EN 16931, el motor comprueba (\d+)\. Las otras (\d+) requieren interpretar el texto de la factura",
-     ("reglas", "comprobadas", "imposibles")),
+     r"El motor implementa (\d+) de las (\d+) reglas de negocio y listas de códigos de EN 16931-1:2017 "
+     rf"inventariadas con los artefactos del CEN {re.escape(normas.VERSION_DE_LA_EN16931)}\. Las otras (\d+)",
+     ("comprobadas", "reglas", "imposibles")),
     ("legal.html", r"se comprueban (\d+) de sus (\d+) reglas\. Las otras (\d+)",
      ("comprobadas", "reglas", "imposibles")),
     ("legal.html", r"De las (\d+), (\d+) tienen casos en las pruebas oficiales",
@@ -888,12 +889,11 @@ PUBLICADAS = (
     ("legal.html", r"en sus (\d+) casos este validador dice lo mismo",
      ("casos",)),
     ("legal.html", r"las otras (\d+) no tienen ninguno", ("sin_caso_oficial",)),
-    ("sobre.html", r"No comprueba (\d+) de las (\d+) reglas de la EN 16931",
-     ("imposibles", "reglas")),
-    ("sobre.html", r"qué cubren las otras (\d+)", ("comprobadas",)),
     ("sobre.html",
-     r"Las (\d+) reglas de la EN 16931, de los campos obligatorios al desglose "
-     r"del IVA: (\d+) se comprueban", ("reglas", "comprobadas")),
+     r"Glosa-e implementa (\d+) de las (\d+) reglas de negocio y listas de códigos inventariadas "
+     r"para EN 16931-1:2017\. El recuento se contrasta con los <a [^>]+>"
+     rf"artefactos del CEN {re.escape(normas.VERSION_DE_LA_EN16931)}</a>",
+     ("comprobadas", "reglas")),
 )
 
 

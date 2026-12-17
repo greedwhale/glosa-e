@@ -229,7 +229,7 @@ def _reglas(
     almacen: Almacen | None = None,
     listas: AlmacenDeListas | None = None,
     sintacticas: list[Incidencia] | None = None,
-) -> tuple[list[Incidencia], str | None, int]:
+) -> tuple[list[Incidencia], str | None, int, bool]:
     """Todas las reglas sobre un documento ya parseado y ya identificado.
 
     La forma va primero porque es lo primero que mira un receptor: si el
@@ -252,7 +252,7 @@ def _reglas(
 
 def _reglas_con_cuentas(
     raiz, deteccion, hoy, catalogo, almacen, listas, sintacticas
-) -> tuple[list[Incidencia], str | None, int]:
+) -> tuple[list[Incidencia], str | None, int, bool]:
     # Una sola vez, y sirve para los dos bandos: el reglamento español no
     # aplica a una factura extranjera, y tampoco tiene sentido medirle los
     # tipos de IVA contra los que se usan aquí.
@@ -307,6 +307,7 @@ def _reglas_con_cuentas(
         _podar(incidencias),
         firma.estado_de_la_firma(examenes),
         sum(1 for examen in examenes if examen.verificada),
+        raiz is not None and espanola and deteccion.familia in {UBL, FACTURAE, CII},
     )
 
 
@@ -337,7 +338,8 @@ def validar(
 
 def _comprobar_documento(informe, raiz, hoy, catalogo, almacen, listas, sintacticas):
     deteccion = informe.deteccion
-    incidencias, informe.firma, informe.firmas_verificadas = _reglas(
+    (incidencias, informe.firma, informe.firmas_verificadas,
+     informe.codigo_unico_comprobado) = _reglas(
         raiz, deteccion, hoy, catalogo, almacen, listas, sintacticas
     )
     informe.incidencias.extend(incidencias)
@@ -355,8 +357,9 @@ def alcance_de_factura(informe: Informe) -> dict[str, str] | None:
     if not deteccion or en16931.sintaxis_de_factura(deteccion) is None:
         return None
     formato = deteccion.familia
-    if deteccion.version:
-        formato += f" {deteccion.version}"
+    version_formato = _version_que_se_cuenta(deteccion)
+    if version_formato:
+        formato += f" {version_formato}"
     perfil = (deteccion.perfil or "").strip()
     codigos = {incidencia.codigo for incidencia in informe.incidencias}
     if perfil in MARCADORES_EN16931:
@@ -371,8 +374,10 @@ def alcance_de_factura(informe: Informe) -> dict[str, str] | None:
         declarado = "Sin perfil declarado"
 
     version = ""
+    sin_comprobar = ""
     if not informe.contenido_factura_medido:
         comprobaciones = "Reglas de contenido sin aplicar"
+        sin_comprobar = "Contenido de la factura"
     elif deteccion.familia == FACTURAE:
         comprobaciones = "Aritmética de Facturae"
     else:
@@ -381,10 +386,15 @@ def alcance_de_factura(informe: Informe) -> dict[str, str] | None:
         if "SPFE-ALCANCE" in codigos:
             comprobaciones += " y parte del anexo I de la solución pública"
         elif declarado == "ZUGFeRD 1.0 Comfort" or "PERFIL-NO-MEDIDO" in codigos:
-            comprobaciones += " · Sin las reglas del perfil declarado"
+            sin_comprobar = ("Reglas del perfil declarado" if declarado == "Otro perfil"
+                             else f"Reglas específicas de {declarado}")
+
+    if informe.codigo_unico_comprobado:
+        comprobaciones += " y control del código único del RD 238/2026"
 
     return {"formato": formato, "declarado": declarado, "perfil": perfil,
-            "comprobaciones": comprobaciones, "version": version}
+            "comprobaciones": comprobaciones, "version": version,
+            "sin_comprobar": sin_comprobar}
 
 
 def _mirado(deteccion: Deteccion, catalogo: Catalogo | None) -> bool:
@@ -809,8 +819,12 @@ class InformeLote:
         # EDIFACT —dos copias idénticas salían «2 correctos», sin el duplicado:
         # de un EDIFACT no se saca el código único— y hasta sobre un lote de
         # ficheros que no se habían podido leer.
-        if familias & {UBL, FACTURAE, CII}:
-            contenido.append("el código único del RD 238/2026")
+        con_codigo_unico = sum(informe.codigo_unico_comprobado for _, informe in self.informes)
+        if con_codigo_unico:
+            control = "el código único del RD 238/2026"
+            if con_codigo_unico < len(self.informes):
+                control += f" (en {con_codigo_unico} de {len(self.informes)} archivos)"
+            contenido.append(control)
         if any(
             incidencia.codigo == "SPFE-ALCANCE"
             for _, informe in self.informes

@@ -326,7 +326,7 @@ def _():
     alcance = factura.alcance_de_factura(informe)
     assert alcance and alcance["declarado"] == "Peppol BIS Billing", alcance
     assert alcance["version"] == factura.normas.VERSION_DE_LA_EN16931, alcance
-    assert "Sin las reglas del perfil declarado" in alcance["comprobaciones"], alcance
+    assert alcance["sin_comprobar"] == "Reglas específicas de Peppol BIS Billing", alcance
     assert any(i.codigo == "PERFIL-NO-MEDIDO" for i in informe.notas), informe.detalle()
     return "Peppol BIS Billing declarado · Reglas de EN 16931 aplicadas"
 
@@ -344,7 +344,7 @@ def _():
     assert alcance and alcance["formato"] == "CII D16B", alcance
     assert alcance["declarado"] == "ZUGFeRD 1.0 Comfort", alcance
     assert alcance["version"] == factura.normas.VERSION_DE_LA_EN16931, alcance
-    assert "Sin las reglas del perfil declarado" in alcance["comprobaciones"], alcance
+    assert alcance["sin_comprobar"] == "Reglas específicas de ZUGFeRD 1.0 Comfort", alcance
     assert any(i.codigo == "PERFIL-SIN-EN16931" for i in informe.avisos), informe.detalle()
     return "CII · ZUGFeRD 1.0 Comfort declarado · Reglas de EN 16931 aplicadas"
 

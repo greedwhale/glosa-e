@@ -29,7 +29,10 @@ def test_alcance_por_fichero_en_un_lote_con_dos_perfiles(tmp_path):
     assert base_medido["declarado"] == "EN 16931"
     assert peppol_medido["declarado"] == "Peppol BIS Billing"
     assert peppol_medido["perfil"] == perfil_peppol
-    assert "Sin las reglas del perfil declarado" in peppol_medido["comprobaciones"]
+    assert peppol_medido["comprobaciones"] == (
+        "Comprobaciones de EN 16931 y control del código único del RD 238/2026"
+    )
+    assert peppol_medido["sin_comprobar"] == "Reglas específicas de Peppol BIS Billing"
     assert base_medido["version"] == peppol_medido["version"] == normas.VERSION_DE_LA_EN16931
 
 
