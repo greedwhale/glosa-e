@@ -670,6 +670,11 @@ def _fichas_del_blog(entradas) -> list[dict]:
     } for e in entradas]
 
 
+def _lectura_es() -> str:
+    """Inicio del intervalo que el navegador comprueba en UTC."""
+    return TEMAS_LEIDOS_EL.isoformat()
+
+
 def _vencimiento_es() -> str:
     """Fecha ISO que compara el navegador antes de mostrar la orientación nacional."""
     return (TEMAS_LEIDOS_EL + _dt.timedelta(days=TEMAS_VALEN_DIAS)).isoformat()
@@ -1049,7 +1054,7 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
         "fuera_de_codigos": _FUERA_DE_CODIGOS,
         "problema_de_uso": _PROBLEMA_DE_USO,
         "otros_territorios": _OTROS_TERRITORIOS,
-        "lectura_es": TEMAS_LEIDOS_EL.isoformat(),
+        "lectura_es": _lectura_es(),
         "vence_es": _vencimiento_es(),
         "rechazo_ambiguo": _RECHAZO_AMBIGUO,
         "destinos": {nombre: por_id[clave] for nombre, clave in destinos.items()},

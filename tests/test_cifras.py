@@ -108,6 +108,7 @@ class TestFechasYRecuentos:
 # Lo que puede seguir escribiendo fechas en ISO, por función, y por qué. Lo
 # demás va por `cifras.fecha` o `cifras.momento`.
 EN_ISO = {
+    ("guia.py", "_lectura_es"): "inicio del intervalo que compara el navegador en UTC, sin mostrar la fecha ISO",
     ("guia.py", "_vencimiento_es"): "límite de uso que compara el navegador, sin presentarlo como fecha visible",
     ("__main__.py", "_ver_anclas"): "inventario de consola: son columnas, y en ISO "
                                     "se ordenan solas",
