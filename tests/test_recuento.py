@@ -1,7 +1,6 @@
 """--recuento: lo que se manda a otra persona no lleva nada de quien factura.
 
-Es la salida del informe de brecha: quien factura pasa Glosa-e en su equipo y
-manda solo esto. La prueba de fondo no mira una lista de datos escrita a mano,
+La prueba de fondo no mira una lista de datos escrita a mano,
 que se quedaría corta el día que salga otro: saca **todos** los textos de las
 facturas de ejemplo (cada valor y cada atributo del XML, cada elemento del
 EDIFACT) y los nombres de los ficheros, y falla si alguno aparece en la salida.

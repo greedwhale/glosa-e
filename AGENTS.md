@@ -221,16 +221,10 @@ commit con `git push origin HEAD:main`.
   para tus contribuciones. Para los commits por encargo del titular, conserva
   la identidad Git que este haya autorizado y omite las líneas de coautoría.
 
-## Las dos puertas de la ficha del titular
+## Ficha pública del titular
 
-`TITULAR` en `web/glosa.js` contiene los datos que alimentan el aviso legal
-y la sección comercial. Mantén las dos comprobaciones y sus usos.
-
-| Comprobación | Datos requeridos | Qué habilita |
-|---|---|---|
-| `hayIdentificacion()` | Nombre y correo | Ficha del aviso legal e identificación de la persona responsable del tratamiento |
-| `puedeVender()` | Además, NIF y domicilio | Sección comercial de la portada |
-
-La sección comercial depende de `puedeVender()`. `tests/test_documentacion.py`
-comprueba ambas condiciones. Mantén vacíos el NIF y el domicilio mientras
-el titular tenga desactivada la actividad comercial.
+La ficha `TITULAR` de `web/glosa.js` contiene únicamente el nombre de la
+persona responsable, la marca y el correo. `hayIdentificacion()` comprueba
+el nombre y el correo. El aviso legal y la política de privacidad usan
+el mismo contacto. Comprueba también que sea accesible sin JavaScript.
+Las pruebas de esta ficha están en `tests/test_documentacion.py`.

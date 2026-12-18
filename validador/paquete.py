@@ -58,7 +58,7 @@ from validador.cadena import (
     Almacen,
 )
 from validador import secciones
-from validador import (alojamiento, bitacora, cifras, guia, novedades, pagina_incidencias,
+from validador import (alojamiento, bitacora, cifras, estado_es, guia, novedades, pagina_incidencias,
                        tarjetas)
 from validador.codigos import codigos_del_paquete
 from validador.cadena import CARPETA_POR_DEFECTO as ANCLAS_POR_DEFECTO
@@ -1900,6 +1900,7 @@ def montar_sitio(
     codigo_del_guia = pagina / guia.CODIGO
     datos_del_guia = None
     try:
+        revision_es = estado_es.revisar(pagina)
         if codigo_del_guia.is_file():
             if codigo_del_guia.read_text(encoding="utf-8").count(
                     guia.LLAMADA_A_LOS_DATOS) != 1:
@@ -2171,6 +2172,13 @@ def montar_sitio(
     # va dentro del asistente, y la del asistente, en la etiqueta. Si se añade
     # una regla, cambia el índice, cambia el asistente y cambia la etiqueta, y
     # nadie se queda contestando con lo de ayer.
+    if revision_es is not None:
+        base = (destino / "sobre.html").read_text(encoding="utf-8")
+        (destino / "espana.html").write_text(
+            estado_es.pagina(base, revision_es), encoding="utf-8", newline="\n")
+        (destino / "fechas-espana.ics").write_bytes(estado_es.calendario(revision_es))
+        cambios["espana.html"] = date.fromisoformat(revision_es["revision"])
+
     if datos_del_guia is not None:
         huella_de_los_datos, _ = guia.escribir(datos_del_guia, destino)
         codigo_guia = codigo_del_guia.read_text(encoding="utf-8").replace(

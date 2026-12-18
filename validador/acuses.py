@@ -431,7 +431,7 @@ def _cabecera(codigo: str, descripcion: str, estados: list[str],
         ]
     # Se cuenta por el estado y no por lo que quiere decir: «aceptada» es
     # también un estado de la factura en la solución pública (el catálogo
-    # 0.1.6: «todas las facturas que se incorporan a la SPFE se consideran
+    # 0.1.7: «todas las facturas que se incorporan a la SPFE se consideran
     # inicialmente aceptadas»), y de una factura anulada no se puede decir eso.
     altas = sum(1 for estado in estados if estado == ACEPTADA)
     otras = len(estados) - altas

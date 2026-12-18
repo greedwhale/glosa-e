@@ -611,6 +611,12 @@ def construir(
     actual = hoja
     for hondo in range(PROFUNDIDAD_MAXIMA):
         candidatos = [c for c in almacen.emisores_de(actual) if sirve(c)]
+        # Una CA puede renovar el certificado con el mismo nombre y clave.
+        # Las dos emisiones verifican la firma, pero la más reciente quizá
+        # aún no existía cuando se firmó. Si ninguna está en plazo se conservan
+        # todas para que la regla de vigencia explique el fallo de la cadena.
+        if cuando is not None and len(candidatos) > 1:
+            candidatos.sort(key=lambda c: not (c.desde and c.hasta and c.desde <= cuando <= c.hasta))
         anclas = {c.der for c in candidatos}
         candidatos += [c for c in sueltos if c.sujeto_der == actual.emisor_der]
         if not candidatos:

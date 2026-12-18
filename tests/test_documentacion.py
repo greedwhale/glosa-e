@@ -5,6 +5,8 @@ import ast
 import hashlib
 import html
 import re
+import shutil
+import subprocess
 import tokenize
 
 from pathlib import Path
@@ -390,8 +392,7 @@ def test_los_cuatro_grupos_de_la_barra_reproducen_el_pie():
 
 
 # --- La ficha de quien esta detras -------------------------------------------
-# La identificación del aviso legal y la habilitación de venta tienen requisitos
-# distintos. La portada pública queda fuera de cualquier oferta comercial.
+# La ficha del aviso identifica a la persona responsable del tratamiento.
 GLOSA_JS = RAIZ / "web" / "glosa.js"
 PORTADA = RAIZ / "web" / "index.html"
 LEGAL = RAIZ / "web" / "legal.html"
@@ -405,21 +406,56 @@ def _ficha() -> dict:
     return dict(re.findall(r'(\w+):\s*"([^"]*)"', dentro))
 
 
-def test_no_se_puede_encender_la_tienda_sin_la_ficha_entera():
-    codigo = GLOSA_JS.read_text(encoding="utf-8")
-    cuerpo = codigo[codigo.index("function puedeVender()"):]
-    cuerpo = cuerpo[:cuerpo.index("}")]
-    for campo in ("nombre", "nif", "domicilio", "correo"):
-        assert f"TITULAR.{campo}" in cuerpo, (
-            f"`puedeVender()` ya no mira TITULAR.{campo}. Los cuatro son lo que "
-            "el articulo 10 de la LSSI pide antes de cobrar; si sobra uno, la "
-            "seccion comercial puede encenderse sin el.")
+def test_la_ficha_solo_contiene_datos_publicos_de_contacto():
+    assert set(_ficha()) == {"nombre", "marca", "correo"}
+    legal = LEGAL.read_text(encoding="utf-8")
+    assert "Glosa.hayIdentificacion()" in legal
+    assert set(re.findall(r'<dd id="t-([^"]+)"', legal)) == {"nombre", "marca", "correo"}
 
-    # El sitio público no distribuye la oferta, ni siquiera oculta.
+
+def test_la_portada_solo_incluye_las_secciones_publicas():
+    # Revisar también el marcado oculto, aunque JavaScript no llegue a mostrarlo.
     portada = PORTADA.read_text(encoding="utf-8")
-    for marcador in ('id="escalon"', 'escalon-boton', 'Glosa.puedeVender()',
-                     'Informe de un mes de facturas', 'Cuando hace falta mirar un mes entero.'):
-        assert marcador not in portada
+    html_estatico = re.sub(r"<script\b[^>]*>.*?</script>", "", portada, flags=re.S | re.I)
+    secciones = re.findall(r"<section\b[^>]*>", html_estatico, flags=re.I)
+    assert len(secciones) == 3
+    for etiqueta, nombre in zip(secciones, ("herramienta", "que-hace", "preguntas")):
+        assert f'id="{nombre}"' in etiqueta
+
+
+def test_los_recursos_publicos_no_incluyen_notas_internas():
+    # El README viaja en los metadatos de la rueda.
+    fuentes = [RAIZ / "README.md", *(RAIZ / "validador").glob("*.py")]
+    fuentes.extend(p for p in (RAIZ / "web").rglob("*")
+                   if p.suffix in {".html", ".js", ".md", ".py", ".txt", ".css"})
+    for ruta in fuentes:
+        texto = " ".join(ruta.read_text(encoding="utf-8").casefold().split())
+        assert "nota interna," not in texto, ruta.relative_to(RAIZ)
+
+
+def test_la_identificacion_solo_depende_del_nombre_y_el_correo():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Hace falta Node.js para probar la identificación del titular")
+    codigo = GLOSA_JS.read_text(encoding="utf-8")
+    programa = """
+    const assert = require("node:assert/strict");
+    const window = {};
+    """ + codigo + """
+    const g = window.Glosa;
+    assert.deepEqual(Object.keys(g.titular).sort(), ["correo", "marca", "nombre"]);
+    assert.deepEqual(Object.keys(g).sort(), [
+      "arrancar", "correrBanco", "fecha", "hayIdentificacion",
+      "paquete", "titular", "validar", "validarEjemplo"
+    ]);
+    for (let mascara = 0; mascara < 8; mascara++) {
+      for (const [pos, campo] of ["nombre","correo","marca"].entries()) {
+        g.titular[campo] = mascara & (1 << pos) ? "ejemplo" : "";
+      }
+      assert.equal(g.hayIdentificacion(), (mascara & 3) === 3);
+    }
+    """
+    subprocess.run([node, "-"], input=programa, encoding="utf-8", check=True, timeout=15)
 
 
 def test_si_la_pagina_se_identifica_la_privacidad_dice_quien_responde():
@@ -457,7 +493,7 @@ def test_el_responsable_del_tratamiento_es_alguien_y_no_la_marca():
         "el titular y responsable del tratamiento vuelve a ser la marca "
         f"«{ficha['marca']}», que no identifica a nadie")
     legal = LEGAL.read_text(encoding="utf-8")
-    assert "ponSiHay(t.marca," in legal, (
+    assert '$("t-marca").textContent = t.marca;' in legal, (
         "el aviso legal ya no pinta la marca, y la ficha dice un nombre sin "
         "decir de qué")
 
@@ -604,8 +640,8 @@ def test_el_aviso_legal_dice_bajo_que_licencia_se_publica():
 # texto. Cambiar una palabra de la página, o de la ficha que la página pinta,
 # sin cambiar esto deja la suite en rojo.
 
-FECHA_DE_LA_POLITICA = "13 de diciembre de 2026"
-HUELLA_DE_LA_POLITICA = "85f0debd65ae4dbb9721c15ee1e4afcbfe852fe610c01ab18a1b27fefb6b0b4c"
+FECHA_DE_LA_POLITICA = "18 de diciembre de 2026"
+HUELLA_DE_LA_POLITICA = "edc09338cc9ff7f4871511b0f6e3a613223e8ba73868678a11d61908d6d97502"
 
 
 def _texto_de_la_politica() -> str:

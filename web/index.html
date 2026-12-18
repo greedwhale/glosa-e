@@ -104,6 +104,11 @@
 .lista-acciones, .busqueda, .codigos-rapidos { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
 .busqueda { margin: .4rem 0 1rem; }
 .busqueda input { flex: 1 1 13rem; min-width: 0; }
+.busqueda select {
+  max-width: 100%; min-height: 2.8rem; padding: .6rem .75rem; font: inherit;
+  color: var(--tinta); background: var(--panel); border: 1px solid var(--borde); border-radius: .55rem;
+}
+.busqueda select:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 .busqueda .boton { margin: 0; }
 .codigos-rapidos { gap: .6rem 1.1rem; margin-bottom: 1rem; font-size: var(--t1); }
 .codigos-rapidos button, .enlace-tarea {
@@ -114,6 +119,13 @@
 #resultado-codigos details { border-top: 1px solid var(--borde); padding: .85rem 0; }
 #resultado-codigos summary { font-weight: 600; cursor: pointer; color: var(--acento); }
 #resultado-codigos p { margin: .6rem 0; }
+#resultado-codigos { overflow-wrap: anywhere; }
+#resultado-codigos .procedencia { color: var(--tinta-2); font: 500 var(--t1) var(--sans); }
+#resultado-codigos .paso-error { background: var(--acento-flojo); padding: .85rem 1rem; border-left: 3px solid var(--acento); }
+#resultado-codigos .paso-error p { margin-bottom: 0; }
+#resultado-codigos .acciones-error { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin: .85rem 0; }
+#resultado-codigos .acciones-error button { font: inherit; }
+#resultado-codigos .mensaje-lista { white-space: normal; font: var(--t1)/1.55 var(--mono); }
 #resultado-codigos > p, #estado-codigos { font-size: var(--t1); }
 #lista-preparacion h3 { font: 550 1.2rem var(--serif); margin: 1rem 0 .55rem; }
 #lista-preparacion label { display: block; margin: .55rem 0; }
@@ -1020,6 +1032,7 @@ details.documento > summary > header .estado { grid-column: 1; }
             <div>
               <h2>Prepara tu operación en Europa</h2>
               <p>Elige dónde operas y con quién facturas. Obtendrás una lista de pruebas técnicas para tu programa. La orientación normativa disponible se limita a España.</p>
+              <p><a href="./espana.html">España · Consultar las fechas y descargar el calendario</a></p>
             </div>
             <svg class="ciudad" aria-hidden="true" viewBox="0 0 880 500" preserveAspectRatio="xMaxYMax slice" fill="none">
             <defs>
@@ -1124,10 +1137,15 @@ details.documento > summary > header .estado { grid-column: 1; }
         </div>
         <div id="panel-errores" class="tarea" role="tabpanel" aria-labelledby="tab-errores" hidden>
           <h2>¿Qué error te aparece?</h2>
-          <p id="ayuda-error">Busca un código o pega el mensaje sin datos de la factura. La búsqueda se hace en tu navegador.</p>
+          <p id="ayuda-error">Pega un código o parte del mensaje sin datos de la factura. Si sabes de dónde viene, elige el origen. La búsqueda se hace en tu navegador.</p>
           <form hidden id="busca-codigo" autocomplete="off" role="search" class="busqueda">
             <input type="search" id="consulta-codigo" aria-label="Código o mensaje" aria-describedby="ayuda-error"
                    placeholder="Por ejemplo, BR-CO-10" required maxlength="2000" spellcheck="false">
+            <select id="origen-codigo" aria-label="Origen del mensaje">
+              <option value="">Todos los orígenes</option>
+              <option value="codigo">Informe de Glosa-e</option>
+              <option value="aeat">AEAT · Acuse o servicio web</option>
+            </select>
             <button class="boton">Buscar</button>
           </form>
           <div class="codigos-rapidos" hidden>
@@ -1350,9 +1368,9 @@ details.documento > summary > header .estado { grid-column: 1; }
             <span class="a"><span class="corta">Descarga pendiente</span><svg class="galon" width="16" height="10" fill="none" stroke="currentColor" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span>
           </summary>
           <div class="r">
-            <p>En la solución pública española, el 4028 indica que la factura todavía no está disponible para descargarla por identificador o localizador. Espera el intervalo que indica el mensaje desde la remisión y repite la descarga.</p>
-            <p>La espera afecta a la descarga. Para comprobar si se aceptó la operación, consulta el acuse de la petición original.</p>
-            <p><a href="https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/informacion-tecnica/descripcion-servicios-web.html">Catálogo de servicios de la AEAT</a> · Consulta del 13 de diciembre de 2026.</p>
+            <p>El 4028 indica que has pedido la descarga demasiado pronto, ya sea por identificador o por localizador. En preproducción (PRE), el catálogo de la AEAT indica una espera de diez minutos desde la remisión de la factura. El plazo de producción sigue sin definir.</p>
+            <p>Si la remitiste a las 10:00 en PRE y pediste la descarga a las 10:08, vuelve a pedirla a partir de las 10:10. No vuelvas a enviar la factura por este aviso. Para saber si se aceptó la operación, consulta el acuse original.</p>
+            <p><a href="https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/informacion-tecnica/descripcion-servicios-web.html">Catálogo de servicios de la AEAT</a> · Versión 0.1.7, apartados 6.6.3 y 6.7.3. Consulta del 18 de diciembre de 2026.</p>
           </div>
         </details>
         <details id="spfe-soap">
@@ -1363,7 +1381,7 @@ details.documento > summary > header .estado { grid-column: 1; }
           <div class="r">
             <p>Un SOAP Fault describe un problema al procesar la petición. En SOAP 1.2, lee <code>Code</code> y <code>Reason</code>. Por ejemplo, <code>env:Sender</code> con el motivo ficticio <code>Falta el campo de consulta</code> indica que debes revisar la petición. Con <code>env:Receiver</code>, comprueba la disponibilidad del servicio antes de reintentar.</p>
             <p>Si tu programa muestra un sobre SOAP 1.1, busca <code>faultcode</code> y <code>faultstring</code>. Comprueba qué versión pide el servicio. Para conocer el resultado de cada factura, lee el acuse.</p>
-            <p><a href="https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/informacion-tecnica/descripcion-servicios-web.html">Catálogo de servicios de la AEAT</a> · Consulta del 13 de diciembre de 2026.</p>
+            <p><a href="https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/informacion-tecnica/descripcion-servicios-web.html">Catálogo de servicios de la AEAT</a> · Versión 0.1.7, apartado 5.1. Consulta del 18 de diciembre de 2026.</p>
           </div>
         </details>
         <details id="aeat">

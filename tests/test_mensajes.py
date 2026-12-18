@@ -364,6 +364,22 @@ class TestLaFecha:
 
 
 class TestElVencimiento:
+    @pytest.mark.parametrize("extra", [
+        estado("PrepaidInvoice", fecha=None),
+        "<cac:Status><cbc:StatusReason>PrepaidInvoice</cbc:StatusReason></cac:Status>",
+    ])
+    def test_prepago_sintetico_fuera_de_la_tabla(self, catalogo, extra):
+        # Dos controles inventados, no rutas atribuidas a la AEAT. El XSD
+        # los admite y la tabla de PAYMENT da aviso, sin predecir el acuse.
+        informe = medir(mensaje("PAYMENT", BUENO["PAYMENT"] + extra), catalogo)
+        assert codigos(informe) == [("SPFE-MENSAJE-ESTADO", AVISO)]
+        assert not any(i.gravedad == ERROR for i in informe.incidencias)
+
+    def test_prepago_sintetico_fuera_del_esquema(self, catalogo):
+        extra = "<cac:Status><cbc:PrepaidIndicator>true</cbc:PrepaidIndicator></cac:Status>"
+        informe = medir(mensaje("PAYMENT", BUENO["PAYMENT"] + extra), catalogo)
+        assert any(i.codigo == "XSD-ORDEN" and i.gravedad == ERROR for i in informe.incidencias)
+
     def test_el_pago_sin_vencimiento(self):
         informe = medir(mensaje("PAYMENT", FECHA))
         assert codigos(informe) == [("SPFE-MENSAJE-VENCIMIENTO", ERROR)]

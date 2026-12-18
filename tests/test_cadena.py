@@ -446,6 +446,39 @@ def codigos(incidencias, gravedad=None):
 
 
 class TestElInforme:
+    @pytest.mark.parametrize("reciente_primera", [True, False])
+    def test_dos_anclas_con_la_misma_clave_y_distinta_vigencia(self, tmp_path, reciente_primera):
+        # Dos emisiones con el mismo sujeto y clave, como las de ACCVCA-120.
+        # Ambas verifican la firma. Solo una existía en la fecha histórica.
+        fin = datetime(2026, 12, 31, 23, 59, tzinfo=timezone.utc)
+        fecha = datetime(2014, 3, 5, tzinfo=timezone.utc)
+        antigua = raiz(desde=datetime(2011, 10, 13, tzinfo=timezone.utc), hasta=fin, serie=11)
+        reciente = raiz(desde=datetime(2015, 1, 27, tzinfo=timezone.utc), hasta=fin, serie=12)
+        orden = (reciente, antigua) if reciente_primera else (antigua, reciente)
+        almacen = almacen_con(*orden, tmp_path=tmp_path)
+        firmante = leer(certificado("Prueba", "Raiz de pruebas", HOJA, RAIZ, serie=3,
+                                    desde=fecha - timedelta(days=1), hasta=fin))
+        assert construir(firmante, almacen, cuando=fecha).ancla.der == antigua
+        for instante in (fecha, fin - timedelta(seconds=1), fin):
+            informe = cadena.reglas([firmante], almacen, cuando=instante)
+            assert "CADENA-CADUCADA" not in {i.codigo for i in informe}
+            assert "CONFIANZA-ANCLA" in {i.codigo for i in informe}
+        tarde = cadena.reglas([firmante], almacen, cuando=fin + timedelta(seconds=1))
+        assert "CADENA-CADUCADA" in {i.codigo for i in tarde if i.gravedad == ERROR}
+        # Sin fecha no se presume que se firmó hoy.
+        assert construir(firmante, almacen).ancla.der == orden[0]
+        assert "CADENA-CADUCADA" not in {i.codigo for i in cadena.reglas([firmante], almacen)}
+
+    def test_una_vigente_con_otra_clave_no_sustituye_a_la_caducada(self, tmp_path):
+        antigua = raiz(hasta=HOY - timedelta(seconds=1))
+        otra = certificado("Raiz de pruebas", "Raiz de pruebas", INTERMEDIA, INTERMEDIA,
+                           es_ca=True, serie=2)
+        almacen = almacen_con(antigua, otra, tmp_path=tmp_path)
+        firmante = leer(certificado("Prueba", "Raiz de pruebas", HOJA, RAIZ, serie=3))
+        assert construir(firmante, almacen, cuando=HOY).ancla.der == antigua
+        informe = cadena.reglas([firmante], almacen, cuando=HOY)
+        assert "CADENA-CADUCADA" in {i.codigo for i in informe if i.gravedad == ERROR}
+
     def test_una_cadena_buena_no_se_queja_pero_declara(self, tmp_path):
         """Ni una queja; una nota diciendo en qué se ha confiado, y lo que falta.
 

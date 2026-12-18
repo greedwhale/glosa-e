@@ -70,7 +70,9 @@ from pathlib import Path
 from validador import cifras, errores_de_la_aeat, normas
 from validador.codigos import Codigo
 from validador.glosario import FAMILIAS, explicar
-from validador.pagina_incidencias import FUENTE_RECHAZOS, NOMBRE as CATALOGO, ancla_de_rechazo
+from validador.pagina_incidencias import (
+    FUENTE_RECHAZOS, NOMBRE as CATALOGO, ancla_de_rechazo, que_revisar,
+)
 
 __all__ = [
     "CODIGO", "DATOS", "LLAMADA_A_LOS_DATOS", "SUBDOMINIOS", "GuiaMal",
@@ -92,7 +94,7 @@ LLAMADA_A_LOS_DATOS = 'const DATOS_EN = "./guia.json";'
 SUBDOMINIOS = frozenset({"www"})
 _RE_SUBDOMINIO = re.compile(r"\b([a-z0-9-]+)\.glosa-e\.com\b", re.I)
 
-# Los dos textos del BOE de los que salen los temas, y cuándo entró en vigor la
+# Los textos del BOE de los que salen los temas, y cuándo entró en vigor la
 # orden, que es desde donde se cuentan todos los plazos (su disposición final
 # única: «el día siguiente al de su publicación», y se publicó el 05-10-2026).
 RD = ("Real Decreto 238/2026", "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-7295")
@@ -112,8 +114,7 @@ TEMAS_LEIDOS_EL = _dt.date(2026, 12, 13)
 # haciéndose pasar por lo de hoy. Por eso, pasado el plazo, el sitio no se
 # monta hasta que alguien vuelva a leerlo. Treinta días, decidido el
 # 20-11-2026, para que caiga dentro del repaso de cada mes y no se acumule.
-# La página del estado de la norma tendrá su propio freno, más corto, cuando
-# se haga: aquello lo comprueba una máquina y esto una persona.
+# El estado de la norma se revisa por separado en estado_es.
 TEMAS_VALEN_DIAS = 30
 
 _MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
@@ -187,10 +188,9 @@ def _temas() -> list[dict]:
                 f"resto de empresarios y profesionales, desde el {resto}. Son doce "
                 f"y veinticuatro meses contados desde el {_en_letra(ORDEN_EN_VIGOR)}, "
                 "el día en que entró en vigor la orden que desarrolla la solución "
-                "pública. El plazo para adaptar los sistemas informáticos de "
-                "facturación de los obligados del artículo 3.1 del Real Decreto "
-                f"1007/2023 termina el {resto}. El Real Decreto-ley 43/2026 lo "
-                "vincula al segundo tramo de la factura electrónica entre empresas."
+                "pública. El programa de facturación tiene un plazo distinto. "
+                "Los usuarios incluidos en el artículo 3.1 del Real Decreto "
+                f"1007/2023 deben tener sus sistemas adaptados antes del {resto}."
             ),
             "palabras": "cuando obliga obligatoria fecha plazo empieza entra vigor "
                         "calendario autonomo pyme empresa grande millones",
@@ -254,10 +254,10 @@ def _temas() -> list[dict]:
                 "El destinatario informa de los estados de la factura en un plazo "
                 "máximo de cuatro días naturales, sin contar sábados, domingos ni "
                 "festivos nacionales, desde que se produce cada estado. Para las "
-                "personas físicas y las entidades en atribución de rentas que no "
-                f"pasaron de 8 millones de euros, informar es voluntario hasta el "
-                f"{_en_letra(FECHA_ESTADOS)}, doce meses después de su fecha de "
-                "obligación."
+                "personas físicas y las entidades en atribución de rentas en el IRPF "
+                "que no superaron los 8 millones de euros en el año natural anterior, "
+                f"la comunicación es obligatoria desde el {_en_letra(FECHA_ESTADOS)}. "
+                "Hasta entonces es voluntaria."
             ),
             "palabras": "estado estados aceptación pago pagada cuatro días "
                         "plazo informar comunicar autonomo persona fisica voluntario",
@@ -350,9 +350,9 @@ def _cuestionario() -> dict:
             },
             "resto-fisica": {
                 "texto": f"Te obliga desde el {resto}, por las facturas que "
-                         "expidas a otros empresarios o profesionales. Informar de "
-                         "los estados de las facturas que recibas es voluntario "
-                         f"hasta el {_en_letra(FECHA_ESTADOS)}." + excepciones,
+                         "expidas a otros empresarios o profesionales. El deber de "
+                         "informar de los estados de las facturas que recibas empieza "
+                         f"el {_en_letra(FECHA_ESTADOS)}." + excepciones,
                 "fuentes": df4 + art3 + [
                     (f"{RD[0]}, disposición transitoria tercera", RD[1])],
             },
@@ -521,6 +521,9 @@ def _fichas_de_codigos(codigos: list[Codigo], nombre_de) -> list[dict]:
             "id": uno.codigo,
             "tipo": "codigo",
             "titulo": uno.codigo,
+            "mensajes_glosa": list(uno.mensajes),
+            "revision": que_revisar(uno.codigo),
+            "norma": etiqueta,
             "pie": ", ".join(uno.gravedades) or "según el caso",
             "texto": _principio(llano) if llano else
                      "Todavía no tiene una explicación escrita. En su ficha está "
@@ -776,7 +779,11 @@ def _referencias(datos: dict, consulta: str) -> list[str]:
 # mención de factura, rechazo o código decida por sí sola qué se preguntó.
 _CONSULTAS_DIRECTAS = (
     ("sobre-que-es", (r"\bque es (?:una )?glosa\b",)),
-    ("pregunta-spfe-4028", (r"\b4028\b",)),
+    # El catálogo del 14 de diciembre conserva el número, pero cambia el
+    # mensaje. Algunos programas muestran solo el texto, otros solo el código.
+    ("pregunta-spfe-4028", (r"(?:^\s*[¿¡]?4028\s*(?:$|[=:?!-]|\.(?!\d))|"
+                            r"\b(?:error|codigo|aeat|spfe|significa)\s*[:=]?\s*4028\b(?![.,]\d))",)),
+    ("pregunta-spfe-4028", (r"\bsolicitud\s+de\s+descarga\s+es\s+demasiado\s+reciente\b",)),
     ("pregunta-spfe-4028", (r"\bfactura\b", _sin_acentos(r"\b(?:no (?:está|se encuentra) disponible|todavía no)\b"),
                             r"\bdescarg\w*\b")),
     ("pregunta-spfe-soap", (r"\b(?:soap[ -]+fault|(?:env:)?(?:client|server)\s+fault)\b",)),
@@ -798,6 +805,11 @@ _CONSULTAS_DIRECTAS = (
     ("pregunta-gravedades", (r"\b(?:resultado|informe|validacion)\b",
                              r"\b(?:interpret\w*|entend\w*|explica\w*|que hago)\b")),
     ("tema-fechas", (r"\b(?:cuando|a partir de que fecha)\b", r"\boblig\w*\b")),
+    ("tema-fechas", (r"\b(?:cuando|a partir de que fecha)\b",
+                     r"\b(?:tengo que|debo|hay que) emitir facturas? electronicas?\b")),
+    # Recibir una factura es una tarea del destinatario. El calendario de
+    # obligaciones no explica cómo probar la importación del archivo.
+    ("pagina-preparar", (r"\bcomo (?:puedo |podemos )?recibir (?:una |las )?facturas?\b",)),
     ("tema-ambito", (r"\b(?:obligad\w*|obligatori\w*)\b",
                      r"\bfactur\w*\b")),
     ("uso-validar", (r"\b(?:facturas?|xml|en 16931)\b",
@@ -806,7 +818,11 @@ _CONSULTAS_DIRECTAS = (
 )
 _FUERA_DE_CODIGOS = r"\b(?:qr|csv|postal|iban|tributario|rechazo comercial|rechazo de la aeat)\b"
 _PROBLEMA_DE_USO = r"\b(?:no (?:me )?abre|no (?:puedo|funciona)|no se abre)\b"
-_RECHAZO_AMBIGUO = r"^[¿¡ ]*(?:rechazo|rechazo de (?:una |la )?factura)[?!. ]*$"
+# Ni «rechazo» sin contexto ni un importe aislado identifican una incidencia.
+_RECHAZO_AMBIGUO = (
+    r"^[¿¡ ]*(?:rechazo|rechazo de (?:una |la )?factura|"
+    r"(?:total de )?\d+(?:[.,]\d+)?\s*(?:eur|euros?|€))[?!. ]*$"
+)
 
 
 # La lista solo sirve para descartar respuestas españolas. No acredita cobertura.
@@ -819,7 +835,15 @@ _OTROS_TERRITORIOS = (
     r"islandia|liechtenstein|andorra|monaco|san marino|ucrania|serbia|albania|"
     r"montenegro|macedonia|bosnia|kosovo|moldavia|bielorrusia|rusia|turquia|"
     r"georgia|armenia|azerbaiyan|vaticano|europa|extranjero|transfronteriza|"
-    r"germany|france|italy|uk|deutschland|switzerland|netherlands|norway)\b"
+    r"germany|france|italy|uk|deutschland|switzerland|netherlands|norway|"
+    r"belgique|belgie|belgium|nederland|osterreich|denmark|sweden|"
+    r"czechia|czech republic|greece|poland|ireland|finland|romania|hungary|"
+    r"cyprus|croatia|slovakia|slovenia|latvia|lithuania|luxembourg)\b"
+    # Tras normalizar, DE también es la preposición «de». Exigir un contexto
+    # territorial y un límite evita descartar «la factura de mi empresa».
+    r"|\b(?:en|desde|hacia|entre|para|con|y|a|de)\s+"
+    r"(?:at|be|bg|cy|cz|de|dk|ee|fi|fr|gr|hr|hu|ie|it|lt|lu|lv|mt|nl|pl|pt|ro|se|si|sk)"
+    r"(?=\s*(?:$|[?!.;,)]|(?:y|a|con|hacia)\b))"
 )
 
 
@@ -881,6 +905,8 @@ def buscar(datos: dict, consulta: str) -> list[int]:
 _PREGUNTAS_DE_COMPROBACION = (
     "como saber si mi factura cumple con hacienda?",
     "¿Qué significa el error 4028?",
+    "La solicitud de descarga es demasiado reciente.",
+    "4028,00 EUR",
     "¿Un SOAP Fault significa que la AEAT rechazó mi factura?",
     "¿Qué hago si recibo env:Sender?",
     "¿Qué significa env:Receiver?",
@@ -987,6 +1013,9 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
         ficha["_titulo"] += " " + PALABRAS_DE_MAS.get(ficha["id"], "")
 
     indice = _indice(fichas)
+    # El número solo identifica el servicio en las consultas directas. Como
+    # palabra suelta también saldría de un importe como 4028,00 EUR.
+    indice.pop("4028", None)
     codigos = {f["id"]: n for n, f in enumerate(fichas) if f["tipo"] == "codigo"}
     referencias = codigos.copy()
     for codigo, mensajes in errores_de_la_aeat.REGLAS.items():
@@ -1009,6 +1038,7 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
         })
     por_id = {f["id"]: n for n, f in enumerate(fichas)}
     datos = {
+        "lista_aeat": [errores_de_la_aeat.PUBLICADA, FUENTE_RECHAZOS],
         "fichas": [{k: v for k, v in f.items() if not k.startswith("_")}
                    for f in fichas],
         "indice": indice,
@@ -1019,6 +1049,7 @@ def armar(pagina: Path, codigos: list[Codigo], entradas, nombre_de,
         "fuera_de_codigos": _FUERA_DE_CODIGOS,
         "problema_de_uso": _PROBLEMA_DE_USO,
         "otros_territorios": _OTROS_TERRITORIOS,
+        "lectura_es": TEMAS_LEIDOS_EL.isoformat(),
         "vence_es": _vencimiento_es(),
         "rechazo_ambiguo": _RECHAZO_AMBIGUO,
         "destinos": {nombre: por_id[clave] for nombre, clave in destinos.items()},

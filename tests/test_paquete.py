@@ -2549,6 +2549,32 @@ def _con_enlace(repositorio, a_donde):
         "</body>", f'<a href="{a_donde}">x</a></body>'), encoding="utf-8")
 
 
+class TestRevisionDeEspana:
+    @pytest.mark.parametrize("cambio", ["fecha", "texto", "ausente"])
+    def test_no_sustituye_el_sitio_anterior(self, repositorio, monkeypatch, cambio):
+        import json
+        from validador import estado_es
+
+        web = repositorio / "web"
+        (web / "sobre.html").write_text('<a href="./espana.html">España</a>', encoding="utf-8")
+        registro = json.loads((_WEB_DE_VERDAD / estado_es.FICHERO).read_bytes())
+        if cambio == "fecha":
+            registro["revision"] = "2000-01-01"
+            monkeypatch.setattr(estado_es, "APROBADA", estado_es.sello(registro))
+        if cambio == "texto":
+            registro["fuentes"]["rd"]["sha256"] = estado_es.huella("Texto diferente bajo la misma URL")
+        if cambio != "ausente":
+            (web / estado_es.FICHERO).write_text(json.dumps(registro), encoding="utf-8")
+        sitio = repositorio / "sitio"
+        sitio.mkdir(exist_ok=True)
+        (sitio / paquete.TESTIGO_DEL_SITIO).touch()
+        anterior = sitio / "index.html"
+        anterior.write_bytes(b"anterior")
+        with pytest.raises(paquete.GuiaQueNoCuadra, match="España"):
+            _montar(repositorio)
+        assert anterior.read_bytes() == b"anterior"
+
+
 class TestElGuia:
     """El asistente no está escrito en ninguna página: lo pone el montaje en
     todas. Lo que puede romperse en silencio es lo de siempre: que una página

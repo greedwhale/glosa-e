@@ -7,54 +7,16 @@
 
 // --- Quien esta detras -----------------------------------------------------
 //
-// El nombre de quien responde, la marca y el correo, y nada mas. Lo que falta
-// no es un hueco olvidado.
-//
-// El nombre es el de una persona y no el de la marca, desde el 15-09-2026. El
-// RGPD pide la identidad del responsable del tratamiento, y «Glosa-e» es un
-// nombre comercial: no identifica a nadie ante quien ejercer un derecho.
-//
-// Mientras no haya empresa ni nada de pago, esto es una herramienta gratuita
-// sin actividad economica, y el articulo 10 de la LSSI no pide todavia NIF ni
-// domicilio. Lo que si hace falta desde el primer dia es que quien usa esto
-// sepa a quien escribe, y para eso bastan el nombre y el correo. Lo demas no
-// se publica antes de hacer falta, porque lo que se publica no se despublica.
-//
-// En cuanto se ofrezca un servicio de pago hay que rellenar el resto, y **sin
-// titular completo no se pinta la seccion comercial**: no se puede ofrecer
-// una auditoria sin decir quien la hace, y la forma de garantizarlo es que no
-// haya forma de encender lo uno sin lo otro.
+// Todo lo escrito aquí se descarga con la página, aunque no se muestre.
 const TITULAR = {
   nombre: "Dunior Hernández Martínez",   // el titular y responsable del tratamiento
   marca: "Glosa-e",                      // el nombre comercial, que no identifica a nadie
-  nif: "",
-  domicilio: "",
   correo: "contacto@glosa-e.com",
-  registro: "",   // datos de inscripcion registral, solo si es sociedad
 };
 
-// Dos puertas, y la diferencia entre ellas es la razon de que existan.
-//
-// `hayIdentificacion()` es lo minimo para que quien usa esto sepa a quien le
-// escribe: un nombre y un correo. Con eso se pinta la ficha del aviso legal y
-// el correo donde se ejercen los derechos del RGPD.
-//
-// `puedeVender()` es lo que el articulo 10 de la LSSI pide **antes de cobrar**:
-// ademas de lo anterior, NIF y domicilio. La seccion comercial de la portada
-// sigue colgando de esta, asi que no se puede ofrecer nada de pago sin decir
-// quien lo ofrece.
-//
-// Antes las dos cosas colgaban de la misma puerta, y eso obligaba a elegir mal:
-// o no se decia quien esta detras, o se encendia la tienda para poder decirlo.
-// Separarlas permite lo que hace falta hoy —identificarse gratis— sin aflojar
-// lo que importa: la tienda sigue necesitando la ficha entera.
+// El aviso legal y la política de privacidad utilizan el mismo contacto.
 function hayIdentificacion() {
   return Boolean(TITULAR.nombre && TITULAR.correo);
-}
-
-function puedeVender() {
-  return Boolean(TITULAR.nombre && TITULAR.nif && TITULAR.domicilio &&
-                 TITULAR.correo);
 }
 
 // Esta version se fija a proposito y no se sigue a «latest»: lo que se prueba
@@ -1081,8 +1043,7 @@ async function _correrBancoAhora() {
 }
 
 window.Glosa = {
-  arrancar, validar, validarEjemplo, correrBanco, puedeVender,
-  hayIdentificacion, fecha,
+  arrancar, validar, validarEjemplo, correrBanco, hayIdentificacion, fecha,
   titular: TITULAR,
   get paquete() { return PAQUETE; },
 };

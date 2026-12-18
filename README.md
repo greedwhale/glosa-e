@@ -86,9 +86,8 @@ instalado y no validan nada.
 **`--recuento`, para mandar el resultado a otra persona, desde el 19-10-2026.**
 En vez del informe de cada fichero saca cuántas veces sale cada código y en
 cuántos documentos, con su gravedad y su norma, y cuántos documentos hay de
-cada formato. Es lo que pide el informe de brecha: quien factura lo pasa en su
-equipo y manda solo eso. El informe normal no vale para mandarlo, porque se
-hizo para quien tiene las facturas delante: dice el nombre de cada fichero, el
+cada formato. Si quieres compartir las cifras, revisa el recuento antes de
+mandarlo. El informe individual incluye el nombre de cada fichero, el
 valor que está mal y, entre ficheros, el código único, que es el NIF, el
 número y la fecha. El recuento no lleva mensajes ni campos (un mensaje puede
 citar el valor), ni las carpetas de los esquemas y las anclas, que pueden

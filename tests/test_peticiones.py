@@ -8,8 +8,8 @@ y Glosa-e contestaba "sin errores" sin una sola nota que dijera qué eran ni que
 su contenido no se había medido. Es el mismo fallo que se arregló el 03-11 con
 las facturas alemanas. Está en HALLAZGOS.md.
 
-Lo que se mide sale del catálogo de servicios de la AEAT (versión 0.1.6, del
-24-11-2026), y nada más: cuántas facturas pide cada petición (apartados 6.4.3,
+Lo que se mide sale del catálogo de servicios de la AEAT (versión 0.1.7, del
+30-11-2026), y nada más: cuántas facturas pide cada petición (apartados 6.4.3,
 6.6.3 y 6.7.3) y que cada una venga identificada como dice el catálogo, por el NIF
 de quien la emite, su número y su fecha, o por su localizador.
 

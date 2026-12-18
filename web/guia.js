@@ -80,6 +80,11 @@
 
   function cargar() {
     if (!pidiendo) {
+      // Consultar el catálogo abre otra tarea. El testigo general sigue
+      // contando la descarga. Si aún se valida, la lectura sigue abierta.
+      if (typeof cerrarLectura === "function" && typeof leyendo !== "undefined" && !leyendo) {
+        cerrarLectura();
+      }
       pidiendo = fetch(desdeLaRaiz ? "/" + DATOS_EN.slice(2) : DATOS_EN).then(function (respuesta) {
         if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
         return respuesta.json();
@@ -142,6 +147,17 @@
       .filter(c => tiene(datos.referencias, c) || desconocido.test(c));
   }
 
+  function consultaDirecta(texto) {
+    for (const [numero, patrones] of datos.consultas_directas) {
+      if (patrones.every(p => new RegExp(p).test(texto))) {
+        if (datos.fichas[numero].id === "pagina-incidencias" &&
+            new RegExp(datos.fuera_de_codigos).test(texto)) continue;
+        return numero;
+      }
+    }
+    return null;
+  }
+
   function buscar(consulta) {
     const clave = sinAcentos(consulta).replace(/^[ ¿?¡!.]+|[ ¿?¡!.]+$/g, "").trim().replace(/\s+/g, " ");
     if (datos.destinos && tiene(datos.destinos, clave)) return [datos.destinos[clave]];
@@ -152,13 +168,8 @@
     const texto = sinAcentos(consulta);
     if (new RegExp(datos.otros_territorios).test(texto)) return [];
     if (new RegExp(datos.rechazo_ambiguo).test(texto)) return [];
-    for (const [numero, patrones] of datos.consultas_directas) {
-      if (patrones.every(p => new RegExp(p).test(texto))) {
-        if (datos.fichas[numero].id === "pagina-incidencias" &&
-            new RegExp(datos.fuera_de_codigos).test(texto)) continue;
-        return [numero];
-      }
-    }
+    const directa = consultaDirecta(texto);
+    if (directa !== null) return [directa];
     const trozos = Array.from(new Set(trocear(consulta)));
     const piezas = trozos.filter(function (pieza) {
       return tiene(datos.indice, pieza);
@@ -368,6 +379,7 @@
 
   const borrar = boton("guia-opcion", "Borrar consulta");
   borrar.addEventListener("click", () => {
+    olvidarVigencia();
     hilo.replaceChildren(vacio);
     caja.value = cajaInicio.value = "";
     mostrar("inicio");
@@ -554,6 +566,7 @@
   // --- Abrir, cerrar y volver a la última consulta --------------------------
 
   function mostrar(cual) {
+    if (cual === "preguntas") revisarVigencia();
     for (const [clave, [vista]] of Object.entries(VISTAS)) vista.hidden = clave !== cual;
     panel.dataset.vista = cual;
     titulo.textContent = VISTAS[cual][1];
@@ -626,6 +639,7 @@
   // Una entrada del hilo: lo que se preguntó y, debajo, lo que contesta.
   // Solo se conserva la última pregunta mientras se consulta esta página.
   function entrada(pregunta) {
+    olvidarVigencia();
     hilo.replaceChildren();
     const una = nodo("article", "guia-entrada");
     if (pregunta) una.appendChild(nodo("p", "guia-tuya", pregunta));
@@ -647,6 +661,50 @@
     return ul;
   }
 
+  // La última respuesta puede seguir abierta o recuperarse después de que
+  // venza su revisión. Solo se vigila mientras se conserva esa consulta.
+  let respuestaNacional = null;
+  let relojVigencia = null;
+
+  function olvidarVigencia() {
+    clearInterval(relojVigencia);
+    relojVigencia = null;
+    respuestaNacional = null;
+  }
+
+  function diaUTC(fecha) {
+    const inicio = Date.parse(fecha + "T00:00:00Z");
+    if (!Number.isFinite(inicio) || new Date(inicio).toISOString().slice(0, 10) !== fecha) return NaN;
+    return inicio;
+  }
+
+  function revisarVigencia() {
+    if (!respuestaNacional) return false;
+    const ahora = Date.now();
+    const dia = 86400000;
+    const fin = diaUTC(datos.vence_es) + dia;
+    const inicio = diaUTC(datos.lectura_es);
+    if (fin - inicio === 31 * dia && ahora >= inicio && ahora < fin) {
+      // Comprobar cada día y acortar el último intervalo hasta medianoche UTC.
+      clearInterval(relojVigencia);
+      relojVigencia = setInterval(revisarVigencia, Math.min(dia, fin - ahora));
+      return true;
+    }
+    const donde = respuestaNacional;
+    olvidarVigencia();
+    donde.replaceChildren(
+      nodo("p", "", "La guía de España está pendiente de una nueva revisión."),
+      enlace("Preparar una prueba técnica", "./#tab-preparar", false),
+      enlace("Consultar las fuentes oficiales de España", "./espana.html#estado", false));
+    return false;
+  }
+
+  // El navegador puede suspender el reloj al ocultar o congelar la pestaña.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) revisarVigencia();
+  });
+  window.addEventListener("pageshow", revisarVigencia);
+
   function orientar(donde, continuar) {
     donde.append(nodo("h3", "", "¿Dónde operan las dos partes?"),
       nodo("p", "", "La orientación normativa disponible se limita a operaciones en España. Para otros países puedes preparar pruebas técnicas."));
@@ -656,11 +714,8 @@
       elegir.addEventListener("click", () => {
         donde.replaceChildren();
         if (opcion !== "Ambas en España") return sinCobertura(donde);
-        if (new Date().toISOString().slice(0, 10) > datos.vence_es) {
-          donde.append(nodo("p", "", "La guía de España está pendiente de una nueva revisión."),
-            enlace("Preparar una prueba técnica", "./#tab-preparar", false));
-          return;
-        }
+        respuestaNacional = donde;
+        if (!revisarVigencia()) return;
         donde.append(nodo("p", "guia-de-donde", "España · Operación interior"));
         continuar();
       });
@@ -714,6 +769,9 @@
     }
     if (ficha.aviso) donde.appendChild(nodo("p", "guia-advertencia", ficha.aviso));
     if (ficha.fuentes) donde.appendChild(fuentes(ficha.fuentes));
+    if (ficha.id === "tema-fechas") {
+      donde.appendChild(enlace("Calendario de España y estado de la norma", "./espana.html", false));
+    }
     if (ficha.url) {
       const p = nodo("p", "guia-ir");
       p.appendChild(enlace(ficha.enlace, ficha.url, false));
@@ -758,8 +816,122 @@
     donde.append(formulario, resultado);
   }
 
-  // El buscador de la portada se limita a códigos y mensajes. Una pregunta
-  // normativa no debe acabar en una ficha por coincidencia de palabras.
+  // El informe y el acuse pueden usar la misma clave con mensajes distintos.
+  // Cada fila conserva su procedencia. Nunca se mezclan palabras de dos mensajes.
+  function normalizarMensaje(texto) {
+    return sinAcentos(texto).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  }
+
+  // Solo se memorizan textos del catálogo. La consulta nunca se guarda aquí.
+  const textosIndice = new Map();
+  function normalizarIndice(campo) {
+    if (!textosIndice.has(campo)) textosIndice.set(campo, normalizarMensaje(campo));
+    return textosIndice.get(campo);
+  }
+
+  function coincidePlantilla(texto, plantilla) {
+    // Los huecos representan valores variables. Comparar los tramos en orden
+    // sin construir expresiones regulares con el texto que se ha pegado.
+    if (!plantilla.includes("%s")) return false;
+    const partes = plantilla.split("%s").map(normalizarIndice);
+    if (partes.length < 2 || partes.join("").length < 12) return false;
+    let desde = 0;
+    for (let i = 0; i < partes.length; i++) {
+      const parte = partes[i];
+      if (!parte) continue;
+      const pos = texto.indexOf(parte, desde);
+      if (pos < 0 || (i === 0 && pos !== 0)) return false;
+      desde = pos + parte.length;
+    }
+    return !partes[partes.length - 1] || desde === texto.length;
+  }
+
+  function buscarMensaje(consulta, origen) {
+    const texto = normalizarMensaje(consulta);
+    const palabras = texto.split(" ").filter(p => p.length > 1);
+    const nombres = referencias(consulta).filter(c => !/^(BT|BG)-/.test(c));
+    const faltan = nombres.filter(c => !tiene(datos.referencias, c));
+    const filas = [];
+    function agregar(ficha, tipo, mensajes, url) {
+      if (origen && origen !== tipo) return;
+      const propio = tipo === "codigo";
+      let puntos = 0;
+      let muestra = "";
+      if (texto.length >= 3) {
+        for (const mensaje of mensajes) {
+          const base = normalizarIndice(mensaje);
+          const valor = texto === base ? 5 : coincidePlantilla(texto, mensaje) ? 4 :
+            nombres.length ? 0 :
+            base.includes(texto) || (base.length >= 24 && texto.includes(base)) ? 3 :
+            palabras.length >= 2 && palabras.every(p => base.includes(p)) ? 2 : 0;
+          if (valor > puntos) { puntos = valor; muestra = mensaje; }
+        }
+        if (!puntos && !nombres.length && propio && palabras.length) {
+          const campos = [ficha.texto, ficha.revision].filter(Boolean).map(normalizarIndice);
+          if (campos.some(c => palabras.every(p => c.includes(p)))) puntos = 1;
+        }
+      }
+      if (puntos || nombres.includes(ficha.id)) filas.push({ficha, tipo, url, puntos, muestra, mensajes});
+    }
+    for (const ficha of datos.fichas) {
+      if (ficha.tipo === "codigo") agregar(ficha, "codigo", ficha.mensajes_glosa || [], ficha.url);
+      if (ficha.tipo === "aeat") agregar(ficha, "aeat", ficha.mensajes, ficha.url);
+      if (ficha.rechazo_aeat) agregar(ficha, "aeat", ficha.mensajes_aeat, ficha.rechazo_aeat);
+    }
+    filas.sort((a, b) => b.puntos - a.puntos);
+    // Una regla puede citar otra en el mensaje. Una coincidencia completa
+    // tiene prioridad sobre esas citas, incluso si el código citado es ajeno.
+    if (filas.length && filas[0].puntos >= 4) {
+      return {resultados: filas.filter(f => f.puntos >= 4), faltan: []};
+    }
+    // Un fallo del servicio no es un rechazo de factura. Solo se admiten
+    // las dos consultas explícitas del Guía, sin adivinar por palabras sueltas.
+    if (!filas.length && !faltan.length && origen !== "codigo") {
+      const clave = sinAcentos(consulta);
+      if (!new RegExp(datos.otros_territorios).test(clave) && !new RegExp(datos.rechazo_ambiguo).test(clave)) {
+        const numero = consultaDirecta(clave);
+        const pregunta = numero === null ? null : datos.fichas[numero];
+        if (pregunta && ["pregunta-spfe-4028", "pregunta-spfe-soap"].includes(pregunta.id)) {
+          return {resultados: filas, faltan, pregunta};
+        }
+      }
+    }
+    return {resultados: filas, faltan};
+  }
+
+  function mostrarMensaje(fila, unico) {
+    const {ficha, tipo, url, mensajes, muestra} = fila;
+    const propio = tipo === "codigo";
+    const detalle = nodo("details");
+    detalle.open = unico;
+    const titulo = nodo("summary", "", ficha.id);
+    titulo.append(nodo("span", "procedencia", propio ? " · Informe de Glosa-e" : " · Acuse de la AEAT"));
+    detalle.append(titulo);
+    if (propio) {
+      detalle.append(nodo("p", "procedencia", ficha.norma + " · " + ficha.pie),
+        nodo("p", "", ficha.texto));
+      const paso = nodo("div", "paso-error");
+      paso.append(nodo("b", "", "Qué revisar"), nodo("p", "", ficha.revision));
+      detalle.append(paso);
+    } else {
+      detalle.append(nodo("p", "procedencia", "España · Lista de la AEAT del " + datos.lista_aeat[0]));
+      const ejemplos = muestra ? [muestra] : mensajes;
+      for (const mensaje of ejemplos.slice(0, 3)) {
+        detalle.append(nodo("p", "mensaje-lista", mensaje.replaceAll("%s", "[dato]")));
+      }
+      if (ejemplos.length > 3) detalle.append(nodo("p", "", "La lista recoge " + ejemplos.length + " mensajes para este código."));
+      detalle.append(nodo("p", "", "Compara el mensaje con tu acuse. [dato] indica un valor variable. Revisa el campo que señala la AEAT antes de corregir la factura."));
+      if (ficha.rechazo_aeat) detalle.append(nodo("p", "paso-error",
+        "Glosa-e también usa este código. Comprueba el texto del acuse antes de aplicar una corrección del informe."));
+    }
+    const acciones = nodo("div", "acciones-error");
+    acciones.append(enlace(propio ? "Abrir ficha completa ↗" : "Ver el rechazo en el catálogo ↗", url, true));
+    if (!propio && ficha.rechazo_aeat) acciones.append(enlace("Comparar con la ficha de Glosa-e ↗", ficha.url, true));
+    if (!propio) acciones.append(enlace("Lista oficial de la AEAT ↗", datos.lista_aeat[1], true));
+    detalle.append(acciones);
+    return detalle;
+  }
+
   const formulario = document.getElementById("busca-codigo");
   if (formulario) {
     const consulta = document.getElementById("consulta-codigo");
@@ -768,6 +940,27 @@
     document.querySelector(".codigos-rapidos").hidden = false;
     const estado = document.getElementById("estado-codigos");
     const resultado = document.getElementById("resultado-codigos");
+    const origen = document.getElementById("origen-codigo");
+    const volver = boton("enlace-tarea", "Volver al validador");
+      resultado.after(volver, document.createTextNode(" · "));
+    const informe = document.getElementById("informe");
+    const actualizarVuelta = () => {
+      volver.textContent = informe.childElementCount ? "Volver al informe" : "Volver al validador";
+    };
+    actualizarVuelta();
+    new MutationObserver(actualizarVuelta).observe(informe, {childList: true});
+    volver.addEventListener("click", () => {
+      const validar = document.getElementById("tab-validar");
+      validar.click();
+      const destino = informe.childElementCount ? informe : validar;
+      if (destino === informe) destino.tabIndex = -1;
+      destino.focus({preventScroll: true});
+      destino.scrollIntoView({block:"center"});
+    });
+    origen.addEventListener("change", () => {
+      limpiarResultados();
+      if (consulta.value.trim()) formulario.requestSubmit();
+    });
     let turno = 0;
     function limpiarResultados() {
       turno++;
@@ -789,38 +982,20 @@
         return;
       }
       if (turno !== actual) return;
-      const nombres = referencias(texto);
-      const palabras = sinAcentos(texto).split(/\s+/);
-      const fichas = nombres.length
-        ? nombres.filter(c => tiene(datos.referencias, c)).map(c => datos.fichas[datos.referencias[c]])
-        : datos.fichas.filter(f => {
-            if (f.tipo !== "codigo" && f.tipo !== "aeat") return false;
-            const contenido = sinAcentos([f.titulo, f.texto, ...(f.mensajes || []), ...(f.mensajes_aeat || [])].join(" "));
-            return palabras.every(p => contenido.includes(p));
-          });
-      const total = fichas.length;
-      estado.textContent = total
-        ? (total === 1 ? "Una coincidencia" : total + " coincidencias") +
-          (total > 12 ? ". Se muestran las 12 primeras. Acota la búsqueda para ver las demás." : ".")
-        : "Sin coincidencias. Revisa el código o prueba con menos palabras.";
-      for (const ficha of fichas.slice(0, 12)) {
-        const detalle = nodo("details");
-        detalle.open = total === 1;
-        detalle.append(nodo("summary", "", ficha.titulo));
-        if (ficha.rechazo_aeat) {
-          const origen = nodo("div");
-          elegirOrigen(origen, ficha);
-          detalle.append(origen);
-          resultado.append(detalle);
-          continue;
-        }
-        detalle.append(nodo("p", "", ficha.pie), nodo("p", "", ficha.texto));
-        if (ficha.aviso) detalle.append(nodo("p", "", ficha.aviso));
-        if (ficha.fuentes) detalle.append(fuentes(ficha.fuentes));
-        if (ficha.url) detalle.append(enlace("Abrir la ficha completa", ficha.url, true));
-        resultado.append(detalle);
+      const {resultados, faltan, pregunta} = buscarMensaje(texto, origen.value);
+      const total = resultados.length;
+      if (pregunta) {
+        estado.textContent = "España · Servicio web de la AEAT";
+        resultado.append(nodo("p", "", pregunta.texto), enlace(pregunta.titulo, pregunta.url, false));
+        return;
       }
-      sinFicha(resultado, nombres);
+      estado.textContent = total
+        ? (total === 1 ? "Una coincidencia." : total + " coincidencias. Compara el origen y el mensaje.") +
+          (total > 12 ? " Se muestran las 12 primeras. Añade palabras para concretar." : "")
+        : (origen.value ? "Sin coincidencias en este origen. Prueba con todos los orígenes."
+                        : "Sin coincidencias. Revisa el código o prueba con menos palabras.");
+      for (const fila of resultados.slice(0, 12)) resultado.append(mostrarMensaje(fila, total === 1));
+      sinFicha(resultado, faltan);
     });
     for (const boton of document.querySelectorAll(".codigos-rapidos button")) {
       boton.addEventListener("click", () => {
@@ -935,11 +1110,13 @@
   function cuestionario(donde) {
     const todo = datos.cuestionario;
     function paso(nombre) {
+      if (!revisarVigencia()) return;
       if (tiene(todo.respuestas, nombre)) {
         const final = todo.respuestas[nombre];
         donde.appendChild(nodo("h3", "", final.texto));
         donde.appendChild(fuentes(final.fuentes));
         donde.appendChild(nodo("p", "guia-advertencia", todo.aviso));
+        donde.appendChild(enlace("Consultar fechas y fuentes de España", "./espana.html", false));
         return;
       }
       const este = todo.pasos[nombre];

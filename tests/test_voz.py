@@ -67,17 +67,32 @@ def _sin_comentarios(texto: str) -> str:
 
 def _cadenas_sin_docstrings(fuente: Path) -> list[str]:
     arbol = ast.parse(fuente.read_text(encoding="utf-8"))
-    docstrings = set()
+    omitidas = set()
     for nodo in ast.walk(arbol):
+        # Las expresiones de búsqueda reflejan la voz de quien pregunta.
+        # La excepción se limita a esa asignación, nunca a un verbo.
+        if (fuente.name == "guia.py" and isinstance(nodo, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == "_CONSULTAS_DIRECTAS"
+                        for t in nodo.targets)):
+            omitidas.update(id(n) for n in ast.walk(nodo.value) if isinstance(n, ast.Constant))
         cuerpo = getattr(nodo, "body", None)
         if (isinstance(nodo, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
                 and cuerpo and isinstance(cuerpo[0], ast.Expr)
                 and isinstance(cuerpo[0].value, ast.Constant)
                 and isinstance(cuerpo[0].value.value, str)):
-            docstrings.add(id(cuerpo[0].value))
+            omitidas.add(id(cuerpo[0].value))
     return [n.value for n in ast.walk(arbol)
             if isinstance(n, ast.Constant) and isinstance(n.value, str)
-            and id(n) not in docstrings]
+            and id(n) not in omitidas]
+
+
+def test_el_plural_de_una_consulta_sigue_prohibido_en_la_respuesta(tmp_path):
+    fuente = tmp_path / "guia.py"
+    fuente.write_text('_CONSULTAS_DIRECTAS = (("uso", ("podemos",)),)\n'
+                      'respuesta = "Podemos comprobar la factura."\n', encoding="utf-8")
+    mensajes = _cadenas_sin_docstrings(fuente)
+    assert mensajes == ["Podemos comprobar la factura."]
+    assert en_plural(mensajes[0])
 
 
 def en_plural(texto: str) -> list[str]:

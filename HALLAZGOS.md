@@ -10351,3 +10351,23 @@ para no ponerse rojas solas un día cualquiera.
 `test_unos_temas_sin_releer_no_se_publican` en rojo; con ella, en verde. La
 lectura actual vence el 16-12-2026; desde el 17-12, no se publica nada hasta
 volver a leer las fuentes.
+
+## Una firma antigua podía recibir CADENA-CADUCADA por el orden de dos anclas
+
+El 18-12-2026 se reprodujo el caso con dos certificados de prueba de la
+misma autoridad. Comparten nombre y clave pública, como las dos emisiones
+de ACCVCA-120 del paquete de diciembre. Uno empieza en 2011 y el otro en
+2015. Para una firma de 2014, si el segundo se leía primero, la cadena
+terminaba en un certificado que todavía no existía. Al invertir el orden
+de los archivos, desaparecía el error.
+
+`cadena.construir` da prioridad a las anclas vigentes en la fecha evaluada
+entre las que ya pasaron el control de retirada. Cada candidata debe
+verificar la firma del eslabón anterior. Si ninguna está en plazo, se
+conservan para poder explicar la caducidad. Sin fecha se mantiene el
+orden original.
+
+En `tests/test_cadena.py`, `TestElInforme` prueba ambos órdenes, el
+último segundo de vigencia y el siguiente. Otro control comprueba que
+una autoridad homónima vigente con distinta clave no oculte la caducidad
+de la que emitió el certificado.

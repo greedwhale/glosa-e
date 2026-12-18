@@ -252,25 +252,10 @@ tampoco prueba que corran: prueba que están escritos.
   entraron en octubre cuatro commits a nombre de Claude: allí, antes del
   primer commit, se ponen `user.name` y `user.email` con esos dos valores.
 
-## Las dos puertas de la ficha del titular
+## Ficha pública del titular
 
-`TITULAR` en `web/glosa.js` ya no está vacío: lleva **el nombre de quien
-responde, la marca y el correo**, y nada más. El nombre es el de una persona
-—Dunior Hernández Martínez, desde el 15-09-2026— y no «Glosa-e», porque el RGPD
-pide la identidad del responsable del tratamiento y una marca no identifica a
-nadie; hay prueba de que no vuelva a ser la marca. De ahí salen dos puertas
-distintas, y la diferencia es lo que hay que respetar al tocarlo:
-
-| Puerta | Pide | Enciende |
-|---|---|---|
-| `hayIdentificacion()` | nombre y correo | la ficha del aviso legal y el responsable del tratamiento |
-| `puedeVender()` | además, NIF y domicilio | la sección comercial de la portada |
-
-**La tienda cuelga de la segunda y tiene que seguir colgando de ella**: el
-artículo 10 de la LSSI pide la ficha entera *antes de cobrar*, no antes de
-existir. Antes las dos cosas colgaban de la misma puerta y obligaban a elegir
-mal —o no decir quién está detrás, o encender la tienda para poder decirlo—.
-Lo guardan dos pruebas en `tests/test_documentacion.py`, las dos provocadas.
-
-No se publican NIF ni domicilio **a propósito**: mientras no haya actividad
-económica no hacen falta, y lo que se publica no se despublica.
+La ficha `TITULAR` de `web/glosa.js` contiene únicamente el nombre de la
+persona responsable, la marca y el correo. `hayIdentificacion()` comprueba
+el nombre y el correo. El aviso legal y la política de privacidad usan
+el mismo contacto. Comprueba también que sea accesible sin JavaScript.
+Las pruebas de esta ficha están en `tests/test_documentacion.py`.

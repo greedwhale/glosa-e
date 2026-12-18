@@ -695,6 +695,13 @@ def _explicacion(texto: str) -> str:
     return "".join(salida)
 
 
+def que_revisar(codigo: str) -> str:
+    """La misma orientación para la ficha completa y la búsqueda por mensaje."""
+    if codigo in _REVISION_DE_LA_FICHA:
+        return _REVISION_DE_LA_FICHA[codigo][0]
+    return _REVISION_DE_CODIGOS_PROPIOS.get(codigo) or PASOS.get(codigo, "")
+
+
 def _ficha(uno: Codigo, todos: list[Codigo], implementacion: str | None = None,
            campo_por_formato: tuple[str, bool, dict[str, str]] | None = None) -> str:
     texto, propia = explicar(uno.codigo, uno.familia)
@@ -733,7 +740,7 @@ def _ficha(uno: Codigo, todos: list[Codigo], implementacion: str | None = None,
             f'<div class="probar"><b>Qué revisar</b><p>{html.escape(que)}</p>'
             f'<p><a href="{enlace}">{html.escape(rotulo)}</a>.</p></div>'
         )
-    elif que := _REVISION_DE_CODIGOS_PROPIOS.get(uno.codigo) or PASOS.get(uno.codigo):
+    elif que := que_revisar(uno.codigo):
         detalle_revision = f'<div class="probar"><b>Qué revisar</b><p>{html.escape(que)}</p></div>'
     procedencia = f"{etiqueta}: {detalle}"
     if etiqueta == normas.CASA:

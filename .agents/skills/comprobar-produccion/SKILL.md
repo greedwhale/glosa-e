@@ -231,27 +231,20 @@ llega hasta aquí. Eso no sustituye a esto: allí el lxml es el del sistema y
 aquí es una compilación de libxml2 para WebAssembly, y medio banco existe justo
 para comprobar que esa compilación trae lo que hace falta.
 
-## 6. La ficha dice quién está detrás, y la tienda sigue apagada
+## 6. Comprobar la identidad y el contacto
 
-Son **dos puertas distintas**, y aquí se miran las dos:
+En `/legal`, comprobar la ficha y la identificación del responsable en la
+política de privacidad. Ambas deben mostrar el mismo nombre y correo.
 
 ```js
 ({identificacion: window.Glosa.hayIdentificacion(),
-  puedeVender: window.Glosa.puedeVender(),
-  correo: window.Glosa.titular.correo,
-  nif: window.Glosa.titular.nif, domicilio: window.Glosa.titular.domicilio})
+  campos: Object.keys(window.Glosa.titular).sort(),
+  correo: window.Glosa.titular.correo})
 ```
 
-**Lo esperado hoy:** `identificacion: true`, `puedeVender: false`, el correo
-puesto, y NIF y domicilio vacíos. En `/legal` tiene que salir la ficha con el
-titular y el correo —y el responsable del tratamiento, arriba en privacidad—,
-sin filas de NIF ni de domicilio. En la portada, `#escalon` **oculto**.
-
-Que la tienda cuelgue de `puedeVender()` es lo que no puede aflojarse: el
-artículo 10 de la LSSI pide la ficha entera antes de cobrar. Si algún día
-`puedeVender()` saliera `true` sin NIF y sin domicilio, eso sí es un fallo.
-Aquí se mira; que no pueda ocurrir lo guardan dos pruebas de
-`tests/test_documentacion.py`.
+Se espera `true`, los campos `correo`, `marca` y `nombre`, y la dirección
+pública de contacto. Sin JavaScript deben seguir disponibles el nombre y el
+correo. Comprobar que la portada permita validar una factura de ejemplo.
 
 ## Al terminar
 

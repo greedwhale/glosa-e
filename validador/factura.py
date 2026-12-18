@@ -1236,9 +1236,8 @@ class InformeLote:
     def recuento_y_resumen(self, forma: bool = True, anclas: bool = False) -> tuple[str, dict]:
         """El lote contado, para mandárselo a otra persona.
 
-        Es lo que hace falta para el informe de brecha: quien factura pasa
-        Glosa-e en su ordenador y manda solo esto. `detalle` no vale para eso,
-        porque se hizo para quien tiene las facturas delante: dice el nombre de
+        El recuento permite compartir cifras sin enviar las facturas.
+        En cambio, la salida de `detalle` incluye el nombre de
         cada fichero, el valor que está mal («Tiene:») y, entre ficheros, el
         código único, que es el NIF, el número y la fecha (medido el
         25-09-2026 sobre `ejemplos/`: `B12345674|F-2026-0002|2026-03-05`).
@@ -1251,10 +1250,9 @@ class InformeLote:
         aparece en la salida.
 
         Desde el 19-10-2026 lleva además las combinaciones: cuántos documentos
-        tienen exactamente los mismos códigos. Sin ellas, que las 18 facturas de
-        un código fueran las mismas 18 de otro había que deducirlo de que las
-        cuentas coincidían, y el informe de brecha lo decía como deducción (lo
-        vio la prueba del informe de ejemplo, paso 14b). Lo que sale en todos
+        tienen exactamente los mismos códigos. Que dos códigos aparezcan en
+        18 facturas cada uno no implica que sean las mismas 18. Las
+        combinaciones permiten distinguir ambos casos. Lo que sale en todos
         los documentos se dice una vez arriba y no se repite en cada línea:
         si no, las dos notas que lleva cualquier factura de la solución pública
         tapaban lo que distingue a unas de otras. Y en los formatos va el

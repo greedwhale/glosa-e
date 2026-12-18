@@ -85,8 +85,5 @@ puede cachear.
 ## Lo que NO es un hallazgo
 
 Que la página tarde en arrancar y lo diga. Que haya avisos en una factura
-correcta. Que la sección comercial esté oculta mientras `puedeVender()` sea
-falso —eso es el diseño: sin NIF ni domicilio en `TITULAR` no se ofrece nada
-de pago—; la ficha con el nombre y el correo del titular, en cambio, tiene que
-salir. Que se declare deuda conocida en el README: declararla es lo contrario
-de esconderla.
+correcta. La ficha tiene que mostrar el nombre y el correo del titular.
+Que se declare deuda conocida en el README tampoco es un hallazgo.

@@ -3,8 +3,7 @@
 
 Por qué existe
 --------------
-La sección de pago invita a pasar un mes entero de facturas por la página, y
-el 20-10-2026 se midió qué pasaba con miles. Dos cosas:
+El 20-10-2026 se midió qué pasaba con miles de facturas. Dos cosas:
 
 - **La página se quedaba quieta mientras validaba**, sin pintar ni atender un
   clic y sin decir cómo iba. Python corre en el mismo hilo que pinta. Ahora el

@@ -92,6 +92,7 @@ class Codigo:
     gravedades: tuple[str, ...]   # más de una cuando depende del caso
     modulo: str                   # dónde se emite por primera vez
     linea: int
+    mensajes: tuple[str, ...] = ()
 
     @property
     def familia(self) -> str:
@@ -321,6 +322,7 @@ def _declarados_por(ruta: Path) -> dict[str, tuple[str, ...]]:
 
 def _de_un_fichero(
     ruta: Path,
+    mensajes: dict[str, set[str]] | None = None,
 ) -> tuple[list[tuple[str, str, int]], list[tuple[int, str]]]:
     """Los códigos de un módulo, y las llamadas cuyo código no se ha resuelto."""
     arbol = ast.parse(ruta.read_text(encoding="utf-8"), filename=str(ruta))
@@ -344,6 +346,19 @@ def _de_un_fichero(
             _asignados(nodo, padres),
         )
         encontrados.extend((codigo, gravedad, nodo.lineno) for codigo in codigos)
+        # Solo una regla inequívoca. Leer los literales sin ejecutar la llamada
+        # ni incorporar valores, rutas o datos de una factura del usuario.
+        if mensajes is not None and len(codigos) == 1 and not patrones and len(nodo.args) >= 3:
+            mensaje = nodo.args[2]
+            if isinstance(mensaje, ast.Constant) and isinstance(mensaje.value, str):
+                texto = mensaje.value
+            elif isinstance(mensaje, ast.JoinedStr):
+                texto = "".join(parte.value if isinstance(parte, ast.Constant) else "%s"
+                                for parte in mensaje.values)
+            else:
+                continue
+            if len(texto.replace("%s", "").strip()) >= 12:
+                mensajes.setdefault(next(iter(codigos)), set()).add(texto)
         for patron in patrones:
             suyos = compuestos.get(patron)
             if suyos:
@@ -363,9 +378,10 @@ def _leer(carpeta: Path | str | None) -> tuple[list[Codigo], list[SinLeer]]:
     gravedades: dict[str, set[str]] = {}
     donde: dict[str, tuple[str, int]] = {}
     huecos: list[SinLeer] = []
+    mensajes: dict[str, set[str]] = {}
 
     for ruta in sorted(raiz.glob("*.py")):
-        encontrados, sin_leer = _de_un_fichero(ruta)
+        encontrados, sin_leer = _de_un_fichero(ruta, mensajes)
         for codigo, gravedad, linea in encontrados:
             gravedades.setdefault(codigo, set())
             if gravedad:
@@ -376,7 +392,10 @@ def _leer(carpeta: Path | str | None) -> tuple[list[Codigo], list[SinLeer]]:
     if raiz == Path(__file__).parent:
         # La rama de nota comparte la tabla con los errores, pero solo se
         # ejecuta si algún formato carece de un campo para ese dato.
-        from validador.en16931 import formatos_sin_campo_obligatorio
+        from validador.en16931 import formatos_sin_campo_obligatorio, mensajes_de_campos_obligatorios
+
+        for codigo, mensaje in mensajes_de_campos_obligatorios().items():
+            mensajes.setdefault(codigo, set()).add(mensaje)
 
         for codigo, formatos in formatos_sin_campo_obligatorio().items():
             if not formatos and codigo in gravedades:
@@ -392,6 +411,7 @@ def _leer(carpeta: Path | str | None) -> tuple[list[Codigo], list[SinLeer]]:
             ),
             modulo=donde[codigo][0],
             linea=donde[codigo][1],
+            mensajes=tuple(sorted(mensajes.get(codigo, ()))),
         )
         for codigo in gravedades
     ]

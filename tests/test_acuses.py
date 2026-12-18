@@ -614,7 +614,7 @@ class TestLaRespuestaAUnaConsulta:
 
 # --- El acuse dentro de un sobre SOAP ------------------------------------------------
 #
-# Según el catálogo de servicios (0.1.6, apartado 6.10), el validador previo,
+# Según el catálogo de servicios (0.1.7, apartado 6.10), el validador previo,
 # que solo existe en pruebas, devuelve «Directamente XML (DocumentStatus)».
 # Su ejemplo del 10-11-2026 lo trae dentro de un sobre SOAP 1.2, env:Envelope,
 # y Glosa-e lo dejaba SIN COMPROBAR: «su elemento raíz "Envelope" no es de

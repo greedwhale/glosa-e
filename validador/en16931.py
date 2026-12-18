@@ -322,6 +322,11 @@ _DE_LINEA: tuple[tuple[str, str, str, str], ...] = (
 )
 
 
+def mensajes_de_campos_obligatorios() -> dict[str, str]:
+    """Texto de cada regla que el validador emite desde una tabla compartida."""
+    return {codigo: explicacion for codigo, _, _, explicacion, *_ in (*_OBLIGATORIOS, *_DE_LINEA)}
+
+
 def campos_obligatorios_por_formato() -> dict[str, tuple[str, bool, dict[str, str]]]:
     """Nombre del campo, contexto por línea y ruta que aplica cada formato."""
     campos = [(codigo, atributo, campo, False) for codigo, atributo, campo, *_ in _OBLIGATORIOS]

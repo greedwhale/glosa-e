@@ -150,24 +150,6 @@ article li { margin-bottom: .4rem; }
       <h2 class="titulo">Qué se descarga, qué se guarda y qué datos se tratan</h2>
 
       <article>
-        <!-- NOTA INTERNA, para quien toque esto el día que se cobre.
-             =========================================================
-             El artículo 27 del RGPD obliga a designar por escrito un
-             REPRESENTANTE EN LA UNIÓN al responsable que **no está
-             establecido en la UE** y ofrece bienes o servicios a personas que
-             sí lo están. Ese representante hay que nombrarlo y **publicarlo en
-             esta política**, con su nombre y su dirección, para que la AEPD y
-             cualquier interesado puedan dirigirse a él.
-
-             Ojo con leerlo como «cuando se cobre»: el artículo 3.2 alcanza la
-             oferta de servicios «independientemente de que se requiera un
-             pago». Lo que puede eximir hoy es el 27.2, el tratamiento
-             ocasional y sin riesgo probable —aquí, los registros del
-             alojamiento y algún correo—. Está por confirmar con un asesor, y
-             hay que revisarlo en cuanto se cobre. Va aquí y no en un cuaderno aparte
-             porque este es el fichero que habrá que tocar; y no dice quién es
-             el responsable ni dónde vive, porque un comentario en HTML viaja
-             al navegador como todo lo demás. -->
         <dl class="ficha" style="margin-bottom:1.5rem">
           <dt>Responsable del tratamiento</dt><dd id="p-responsable">…</dd>
           <dt>Contacto</dt><dd id="p-correo">…</dd>
@@ -247,38 +229,12 @@ article li { margin-bottom: .4rem; }
         borrar los datos de este sitio en tu navegador. Sin una elección
         guardada, la página sigue el tema de tu sistema.</p>
 
-        <!-- El párrafo de abajo se añadió el 22-09-2026, y lo de arriba pasó de
-             «no se guarda nada» a «ningún dato tuyo». Las dos frases del sitio
-             se contradecían palabra por palabra: aquí, «no se guarda nada en tu
-             navegador entre visitas»; en la portada, «se queda en el navegador y
-             no vuelve a bajarse». Las dos eran ciertas y hablaban de cosas
-             distintas —datos tuyos contra ficheros públicos—, pero eso no estaba
-             escrito en ninguna de las dos, y quien leyera las dos tenía que
-             elegir cuál se creía. -->
         <p>El navegador puede reutilizar los archivos públicos del validador
         que conserve en su caché. Recursos como el intérprete y el paquete
         de esquemas y anclas se sirven con una vigencia de caché de un año.
         El navegador puede borrarlos antes y volver a descargarlos. Los
         archivos son los mismos para todo el mundo.</p>
 
-        <!-- Los buscadores van aparte, y no dentro de lo que sí ocurre,
-             por lo mismo que el correo: no pasan por abrir la página ni por
-             tu navegador. Se propuso el 25-09-2026 y se escribió el
-             25-10-2026. Lo verificado: el dominio entero es una propiedad de
-             Search Console (sc-domain:glosa-e.com), que solo se verifica con
-             un registro DNS, y la página no carga nada de Google ni de Bing
-             (la política de contenido no se lo dejaría). Lo que esa política
-             no impediría es una etiqueta meta de verificación, que no carga
-             nada: no hay ninguna, revisado el 25-10-2026 en el sitio montado.
-             Cómo se dio de alta en Bing no está apuntado (no hay TXT de
-             Microsoft ni BingSiteAuth.xml), y por eso aquí no se dice.
-
-             Lo de Chrome está porque Search Console no da solo cifras de las
-             búsquedas: enseña también lo rápido que cargan las páginas, con
-             datos de usuarios reales que Chrome recoge se registre o no el
-             sitio (support.google.com/webmasters/answer/9205520). Y lo de los
-             demás buscadores, porque IndexNow reparte lo que recibe entre
-             todos los que lo usan (indexnow.org/faq). -->
         <h3>Lo que dicen los buscadores</h3>
         <p>El dominio está dado de alta en <b>Google Search Console</b>, que
         lo verificó con un registro DNS, y en <b>Bing Webmaster Tools</b>.
@@ -295,11 +251,6 @@ article li { margin-bottom: .4rem; }
         demás buscadores que usan IndexNow. Lo manda quien publica, desde su
         equipo, y lleva las direcciones de las páginas y nada de nadie.</p>
 
-        <!-- El correo va **después** de «y nada más» y con su propio
-             título, y no mezclado arriba, porque no es lo mismo: lo de arriba
-             pasa por abrir la página y esto solo pasa si alguien decide
-             escribir. Juntarlo haría falsa la frase de arriba, que está
-             medida. -->
         <h3>Correo de contacto</h3>
         <p>Si escribes, el titular recibe tu dirección de correo, el
         contenido del mensaje y el nombre si lo incluyes.</p>
@@ -334,15 +285,8 @@ article li { margin-bottom: .4rem; }
       <p class="rotulo">Aviso legal</p>
       <noscript><!--titular-sin-js--></noscript>
 
-      <!-- Sin nada que publicar. Queda para el caso de que alguien vacíe la
-           ficha de `glosa.js`: decirlo es más honesto que una ficha vacía. -->
       <div id="aviso-sin-titular" hidden>
         <h2 class="titulo">Condiciones de uso</h2>
-        <article>
-          <p>Glosa-e es hoy una herramienta gratuita. No se ofrece ningún
-          servicio de pago, no se cobra nada, no hay publicidad y no se recogen
-          datos para venderlos ni cederlos.</p>
-        </article>
       </div>
 
       <div id="aviso-con-titular" hidden>
@@ -351,25 +295,13 @@ article li { margin-bottom: .4rem; }
           <dl class="ficha">
             <dt>Titular</dt><dd id="t-nombre"></dd>
             <dt id="t-marca-et" hidden>Marca</dt><dd id="t-marca" hidden></dd>
-            <dt id="t-nif-et" hidden>NIF</dt><dd id="t-nif" hidden></dd>
-            <dt id="t-domicilio-et" hidden>Domicilio</dt><dd id="t-domicilio" hidden></dd>
             <dt>Correo</dt><dd id="t-correo"></dd>
-            <dt id="t-registro-et" hidden>Registro</dt><dd id="t-registro" hidden></dd>
           </dl>
-          <p id="sin-venta" hidden>Esa ficha no lleva NIF ni domicilio, y no es
-          un olvido. El artículo 10 de la <b>LSSI</b> los exige cuando hay
-          <b>actividad económica</b> detrás, y aquí todavía no la hay: Glosa-e
-          es gratis, no hay publicidad y no se venden ni se ceden datos.
-          Publicar el domicilio de una persona antes de que haga falta es dar
-          datos personales de más, y lo que se publica no se despublica.</p>
-          <p id="sin-venta-2" hidden>El día que se ofrezca algo de pago,
-          aparecerán aquí. La página está hecha de forma que <b>no se pueda
-          cobrar sin publicarlos</b>: la sección comercial de la portada cuelga
-          de esa ficha completa, y sin ella no se pinta.</p>
         </article>
       </div>
 
       <article>
+        <p>Glosa-e es gratuito y no tiene publicidad. No se venden ni se ceden datos.</p>
         <h3>Qué se puede esperar de esta herramienta, y qué no</h3>
         <p>Glosa-e comprueba una factura contra normas <b>públicas</b>: los
         esquemas XSD de Facturae, UBL y CII, la norma europea EN 16931 y el
@@ -428,7 +360,7 @@ article li { margin-bottom: .4rem; }
         <h3>Ley aplicable</h3>
         <p>Esta página se rige por la legislación española.</p>
 
-        <p class="fecha">Última actualización: 13 de diciembre de 2026.</p>
+        <p class="fecha">Última actualización: 18 de diciembre de 2026.</p>
       </article>
     </section>
 
@@ -476,9 +408,7 @@ article li { margin-bottom: .4rem; }
 
 <script src="./glosa.js"></script>
 <script>
-// El titular vive en glosa.js, con la seccion comercial de la portada. Aqui se
-// pinta si esta completo; mientras no lo este, esta pagina dice justamente eso
-// y no una ficha a medias.
+// La identificación y el contacto se leen de la misma ficha.
 const $ = (id) => document.getElementById(id);
 const t = Glosa.titular;
 
@@ -492,30 +422,16 @@ function ponElCorreo(donde) {
   donde.appendChild(a);
 }
 
-// Cada dato opcional, con su etiqueta. Sin esto, un NIF a medio rellenar salia
-// como una fila vacia con su titulo, que parece un dato perdido y no un dato
-// que todavia no toca publicar.
-function ponSiHay(valor, etiqueta, celda) {
-  if (!valor) return;
-  $(etiqueta).hidden = false;
-  $(celda).hidden = false;
-  $(celda).textContent = valor;
-}
-
 if (Glosa.hayIdentificacion()) {
   $("aviso-sin-titular").hidden = true;
   $("aviso-con-titular").hidden = false;
   $("t-nombre").textContent = t.nombre;
-  ponSiHay(t.marca, "t-marca-et", "t-marca");
-  ponSiHay(t.nif, "t-nif-et", "t-nif");
-  ponSiHay(t.domicilio, "t-domicilio-et", "t-domicilio");
-  ponSiHay(t.registro, "t-registro-et", "t-registro");
+  if (t.marca) {
+    $("t-marca-et").hidden = false;
+    $("t-marca").hidden = false;
+    $("t-marca").textContent = t.marca;
+  }
   ponElCorreo($("t-correo"));
-
-  // La explicacion de por que faltan el NIF y el domicilio solo tiene sentido
-  // mientras falten. El dia que la ficha este completa, sobra.
-  $("sin-venta").hidden = Glosa.puedeVender();
-  $("sin-venta-2").hidden = Glosa.puedeVender();
 
   $("p-responsable").textContent = t.nombre;
   ponElCorreo($("p-correo"));

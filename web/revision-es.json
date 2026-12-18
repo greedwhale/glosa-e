@@ -1,0 +1,40 @@
+{
+  "revision": "2026-12-18",
+  "fuentes": {
+    "rd": {
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295",
+      "apartado": "DF 4.1 y 4.2 y DT 3, párrafos completos, sin títulos y en ese orden",
+      "sha256": "80b7d1042cdaa8deb80ed5cfd5cae52ad2cd43f3f5bd997aa775d563b93341d4"
+    },
+    "orden": {
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587",
+      "apartado": "DA 2 y DF única, sin títulos",
+      "sha256": "bd9b979e60dd96f38f79eec0d8c609ca156b8efd7192a04a5022756ca8e84c40"
+    },
+    "sif": {
+      "url": "https://www.boe.es/eli/es/rdl/2026/11/24/43",
+      "apartado": "DF 1, párrafo que comienza «No obstante, los obligados tributarios»",
+      "sha256": "a77b7ca34f163001dc086a8e5baf7ad9307b41c936612c3f000843c3629a2825"
+    },
+    "aeat": {
+      "url": "https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html",
+      "apartado": "Nota informativa, último párrafo",
+      "sha256": "2ade474e1694fced2ddae3d3e812e3fcc4fa4d283b8be0b864aa5df35c06fcd0"
+    },
+    "spfe": {
+      "url": "https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/CatalogoServicios.pdf",
+      "apartado": "Catálogo, línea de autor, fecha y versión de la portada",
+      "sha256": "d71e5d8b4423e2c74984821729df520f0eb15bc5434601faf147aef444fd3985"
+    },
+    "cen": {
+      "url": "https://ec.europa.eu/newsroom/digital/items/930407/en",
+      "apartado": "Comunicado, primer párrafo desde The European Committee hasta unanimously.",
+      "sha256": "0c25d4e5487ca3b4a68a6c6c27b61cfc8ea63c3fe25ae7ac5e63d33806b68278"
+    },
+    "reglas": {
+      "url": "https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/validation-1.3.17",
+      "apartado": "Título de la versión publicada",
+      "sha256": "0f1a4b0699abf12f43b9f5510111cb4bde8890b69c1b974ec42c4258ae9138e6"
+    }
+  }
+}
