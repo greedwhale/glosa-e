@@ -7,7 +7,7 @@ disable-model-invocation: true
 # Comprobar el sitio publicado
 
 Esto es el ritual de después de desplegar, escrito para no tener que acordarse
-de las siete cosas que hay que mirar. **Se comprueba contra producción, no
+de las comprobaciones. **Se comprueba contra producción, no
 contra local**, porque lo que se rompe al publicar es justo lo que en local no
 se ve: las cabeceras que pone el alojamiento (Cloudflare desde el 15-11-2026), las rutas reales y lo que el navegador de
 un desconocido pide de verdad.
@@ -31,22 +31,32 @@ Con `grep` y no con `head`: el manifiesto se escribe con las claves ordenadas y
 `huellas`, con más de cuatrocientas entradas, va antes que `rueda`. Medido el
 29-09-2026: `head -5` ya no enseñaba la rueda.
 
-El wheel viaja bajo una carpeta con su huella (`c628aa92/factura_e-…whl`) y esa
-huella **cambia en cada construcción** —los wheels no son reproducibles byte a
-byte—, así que sirve para saber si el despliegue es el nuevo.
+Una ruta de rueda distinta identifica otra construcción. Para atribuirla al
+commit aprobado, contrasta el SHA del despliegue con el de la revisión y
+verifica los recursos contra el candidato montado desde ese mismo commit.
+Comprueba las huellas del ZIP y del Guía, y compara el contenido y la licencia
+de la rueda con las fuentes y `LICENSE`. La rueda puede variar entre montajes.
+Documenta las diferencias y deja la correspondencia pendiente si faltan pruebas.
 
 ## 2. Las cabeceras de caché
 
-Una ruta por cada regla de caché de `vercel.json`, menos la del `.whl`, que
-cambia de carpeta en cada construcción. Lo que se guarda un año y lo que no:
+Comprueba las reglas de caché de `vercel.json`, incluida la rueda que indica
+el manifiesto. Desde la raíz del proyecto, en Bash, ejecuta también el
+comparador completo. Un código de salida distinto de cero deja el control abierto.
 
 ```bash
 u=https://www.glosa-e.com
-for f in /pyodide/314.0.6/pyodide.asm.wasm /paquete.zip /ejemplos/fe-0001.xml /glosa.js /glosa.css /letra/literata.woff2 /prueba.py /PAQUETE.json /dist/rueda.json /; do
-  printf "  %-42s %s\n" "$f" "$(curl -sI "$u$f" | grep -i '^cache-control' | tr -d '\r' | sed 's/[Cc]ache-[Cc]ontrol: //')"
+./.venv/Scripts/python.exe -m herramientas.comparar_alojamiento || exit 1
+set -o pipefail
+rueda=$(curl -fsS "$u/dist/rueda.json" | ./.venv/Scripts/python.exe -c 'import json,sys; print(json.load(sys.stdin)["rueda"])') || exit 1
+for f in "/dist/$rueda" /pyodide/314.0.6/pyodide.asm.wasm /paquete.zip /ejemplos/fe-0001.xml /glosa.js /glosa.css /letra/literata.woff2 /prueba.py /PAQUETE.json /dist/rueda.json /; do
+  printf '  %-42s ' "$f"
+  curl -fsSI "$u$f" | grep -i '^cache-control' | tr -d '\r' | sed 's/[Cc]ache-[Cc]ontrol: //' || exit 1
 done
 ```
 
+Exige HTTP 200 para la rueda y compara sus bytes mediante SHA-256 con la
+entrada `dist/<rueda>` de `huellas` en el manifiesto publicado.
 **Lo que tiene que salir:** `immutable, max-age=31536000` en todo menos en
 `/dist/rueda.json` y `/`, que llevan `max-age=0, must-revalidate`. Si el
 manifiesto o la portada salieran `immutable`, el sitio quedaría congelado para
@@ -59,7 +69,10 @@ mide:
 
 Pulsa **Probar con una factura de ejemplo** (`#ejemplo-principal`). El botón
 prepara el validador y valida la muestra cuando está listo. Después recoge
-las medidas.
+las medidas. Espera también al informe de `f-0006.xml` (UBL). Contrasta con
+`tests/test_ejemplos.py` los dos errores `BR-CO-10` y `BR-S-08`, la nota
+`FIRMA-POR-FUERA` y la ausencia de avisos. El ejemplo firmado del paso 4
+se valida por separado.
 
 ```js
 const t0=performance.now();
@@ -106,11 +119,13 @@ referencia de tiempo, y por eso lo que se mira aquí son las peticiones, los
 bytes y los ajenos. El **22-09-2026**, con los artefactos grandes ya en caché:
 24 peticiones, 1.782 KB, `ajenos: []` y «Listo en 54,42 s».
 
-**Si el arranque se cae con `SinDescarga`, no es de producción: mide el enlace
-antes de tocar nada.**
+Si aparece `SinDescarga`, identifica el recurso afectado y mide su respuesta
+HTTP, tamaño y tiempo. Contrasta el resultado en otra conexión o navegador
+cuando sea posible. Distingue alojamiento, conexión y entorno de ejecución.
+Si faltan pruebas, deja la causa sin determinar. Ejemplo para lxml
 
 ```bash
-curl -s -o /dev/null -w "%{size_download} bytes | %{time_total} s | %{speed_download} B/s\n" \
+curl -sS -o /dev/null -w "%{http_code} | %{size_download} bytes | %{time_total} s | %{speed_download} B/s\n" \
   https://www.glosa-e.com/pyodide/314.0.6/lxml-6.0.2-cp314-cp314-pyemscripten_2026_0_wasm32.whl
 ```
 
@@ -119,9 +134,8 @@ enlace**: con la pestaña de fondo, Chrome le aprieta los tics hasta uno por
 minuto. Está arreglado, y el porqué entero está en `HALLAZGOS.md`, en «El
 vigilante dormido».
 
-Si vuelve a saltar con el enlace vivo, eso es un fallo nuevo y se reproduce
-antes de arreglarlo: el banco está descrito ahí, y son veinte líneas de servidor
-con un cubo de fichas compartido.
+Si la descarga funciona, reproduce el fallo antes de atribuirlo al vigilante
+o de corregirlo. El banco descrito en `HALLAZGOS.md` simula un enlace lento.
 
 Y si lo que hace falta es seguir con el ritual sin esperar diez minutos, se
 calienta la caché a mano —el wheel es `immutable`, así que una vez bajado el
@@ -144,10 +158,10 @@ const p = window.Glosa.paquete;
   esquemas: p.esquemas, anclas: p.anclas, sellos: p.anclas_de_sellos, publicada: p.publicada})
 ```
 
-**Lo esperado para el despliegue de esta versión.** El ejemplo debe dar
-`conforme: true`. El paquete declara **43 esquemas**, 268 anclas de firma y
-121 de sellado. El resultado esperado incluye las **once** incidencias de
-esta lista.
+Para la factura firmada `fe-0001.xml`, exige `conforme: true`, cero errores,
+dos avisos y nueve notas. Compara `esquemas`, `anclas`, `anclas_de_sellos` y
+`publicada` con `web/PAQUETE.json` del commit aprobado. Registra cualquier
+diferencia. Contrasta los once códigos y sus gravedades con esta lista.
 
 ```
 FIRMA-DEBIL · aviso
@@ -216,12 +230,9 @@ const filas = [...document.querySelectorAll('#tabla tr')];
   veredicto: document.getElementById('veredicto').textContent})
 ```
 
-Para el despliegue de esta versión, se esperan **46 comprobaciones y cero fallos**. El recuento
-de 46 sale de los decoradores `@comprobar` de `web/prueba.py`.
-
-Esa cifra sube cada vez que entra una comprobación al banco, así que **la que
-manda es la de `web/prueba.py`**: si no cuadra con la de aquí, mira primero cuál
-de las dos se ha quedado atrás antes de dar nada por roto.
+Obtén el total esperado contando los decoradores `@comprobar` de
+`web/prueba.py` del commit aprobado. Exige el mismo número de filas, cero
+fallos y un veredicto favorable. Si el banco no termina, queda pendiente.
 
 Si una fila falla, consulta el detalle que aparece debajo de su nombre.
 

@@ -1,8 +1,9 @@
 # Factura-e
 
-Validador de facturas electrónicas españolas (EN 16931, RD 238/2026, Facturae,
-UBL, CII, EDIFACT) con los errores explicados en castellano. Corre en consola y
-dentro del navegador, sobre Pyodide, con la marca **Glosa**.
+Glosa-e es un validador y recurso explicativo de factura electrónica orientado
+a Europa. Distingue las reglas europeas, nacionales y de cada perfil. Describe
+solo la cobertura implementada y verificada para cada formato y país.
+Funciona en consola y en el navegador mediante Pyodide.
 
 El detalle está en cuatro documentos y este fichero no los repite:
 
@@ -32,18 +33,23 @@ El detalle está en cuatro documentos y este fichero no los repite:
 
 ## Cómo se trabaja aquí
 
-**Todo en castellano**: comentarios, documentación, mensajes de commit,
-nombres de funciones y variables. Los comentarios explican **por qué**, no qué,
-y pueden ser largos: son la mitad del valor del repositorio.
+Usa el castellano como idioma principal en el código, la documentación y los
+commits. Sigue las convenciones del módulo. Conserva los identificadores y
+términos originales de estándares, formatos, protocolos y bibliotecas cuando
+traducirlos reduzca la precisión o la interoperabilidad.
 
-**Se mide, no se supone.** Ninguna afirmación sobre rendimiento, red o
-comportamiento entra sin el número que la sostiene. Si no está medido, se dice
-que no está medido.
+Comenta las decisiones, las excepciones normativas y lo que no resulte evidente
+en el código. Enlaza la explicación completa si ya está documentada.
 
-**Todo fallo se reproduce antes de arreglarlo, y todo arreglo se prueba
-rompiéndolo.** Quitar el `.wasm` y ver el `exit 2`; apuntar el manifiesto a un
-wheel inexistente y ver la página fallar. Un arreglo que solo se ha visto
-funcionar no se ha visto.
+Respalda las afirmaciones técnicas con evidencia reproducible. Para rendimiento
+y red, aporta mediciones. Para comportamiento, muestra una prueba o un resultado
+observable. Indica qué quedó sin verificar.
+
+Reproduce los fallos y añade una prueba de regresión cuando corresponda.
+Si la reproducción depende de un recurso inaccesible, documenta el límite,
+verifica lo que puedas y continúa con las tareas independientes. Mantén las
+pruebas negativas obligatorias, como comprobar el rechazo del montaje sin
+el `.wasm` o la detección de una rueda ausente.
 
 **Negarse vale más que acordarse.** Cuando algo puede romperse en silencio, la
 solución es que **no se pueda montar** sin enterarse: `SinRueda`, `SinPagina`,
@@ -93,14 +99,9 @@ base*.
 
 ## El fallo que se repite
 
-Cinco veces ha pasado lo mismo con distinto disfraz: **algo servido de una
-caché haciéndose pasar por lo de hoy**. Un wheel viejo, un `prueba.py` viejo,
-una comprobación incapaz de detectar el wheel viejo, un `index.html` viejo, y
-la tarjeta social vieja en la vista previa de Telegram.
-Las tarjetas, una por página desde el 19-11-2026, llevan la huella de sus
-píxeles y no la del PNG: el `?v=` tiene que salir igual montando aquí que en
-el alojamiento, o `--avisar-indexnow` vería todas las páginas distintas.
-Nunca se rompe nada: sale todo verde y no es lo que crees que has probado.
+Consulta en `HALLAZGOS.md` los antecedentes de caché al modificar recursos web.
+Las tarjetas sociales se identifican por la huella de sus píxeles para que
+`?v=` coincida entre montajes y `--avisar-indexnow` detecte los cambios reales.
 
 Ante cualquier cosa que se sirva al navegador, la pregunta es *cómo se entera
 de que cambió*. La respuesta de este repositorio es la huella del contenido:
@@ -180,6 +181,9 @@ commit con `git push origin HEAD:main`.
 
   En un worktree, usa la ruta al Python de la copia principal y ejecuta pytest
   desde el worktree para comprobar su código.
+  Ejecuta las comprobaciones locales pertinentes dentro del alcance autorizado.
+  Si una queda bloqueada, completa las independientes e indica qué resultado
+  sigue pendiente y por qué.
 - **Si vas a ejecutar un parche como script, guárdalo en un fichero del
   checkout.** Así puedes revisar su contenido y conservar saltos de línea y
   barras. Para editar directamente con Codex, usa `apply_patch`.
@@ -193,7 +197,7 @@ commit con `git push origin HEAD:main`.
   ```
   En local se monta **sin** el paquete de esquemas y anclas si no está: se
   avisa por pantalla y se sale con 0, que es lo que hace falta para probar sin
-  armar 389 anclas. **El despliegue pasa `--exigir-paquete`** y entonces se
+  armar las anclas. **El despliegue pasa `--exigir-paquete`** y entonces se
   niega: el alojamiento solo mira el código de salida, así que un aviso perfecto y un
   `return 0` publicaban igual un validador que no comprueba ni la forma ni de
   quién es la firma.
@@ -216,7 +220,9 @@ commit con `git push origin HEAD:main`.
   montado desde el commit de `main`. Solo manda las páginas que cambiaron
   desde el último aviso, y se niega con código 2 si producción no sirve lo
   montado. No va en la construcción del alojamiento porque esa corre antes de que el
-  despliegue esté en el aire.
+  despliegue esté en el aire. Registra fecha, commit, número de URL notificadas
+  y resultado (envío aceptado, sin cambios, pendiente o error). Si se desconoce
+  el recuento, indícalo. Un envío aceptado no acredita la indexación.
 - **El repositorio público es `greedwhale/glosa-e`.** Usa tu identidad de Git
   para tus contribuciones. Para los commits por encargo del titular, conserva
   la identidad Git que este haya autorizado y omite las líneas de coautoría.
