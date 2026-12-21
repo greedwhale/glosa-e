@@ -196,12 +196,21 @@ validarlo ahí y enseñar el informe. La red no se toca.
 
 ## El recuento, al pie del informe
 
+La cabecera de cada archivo identifica el perfil parcial y los archivos sin
+comprobar incluso con la ficha cerrada. Al abrirla, el apartado «Comprobaciones
+por capa» muestra los resultados de ejecución que usa la consola.
+
 El resumen muestra cuántos ficheros se han podido comprobar, los formatos,
 y los códigos de error y aviso con sus recuentos. Las notas y el alcance se
 pueden desplegar. Debajo queda el mismo texto que da `--recuento` en consola,
-con las combinaciones por documento y sin datos de las facturas. El botón
-copia ese texto entero al portapapeles. Si el navegador lo impide, abre el
-texto y lo selecciona. Al pie está el enlace Contacto.
+con las combinaciones por documento. El botón copia una segunda versión que
+omite las combinaciones y los grupos de códigos que siempre aparecen juntos.
+Si el navegador lo impide, abre esa misma versión y la selecciona. Las cifras
+individuales pueden identificar indirectamente una factura, especialmente en
+lotes pequeños. La tabla filtra los códigos y conserva visibles los
+límites del perfil. Las cuentas por capa y el texto que se copia proceden
+del motor, sin añadir avisos por segunda vez en JavaScript. Al pie está el
+enlace Contacto.
 
 Al incorporar la copia el 19-10-2026 se midieron 24 peticiones antes del clic
 y 24 después. El testigo de red no cambió.

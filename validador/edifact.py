@@ -619,8 +619,12 @@ def a_arbol(segmentos: list[Segmento], servicio: Servicio = POR_DEFECTO):
     numeran (`G_SG27`), y las dos formas conviven sin problema porque ninguna
     regla pregunta por el nombre del grupo: preguntan por lo que hay dentro.
     """
+    return _arbol_de_grupos(_agrupar(segmentos), servicio)
+
+
+def _arbol_de_grupos(grupos, servicio):
     raiz = etree.Element("M_INVOIC")
-    _escribir(raiz, _agrupar(segmentos), servicio)
+    _escribir(raiz, grupos, servicio)
     return raiz
 
 
@@ -1034,6 +1038,11 @@ def _queja_de_etiqueta(imposibles: list[Segmento], servicio: Servicio) -> Incide
 
 def leer(datos: bytes) -> tuple[list[Segmento], Servicio, list[Incidencia]]:
     """Parte un EDIFACT plano en segmentos y comprueba las cuentas del sobre."""
+    segmentos, servicio, incidencias, _ = _leer_intercambio(datos)
+    return segmentos, servicio, incidencias
+
+
+def _leer_intercambio(datos: bytes):
     texto = descifrar(datos)
     servicio, desde = servicio_de(texto)
     segmentos, suelto = partir(texto[desde:], servicio)
@@ -1077,9 +1086,10 @@ def leer(datos: bytes) -> tuple[list[Segmento], Servicio, list[Incidencia]]:
                 campo="Fichero",
             )
         )
-        return segmentos, servicio, incidencias
-    incidencias.extend(_reglas_del_sobre(segmentos, _mensajes(segmentos)))
-    return segmentos, servicio, incidencias
+        return segmentos, servicio, incidencias, []
+    tramos = _mensajes(segmentos)
+    incidencias.extend(_reglas_del_sobre(segmentos, tramos))
+    return segmentos, servicio, incidencias, tramos
 
 
 def arbol(datos: bytes, deteccion):
@@ -1109,11 +1119,27 @@ def convertir(datos: bytes):
     Devuelve el árbol del primer mensaje y las quejas de sintaxis. El árbol es
     None solo cuando no se ha podido partir nada.
     """
-    segmentos, servicio, incidencias = leer(datos)
-    if not segmentos:
-        return None, incidencias
-    tramos = _mensajes(segmentos)
+    raiz, incidencias, _ = _convertir(datos)
+    return raiz, incidencias
+
+
+def _convertir(datos: bytes):
+    segmentos, servicio, incidencias, tramos = _leer_intercambio(datos)
     if not tramos:
-        return None, incidencias
+        return None, incidencias, []
     inicio, fin = tramos[0]
-    return a_arbol(segmentos[inicio : fin + 1], servicio), incidencias
+    grupos = _agrupar(segmentos[inicio : fin + 1])
+    return _arbol_de_grupos(grupos, servicio), incidencias, grupos
+
+
+def completar(datos: bytes, lectura):
+    """Completa la detección ligera del plano sin repetir la segmentación."""
+    from validador import identificacion
+
+    raiz, incidencias, grupos = _convertir(datos)
+    # El primer segmento abre su grupo. Bajar a los subgrupos mezclaría
+    # los NAD y FTX de una línea con las declaraciones del documento.
+    cabecera = (g if isinstance(g, Segmento) else g[1][0] for g in grupos)
+    lectura.raiz = raiz
+    lectura.identificacion = identificacion.edifact_plano(cabecera)
+    return raiz, incidencias

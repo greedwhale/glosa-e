@@ -13,10 +13,11 @@ from __future__ import annotations
 import argparse
 import glob
 import sys
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from validador import bitacora, cifras, factura, indexnow, paquete, tsl
+from validador import bitacora, cifras, estricto, factura, indexnow, paquete, tsl
 from validador.cadena import Almacen
 from validador.cadena import CARPETA_POR_DEFECTO as ANCLAS_POR_DEFECTO
 from validador.cadena import SUFIJO_DE_SELLOS
@@ -263,9 +264,13 @@ def main(argumentos: list[str] | None = None) -> int:
         "nada. La primera vez solo apunta lo publicado.",
     )
     analizador.add_argument(
+        "--controles-espanoles", action="store_true",
+        help="Solicitar controles españoles en todas las facturas del lote, incluso sin "
+             "país del emisor fiable. No determina obligaciones legales.")
+    analizador.add_argument(
         "--solo-errores",
         action="store_true",
-        help="calla los avisos y deja solo lo que impide cobrar",
+        help="muestra solo las incidencias de error y conserva el alcance de las comprobaciones",
     )
     analizador.add_argument(
         "--recuento",
@@ -275,8 +280,46 @@ def main(argumentos: list[str] | None = None) -> int:
         "fichero, NIF, números, fechas, importes ni nombres: es lo que se puede "
         "mandar a otra persona.",
     )
+    grupo = analizador.add_argument_group("Validación estricta opcional")
+    grupo.add_argument("--estricto", action="store_true",
+                       help="exige contenido y perfil europeo aplicable. Salidas 0 sin errores, "
+                            "1 con errores, 2 si falta cobertura o falla el validador")
+    grupo.add_argument("--perfil", action="append", metavar="IDENTIFICADOR",
+                       help="con --estricto, exige este perfil exacto en cada archivo")
+    grupo.add_argument("--version-reglas", action="append", metavar="VERSION",
+                       help="con --estricto, exige la versión de las reglas de contenido ejecutadas")
+    grupo.add_argument("--capa", action="append", choices=estricto.CAPAS,
+                       help="con --estricto, exige también esta comprobación. Se puede repetir")
     opciones = analizador.parse_args(argumentos)
+    if not opciones.estricto and (opciones.perfil or opciones.version_reglas or opciones.capa):
+        analizador.error("--perfil, --version-reglas y --capa requieren --estricto")
+    if opciones.estricto:
+        if any((opciones.ver_tsl, opciones.montar_anclas, opciones.ver_anclas,
+                opciones.ver_revocaciones, opciones.traer_pyodide, opciones.sitio,
+                opciones.avisar_indexnow, opciones.empaquetar, opciones.exigir_paquete,
+                opciones.aunque_esten_vencidas, opciones.firmante, opciones.segun, opciones.en)):
+            analizador.error("--estricto solo se admite al validar archivos")
+        if len(opciones.perfil or []) > 1 or len(opciones.version_reglas or []) > 1:
+            analizador.error("Indica un único perfil y una única versión para el lote")
+        try:
+            requisitos = estricto.Requisitos(
+                opciones.perfil[0] if opciones.perfil else None,
+                opciones.version_reglas[0] if opciones.version_reglas else None,
+                tuple(opciones.capa or ()))
+        except ValueError as error:
+            analizador.error(str(error))
+        # Un fallo del proceso no debe devolver el 1 reservado a errores de
+        # la factura. Nunca incluir rutas ni valores privados en este aviso.
+        try:
+            return _ejecutar(opciones, requisitos)
+        except Exception as error:
+            print(f"Modo estricto · salida 2 · fallo técnico ({type(error).__name__}).",
+                  file=sys.stderr)
+            return 2
+    return _ejecutar(opciones)
 
+
+def _ejecutar(opciones, requisitos=None):
     almacen = Almacen.por_defecto(opciones.anclas)
     listas = AlmacenDeListas.por_defecto(opciones.revocaciones)
     if opciones.ver_tsl:
@@ -320,17 +363,24 @@ def main(argumentos: list[str] | None = None) -> int:
         catalogo=catalogo,
         almacen=almacen,
         listas=listas,
+        controles_espanoles=opciones.controles_espanoles,
     )
+    resultado = estricto.evaluar(lote, requisitos) if requisitos is not None else None
     if opciones.solo_errores:
-        for _, informe in lote.informes:
-            informe.incidencias = informe.errores
-        lote.cruzadas = [i for i in lote.cruzadas if i.gravedad == ERROR]
+        # Vista independiente. Conserva la cobertura y las pruebas originales.
+        lote = replace(lote, informes=[
+            (ruta, replace(informe, incidencias=informe.errores))
+            for ruta, informe in lote.informes
+        ], cruzadas=[i for i in lote.cruzadas if i.gravedad == ERROR])
 
     if opciones.recuento:
         # Sin las líneas de abajo: llevan la carpeta de los esquemas y de las
         # anclas, y una carpeta puede llevar el nombre de usuario del equipo.
         # `recuento` dice lo mismo sin la ruta.
         print(lote.recuento(forma=not catalogo.vacio, anclas=not almacen.vacio))
+        if resultado is not None:
+            print(resultado.texto(recuento=True))
+            return resultado.codigo
         return 0 if lote.conforme else 1
 
     print(a_la_vista(lote.detalle(forma=not catalogo.vacio, anclas=not almacen.vacio)))
@@ -362,6 +412,9 @@ def main(argumentos: list[str] | None = None) -> int:
             f"listas de revocación en {listas.carpeta}. El informe de cada "
             "factura dice de dónde bajar la que le falta."
         )
+    if resultado is not None:
+        print(resultado.texto(recuento=False))
+        return resultado.codigo
     return 0 if lote.conforme else 1
 
 

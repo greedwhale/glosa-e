@@ -965,6 +965,14 @@ details.documento > summary > header .estado { grid-column: 1; }
                 Tus archivos se procesan en tu dispositivo. <a href="./legal.html#privacidad" target="_blank" rel="noopener">Privacidad</a>
               </p>
               <div class="opciones-carga">
+              <details>
+                <summary>Controles españoles</summary>
+                <label><input type="checkbox" id="controles-espanoles" autocomplete="off">
+                  Aplicarlos a todos los archivos de mi próximo lote.</label>
+                <p>Por defecto se usan el país del emisor y sus datos fiscales.
+                  Esta opción permite probar los controles incluso si falta el país.
+                  No determina obligaciones legales ni cambia los ejemplos.</p>
+              </details>
               <details class="muestras">
                 <summary>Ejemplos por formato</summary>
                 <ul>
@@ -1126,9 +1134,12 @@ details.documento > summary > header .estado { grid-column: 1; }
           </form>
           <div id="lista-preparacion" hidden>
             <h2 id="operacion-elegida" tabindex="-1"></h2>
+            <p id="partes-operacion"></p>
             <p id="limite-territorial"></p>
             <div id="pasos"></div>
+            <p>Valida un ejemplo con datos inventados. Comprueba el formato y revisa las reglas pendientes del perfil con quien recibe la factura. La aceptación por el canal se comprueba por separado.</p>
             <div class="lista-acciones">
+              <a href="#tab-validar">Ir al validador y probar un ejemplo</a>
               <button type="button" class="boton" id="imprimir-lista">Imprimir la lista</button>
               <button type="button" class="enlace-tarea" id="cambiar-datos">Cambiar datos</button>
               <button type="button" class="enlace-tarea" id="reiniciar">Reiniciar</button>
@@ -1846,8 +1857,12 @@ function pintarAcuse(acuse) {
 }
 
 function pintarFichaDocumento(doc, corto, incluirAcuse = true) {
+  const cobertura = doc.cobertura?.length
+    ? "<details class='alcance-factura'><summary>Comprobaciones por capa</summary><ul>" +
+      doc.cobertura.map(fila => "<li>" + escapar(fila) + "</li>").join("") + "</ul></details>"
+    : "";
   return (incluirAcuse ? pintarAcuse(doc.acuse) : "") +
-    pintarAlcanceFactura(doc.alcance_factura) + pintarIncidencias(doc.incidencias, corto);
+    pintarAlcanceFactura(doc.alcance_factura) + cobertura + pintarIncidencias(doc.incidencias, corto);
 }
 
 // Los ficheros del informe, enteros o en corto. Aparte de `pintarInforme`
@@ -1859,6 +1874,8 @@ function pintarDocumentos(datos) {
   cerradosEnCorto = corto;
   return datos.documentos.map((doc, n) => {
     let estado = escapar(doc.resumen);
+    if (!doc.validado) estado = "<b>Archivo sin comprobar.</b> " + estado;
+    if (doc.limite_perfil) estado = "<b>" + escapar(doc.limite_perfil) + ".</b> " + estado;
     if (doc.choca && doc.conforme) estado += " Choca con otro archivo (ver abajo).";
     const cabecera =
       "<header><div class='nombre'>" + escapar(doc.nombre) + "</div>" +
@@ -2050,8 +2067,10 @@ function pintarResumenRecuento(resumen) {
   return "<p class='recuento-total'>" + escapar(resumen.estado) + "</p>" +
     pintarBarras(resumen) + pintarFilasRecuento(resumen) +
     "<details><summary>Qué se comprobó</summary>" +
+    resumen.cobertura.map(linea => "<p>" + escapar(linea) + "</p>").join("") +
     resumen.alcance.map(linea => "<p>" + escapar(linea) + "</p>").join("") + "</details>" +
-    "<p>El texto para compartir incluye todos los códigos, aunque filtres esta vista.</p>" +
+    "<p>La copia incluye todos los códigos aunque filtres esta vista. Omite las combinaciones por documento. " +
+    "Revisa las cifras antes de compartirlas. En lotes pequeños pueden identificar una factura.</p>" +
     "<p class='copiar'><button type='button' id='copiar-recuento'>Copiar el recuento</button>" +
     "<span id='recuento-copiado' role='status'></span></p>";
 }
@@ -2174,9 +2193,7 @@ function pintarInforme(datos) {
     "<span class='" + g + "'>" + plural(n, uno, varios) + "</span>";
 
   // Un fichero sin comprobar no puede ocultar los errores del resto del lote.
-  const parciales = datos.documentos.filter(doc => doc.validado && doc.incidencias.some(
-    i => ["PERFIL-NO-MEDIDO", "PERFIL-SIN-EN16931"].includes(i.codigo)
-  )).length;
+  const parciales = datos.documentos.filter(doc => doc.limite_perfil).length;
   const estado = [
     errores && cifra(errores, "error", "errores", "error"),
     avisos && cifra(avisos, "aviso", "avisos", "aviso"),
@@ -2198,8 +2215,7 @@ function pintarInforme(datos) {
   const uno = datos.documentos.length === 1;
   const acuse = uno ? datos.documentos[0].acuse : null;
   // La limitación viaja con las dos copias, aunque se hayan filtrado las notas.
-  const limitePerfil = parciales ? "Comprobación parcial del perfil en " +
-    plural(parciales, "archivo", "archivos") + ". Hay reglas del perfil declarado sin comprobar." : "";
+  const limitePerfil = datos.resumen_recuento.limites.join(" ");
   const advertencia = [limitePerfil, sinMirar ? plural(sinMirar, "archivo", "archivos") +
     " sin comprobar." : ""].filter(Boolean).join(" ");
   const diagnostico = (advertencia ? advertencia + "\n\n" : "") + textoDelDiagnostico(datos, todas);
@@ -2285,7 +2301,9 @@ function pintarInforme(datos) {
         "<h3 id='recuento-titulo'>Recuento del informe</h3>" +
         (limitePerfil ? "<p class='aclaracion-perfil'>" + escapar(limitePerfil) + "</p>" : "") +
         pintarResumenRecuento(datos.resumen_recuento) +
-        "<details id='recuento-completo'><summary>Ver el texto para compartir</summary>" +
+        "<details id='copia-completo'><summary>Ver el texto para compartir</summary>" +
+        "<pre id='copia-texto'>" + escapar(datos.resumen_recuento.para_compartir) + "</pre></details>" +
+        "<details id='recuento-completo'><summary>Ver el recuento local con las combinaciones por documento</summary>" +
         "<pre id='recuento-texto'>" + escapar(datos.recuento) + "</pre></details>" +
         "<a class='volver-informe' href='#titulo-informe'>↑ Volver al resultado</a>" +
         "<p class='dudas'>¿Dudas sobre el informe o sobre algo en concreto? " +
@@ -2310,9 +2328,6 @@ function pintarInforme(datos) {
     conExplicacion = casilla.checked;
     $("documentos").innerHTML = pintarDocumentos(datos);
   });
-  if (limitePerfil && datos.recuento) {
-    $("recuento-texto").prepend(limitePerfil + "\n\n");
-  }
   pintarLectura();
   if (!$("herramienta").hidden && ($("herramienta").contains(document.activeElement) ||
       document.activeElement === document.body)) {
@@ -2330,8 +2345,10 @@ function copiarRecuento() {
 }
 
 function copiarTextoDelInforme(nombre) {
-  const origen = $(nombre + "-texto");
-  const desplegable = $(nombre + "-completo");
+  // El portapapeles y la selección manual comparten la misma vista reducida.
+  const vista = nombre === "recuento" ? "copia" : nombre;
+  const origen = $(vista + "-texto");
+  const desplegable = $(vista + "-completo");
   const estado = $(nombre + "-copiado");
   const texto = origen.textContent;
   const dice = (frase) => { estado.textContent = frase; };
@@ -2418,7 +2435,7 @@ function ocuparse(si) {
 
 // `aclaracion` va encima del informe, como la de las muestras: de dónde sale
 // lo que se ha leído, cuando no es un fichero sin más.
-async function soltar(ficheros, aclaracion = "", ejemplo = "") {
+async function soltar(ficheros, aclaracion = "", ejemplo = "", espana = $("controles-espanoles").checked) {
   const cuantos = ejemplo ? 1 : ficheros.length;
   if (!cuantos) return;
   if (leyendo) {
@@ -2448,7 +2465,7 @@ async function soltar(ficheros, aclaracion = "", ejemplo = "") {
           plural(cuantos, "archivo", "archivos") + " en espera.") + "</p></div>";
       await empezar();
       if (!listo) {
-        reintentarEntrada = () => soltar(ficheros, aclaracion, ejemplo);
+        reintentarEntrada = () => soltar(ficheros, aclaracion, ejemplo, espana);
         $("informe").innerHTML =
           "<div class='veredicto no'><h3>No se ha podido validar</h3>" +
           "<p>El validador no llegó a arrancar. Pulsa <b>Reintentar</b> para preparar esta misma entrada.</p></div>";
@@ -2468,7 +2485,8 @@ async function soltar(ficheros, aclaracion = "", ejemplo = "") {
         ? "Van " + enMiles(hechas) + " de " + total + "."
         : "Terminada la lectura. Preparando el informe.";
     };
-    pintarInforme(await (ejemplo ? Glosa.validarEjemplo(ejemplo) : Glosa.validar(ficheros, avance)));
+    if (!ejemplo) $("controles-espanoles").checked = false;
+    pintarInforme(await (ejemplo ? Glosa.validarEjemplo(ejemplo) : Glosa.validar(ficheros, avance, espana)));
     if (aclaracion) $("informe").insertAdjacentHTML("afterbegin", aclaracion);
     llevarFoco($("titulo-informe"), true);
   } catch (error) {
@@ -2629,6 +2647,13 @@ operacion.addEventListener("submit", (evento) => {
   const nacional = !indeterminado && origen === destino;
   const titulo = nacional ? origen : origen + " y " + destino;
   $("operacion-elegida").textContent = indeterminado ? "Pruebas con el país por confirmar" : "Pruebas para " + titulo;
+  // El primer selector identifica al usuario, que también puede ser el receptor.
+  const parte = pais => pais === "No lo sé" ? "país por confirmar" : pais;
+  const aqui = parte(origen), alli = parte(destino);
+  $("partes-operacion").textContent = papel === "ambas"
+    ? "Emites y recibes desde " + aqui + ". La otra parte opera desde " + alli + "."
+    : "Emisor (" + (papel === "emitir" ? aqui : alli) + ") · Receptor (" +
+      (papel === "emitir" ? alli : aqui) + ")";
   $("limite-territorial").textContent = indeterminado
     ? "Confirma qué establecimientos intervienen. Mientras tanto, puedes hacer estas pruebas generales."
     : nacional && origen === "España"
@@ -2646,7 +2671,8 @@ operacion.addEventListener("submit", (evento) => {
     "Enviar el ejemplo por el canal de pruebas y localizar la respuesta de cada factura."
   ]);
   if (papel !== "emitir") anadirPasos("Para recibir", [
-    "Pedir al proveedor un ejemplo con datos inventados y confirmar la versión del formato.",
+    "Confirmar con el proveedor el formato, la versión, el perfil y el canal de recepción.",
+    "Pedir al proveedor un ejemplo con datos inventados.",
     "Importar el archivo y comparar las líneas, los impuestos y el total con el original.",
     "Ensayar un rechazo y comprobar cómo se informa del motivo al emisor."
   ]);
@@ -2658,6 +2684,7 @@ function editarOperacion() {
   $("lista-preparacion").hidden = true;
   $("pasos").replaceChildren();
   $("operacion-elegida").textContent = "";
+  $("partes-operacion").textContent = "";
   $("limite-territorial").textContent = "";
   operacion.hidden = false;
   $("origen").focus();

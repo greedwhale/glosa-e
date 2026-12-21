@@ -117,7 +117,8 @@ FACTURAE = """<?xml version="1.0" encoding="UTF-8"?>
   <FileHeader><SchemaVersion>3.2</SchemaVersion></FileHeader>
   <Parties><SellerParty><TaxIdentification>
     <TaxIdentificationNumber>{nif}</TaxIdentificationNumber>
-  </TaxIdentification></SellerParty></Parties>
+  </TaxIdentification><Individual><AddressInSpain><CountryCode>ESP</CountryCode>
+  </AddressInSpain></Individual></SellerParty></Parties>
   <Invoices>
     <Invoice>
       <InvoiceHeader><InvoiceNumber>{primera}</InvoiceNumber></InvoiceHeader>
@@ -651,17 +652,13 @@ class TestAQuienLeAplicaElReglamentoEspanol:
         informe = factura.validar(ubl(nif="NL820098395B01", pais=None), hoy=HOY)
         assert "CU-01" not in codigos(informe)
 
-    def test_sin_pais_y_sin_prefijo_se_da_por_espaniola(self):
-        """No saber no puede ser excusa para no mirar.
-
-        Callarse las reglas por un dato que falta seria dar por revisado lo que
-        nadie ha comprobado, que es peor que una queja de mas.
-        """
+    def test_sin_pais_y_sin_prefijo_se_explica_el_limite(self):
         informe = factura.validar(ubl(nif="B12345670", pais=None), hoy=HOY)
-        assert "CU-01" in codigos(informe, ERROR)
+        assert "CU-01" not in codigos(informe)
+        assert "BR-09" in codigos(informe, ERROR)
+        assert "falta el país del emisor" in informe.detalle()
 
-    def test_facturae_siempre_es_espaniola(self):
-        """Es el formato nacional: no hace falta preguntarle de donde es."""
+    def test_facturae_con_emisor_espanol(self):
         informe = factura.validar(facturae(nif=NIF_MALO), hoy=HOY)
         assert "CU-01" in codigos(informe, ERROR)
 

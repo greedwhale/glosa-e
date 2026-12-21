@@ -131,6 +131,7 @@ from datetime import date
 from validador import cifras, cius_es, nif, qr_fiscal
 from validador.codigo_unico import leer_fecha, limpiar_nif
 from validador.en16931 import _UNCL1001
+from validador import perfiles
 from validador.formato import (
     MARCADOR_CIUS_ES,
     NOMBRA_A_LA_AEAT,
@@ -334,7 +335,7 @@ if PROCESO_DE_LA_ORDEN != "urn:aeat:names:specification:ubl:schema:profile:B2B":
 # Los del borrador de abril. No salen de la tabla, y por eso van escritos a
 # mano: el borrador no está en el BOE. Se reconocen para decir qué son en vez
 # de tratarlos como cualquier otro valor equivocado.
-ESPECIFICACION_DEL_BORRADOR = "urn:cen.eu:en16931:2026#compliant#urn:aeat.es:CIUS-ES-SPFE:1.0.0"
+ESPECIFICACION_DEL_BORRADOR = perfiles.BORRADOR
 PROCESO_DEL_BORRADOR = "urn:aeat:names:specification:ubl:schema:B2B"
 # El esquema de los calificadores de abril, con «ubl:», que la orden quitó. Un
 # BG-24 escrito con él no es de la lista L10, y del QR se dice (ver `_qr`).
@@ -941,9 +942,14 @@ def declara_el_cius(deteccion) -> bool:
     return bool(deteccion) and declara_la_solucion_publica(deteccion.perfil)
 
 
-def reglas(raiz, deteccion) -> list[Incidencia]:
+def reglas(raiz, deteccion, identificacion=None, *, seleccion=None) -> list[Incidencia]:
     """Las reglas del anexo I, sobre un documento que declara la solución pública."""
-    if not declara_el_cius(deteccion):
+    seleccion = seleccion or perfiles.seleccionar(raiz, deteccion, identificacion)
+    if seleccion.limite:
+        return []
+    if not perfiles.es_anexo(seleccion.declaracion):
+        if declara_el_cius(deteccion) and deteccion.familia == UBL:
+            return _especificacion(deteccion.perfil)
         return _de_la_aeat_sin_reconocer(deteccion)
     if deteccion.familia in RESPUESTAS:
         # El anexo I mide facturas. Una respuesta puede llevar el mismo
@@ -992,6 +998,18 @@ def reglas(raiz, deteccion) -> list[Incidencia]:
             )
         ]
 
+    if seleccion.anexo is None:
+        return _de_la_aeat_sin_reconocer(deteccion)
+    if identificacion is None:
+        # La entrada independiente puede recibir una raíz sin lectura previa.
+        especificacion = _valor(raiz, SINTAXIS_UBL.perfil)
+        proceso = _valor(raiz, "./cbc:ProfileID")
+    else:
+        # _valor toma el primer texto no vacío, incluso tras un campo vacío.
+        especificacion = next((d.normalizado for d in identificacion.especificaciones
+                               if d.normalizado), "")
+        proceso = next((d.normalizado for d in identificacion.procesos if d.normalizado), "")
+
     incidencias = [
         # La nota dice con qué se ha medido y qué no. «Ninguna queja» no quiere
         # decir «cumple la orden», y lo que falta va entero: lo que todavía no
@@ -1011,11 +1029,13 @@ def reglas(raiz, deteccion) -> list[Incidencia]:
             f"{_lo_que_no_se_puede()}. Que no salga ninguna queja no quiere "
             "decir que la factura cumpla la orden.",
             campo="Identificador de especificación",
-            encontrado=_valor(raiz, SINTAXIS_UBL.perfil),
+            encontrado=especificacion,
         )
     ]
+    incidencias.extend(_especificacion(especificacion))
+    incidencias.extend(_proceso(proceso))
     for regla in (
-        _especificacion, _proceso, _copia, _tipo_de_factura, _rectificativa,
+        _copia, _tipo_de_factura, _rectificativa,
         _moneda_del_iva, _importe_pagado, _fecha_de_pago, _nif, _registro_legal,
         _prefijo_del_nif, _direcciones, _tipo_de_impuesto, _tercero,
         _facturas_referenciadas, _motivos, _categorias, _tipo_del_desglose,
@@ -1059,7 +1079,7 @@ def _de_la_aeat_sin_reconocer(deteccion) -> list[Incidencia]:
     ]
 
 
-def _especificacion(raiz) -> list[Incidencia]:
+def _especificacion(declarado: str) -> list[Incidencia]:
     """BT-24: el valor entero que fija la orden.
 
     Al revés que hasta el 11-10-2026, cuando el que se pedía era el del
@@ -1067,7 +1087,6 @@ def _especificacion(raiz) -> list[Incidencia]:
     de abril ya no vale, y el mensaje dice de dónde sale para que quien lo
     escribió sepa qué cambiar.
     """
-    declarado = _valor(raiz, SINTAXIS_UBL.perfil)
     if declarado == ESPECIFICACION:
         return []
     if declarado == ESPECIFICACION_DEL_BORRADOR:
@@ -1091,13 +1110,12 @@ def _especificacion(raiz) -> list[Incidencia]:
     ]
 
 
-def _proceso(raiz) -> list[Incidencia]:
+def _proceso(declarado: str) -> list[Incidencia]:
     """BT-23: opcional en la norma, obligatorio y con valor fijo en la orden.
 
     `cbc:ProfileID` es donde la vinculación UBL escribe BT-23; `SINTAXIS_UBL`
     no lo lleva porque ninguna regla europea lo miraba.
     """
-    declarado = _valor(raiz, "./cbc:ProfileID")
     if declarado == PROCESO:
         return []
     if declarado == PROCESO_DE_LA_ORDEN:
@@ -2211,21 +2229,7 @@ def _exenciones(raiz) -> list[Incidencia]:
     ]
 
 
-def _se_mide_con_el_anexo(raiz, deteccion) -> bool:
-    """Si a esta factura se le aplican las reglas del anexo, y no solo la queja de ser otra cosa.
-
-    Hace falta las tres cosas: que declare la solución pública, que sea UBL y
-    que sea una factura (`Invoice`). Un abono declara lo mismo y es UBL, pero
-    `reglas` se para en él con SPFE-TIPO-DE-FACTURA y no le mide nada más del
-    anexo. Las dos funciones de abajo miraban solo las dos primeras, y el
-    abono recibía la L4 de la orden sin la NOTA que lo dice: lo vio la
-    revisión del 07-10-2026, antes de publicar.
-    """
-    return (declara_el_cius(deteccion) and deteccion.familia == UBL
-            and raiz is not None and raiz.xpath("local-name()") == "Invoice")
-
-
-def categorias_que_la_norma_no_tiene(raiz, deteccion) -> frozenset[str]:
+def categorias_que_la_norma_no_tiene(raiz, deteccion, seleccion=None) -> frozenset[str]:
     """Las categorías de la L4 de la orden que la lista de 2017 no tiene.
 
     Solo para una factura UBL que declara la solución pública: a esa se le
@@ -2234,14 +2238,14 @@ def categorias_que_la_norma_no_tiene(raiz, deteccion) -> frozenset[str]:
     usar una que la orden admite. A cualquier otra, nada: fuera de la
     solución pública rige la lista de la norma, como decidió el titular el
     11-10-2026. Al abono, tampoco: no se le mide con el anexo
-    (`_se_mide_con_el_anexo`).
+    (`perfiles.seleccionar`).
     """
-    if not _se_mide_con_el_anexo(raiz, deteccion):
+    if not (seleccion or perfiles.seleccionar(raiz, deteccion)).amplia("L4"):
         return frozenset()
     return _L4_QUE_LA_NORMA_NO_TIENE
 
 
-def bt47_de_la_orden(raiz, deteccion) -> tuple[str, ...]:
+def bt47_de_la_orden(raiz, deteccion, seleccion=None) -> tuple[str, ...]:
     """Dónde pone la orden el registro del comprador (BT-47), si es de la solución pública.
 
     La fila BT-47 de la orden lo pone en un `cac:PartyTaxScheme` con «LOC» y el
@@ -2260,7 +2264,7 @@ def bt47_de_la_orden(raiz, deteccion) -> tuple[str, ...]:
     en SPFE-NIF y al comprador por no identificado en BR-AE-02, en el mismo
     informe: lo vio la revisión del 07-10-2026, antes de publicar.
     """
-    if not _se_mide_con_el_anexo(raiz, deteccion):
+    if not (seleccion or perfiles.seleccionar(raiz, deteccion)).amplia("BT-47"):
         return ()
     return (f"{_ESQUEMAS_DEL_COMPRADOR}"
             f"[normalize-space(cac:TaxScheme/cbc:ID)='{_IMPUESTO_LOCAL}']"
@@ -3150,7 +3154,7 @@ def _total_a_pagar(raiz) -> list[Incidencia]:
 
     El anexo suma al total a pagar los importes de BT-179, que no tienen ruta.
     BR-CO-16, que es de la edición de 2017, no los conoce y daba por mal una
-    factura bien hecha. `factura._SOBRA_SI` lo quita cuando sale esta queja,
+    factura bien hecha. `perfiles.Seleccion` lo sustituye cuando sale esta queja,
     sea nota o aviso.
 
     Con las retenciones sí hay cifra: la orden define el BT-179 de su grupo y

@@ -43,7 +43,7 @@ def _cuerpo(codigo: str, cabecera: str) -> str:
 class TestSeVeComoVa:
     def test_soltar_pasa_el_avance(self):
         cuerpo = _cuerpo(_pagina(), "async function soltar(")
-        assert "Glosa.validar(ficheros, avance)" in cuerpo, (
+        assert "Glosa.validar(ficheros, avance, espana)" in cuerpo, (
             "soltar ya no le pasa el avance a la validación: la página vuelve "
             "a quedarse quieta sin decir cómo va")
         assert "id='leyendo-cuantas' role='status'" in cuerpo

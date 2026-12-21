@@ -33,9 +33,9 @@ from decimal import Decimal
 from lxml import etree
 
 from validador import (
-    cifras, decimales, edifact, iva, listas_de_codigos, modelo, normas)
+    cifras, decimales, edifact, iva, listas_de_codigos, modelo, normas, perfiles)
 from validador.formato import (
-    FACTURAE, NOMBRA_A_LA_AEAT, RESPUESTAS, como_texto, detectar, parser)
+    FACTURAE, NOMBRA_A_LA_AEAT, RESPUESTAS, como_texto, leer)
 from validador.incidencias import AVISO, ERROR, NOTA, Incidencia, Informe
 from validador.sintaxis import (
     NS_CII,
@@ -913,7 +913,7 @@ def nombre_del_perfil(perfil: str) -> str | None:
     )
 
 
-def _perfil_no_medido(deteccion, sintaxis) -> list[Incidencia]:
+def _perfil_no_medido(deteccion, sintaxis, seleccion) -> list[Incidencia]:
     """La factura declara una especificación que añade reglas a la norma, y
     esas reglas aquí no se miden.
 
@@ -937,12 +937,27 @@ def _perfil_no_medido(deteccion, sintaxis) -> list[Incidencia]:
     solución pública sí se mide (`solucion_publica`), y un tercero de la AEAT
     ya tiene su aviso, SPFE-ESPECIFICACION.
     """
+    if seleccion.limite:
+        return [Incidencia(
+            "PERFIL-NO-MEDIDO", NOTA,
+            f"{seleccion.limite}. Se mantienen las comprobaciones comunes "
+            "sin aplicar las reglas específicas del perfil.",
+            campo=f"Identificador de especificación ({sintaxis.nombre_perfil})")]
+    if seleccion.comun or seleccion.anexo:
+        return []
     perfil = (deteccion.perfil or "").strip()
     if not deteccion.conforme_en16931 or NOMBRA_A_LA_AEAT in perfil:
         return []
     extension = "#conformant#" in perfil
     if not extension and "#compliant#" not in perfil:
-        return []
+        if not perfil:
+            return []
+        return [Incidencia(
+            "PERFIL-NO-MEDIDO", NOTA,
+            "El identificador de especificación no coincide con un perfil admitido. "
+            "Solo se aplican las comprobaciones comunes de EN 16931 para esta especificación.",
+            campo=f"Identificador de especificación ({sintaxis.nombre_perfil})",
+            encontrado=perfil)]
     nombre = nombre_del_perfil(perfil)
     norma = (f"la norma europea (las reglas EN 16931 de la versión "
              f"{normas.VERSION_DE_LA_EN16931} del CEN)")
@@ -982,9 +997,9 @@ def sintaxis_de_factura(deteccion) -> Sintaxis | None:
     return SINTAXIS.get(deteccion.familia or "")
 
 
-def reglas(raiz, deteccion, espanola: bool = True,
+def reglas(raiz, deteccion, espanola: bool | None = None,
            categorias_de_mas: frozenset[str] = frozenset(),
-           comprador_registro_de_mas: tuple[str, ...] = ()) -> list[Incidencia]:
+           comprador_registro_de_mas: tuple[str, ...] = (), *, seleccion=None) -> list[Incidencia]:
     """Las reglas EN 16931 sobre un documento ya parseado.
 
     Separado de `validar` para que el orquestador pueda pasar el mismo árbol a
@@ -1009,6 +1024,9 @@ def reglas(raiz, deteccion, espanola: bool = True,
         # antes del mapa a propósito: si algún día `SINTAXIS` gana una clave
         # que la nombre, esto tiene que seguir contestando «no me toca».
         return []
+    if espanola is None:
+        from validador import contexto
+        espanola = contexto.resolver(raiz, deteccion).espana
     sintaxis = sintaxis_de_factura(deteccion)
     if sintaxis is None:
         # La lista sale del mapa y no de la memoria. Escrita a mano decía «UBL
@@ -1051,7 +1069,9 @@ def reglas(raiz, deteccion, espanola: bool = True,
         return _reglas_facturae(raiz, sintaxis, espanola)
 
     incidencias: list[Incidencia] = []
-    if not deteccion.conforme_en16931 and deteccion.perfil:
+    if seleccion is None:
+        seleccion = perfiles.seleccionar(raiz, deteccion)
+    if not deteccion.conforme_en16931 and deteccion.perfil and not seleccion.limite:
         # Esto se llamó BR-01 hasta el 13-09-2026, y BR-01 no dice esto: pide
         # que el identificador de especificación **esté**, no que nombre a la
         # EN 16931. Las pruebas oficiales dan por bueno un `123`. Que no la
@@ -1070,7 +1090,7 @@ def reglas(raiz, deteccion, espanola: bool = True,
                 encontrado=deteccion.perfil or "(falta)",
             )
         )
-    incidencias.extend(_perfil_no_medido(deteccion, sintaxis))
+    incidencias.extend(_perfil_no_medido(deteccion, sintaxis, seleccion))
 
     incidencias.extend(_reglas_obligatorios(raiz, sintaxis))
     incidencias.extend(_regla_tipo_de_documento(raiz, sintaxis))
@@ -1161,16 +1181,20 @@ def _reglas_facturae(raiz, sintaxis: Sintaxis, espanola: bool) -> list[Incidenci
 
 def validar(datos: bytes | str) -> Informe:
     """Valida una factura contra las reglas de negocio implementadas."""
-    deteccion = detectar(datos)
+    lectura = leer(datos)
+    deteccion = lectura.deteccion
     informe = Informe(deteccion=deteccion)
     if not deteccion:
         return informe
 
-    raiz = None
-    if deteccion.familia in SINTAXIS:
-        if isinstance(datos, str):
-            datos = datos.encode("utf-8")
-        raiz, _ = edifact.arbol(datos, deteccion)
+    raiz = lectura.raiz if deteccion.familia in SINTAXIS else None
+    if deteccion.familia in SINTAXIS and raiz is None:
+        plano = datos.encode("utf-8") if isinstance(datos, str) else datos
+        raiz, _ = edifact.completar(plano, lectura)
 
-    informe.incidencias.extend(reglas(raiz, deteccion))
+    from validador import contexto
+    ambito = contexto.resolver(raiz, deteccion, lectura.identificacion)
+    seleccion = perfiles.seleccionar(raiz, deteccion, lectura.identificacion)
+    informe.incidencias.extend(reglas(raiz, deteccion, espanola=ambito.espana,
+                                     seleccion=seleccion))
     return informe

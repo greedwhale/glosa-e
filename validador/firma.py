@@ -1957,7 +1957,7 @@ def reglas(
     también los necesita para la línea de estado— y así se comprueba una vez en
     lugar de dos. Sin él se hacen aquí, que es como lo llaman las pruebas.
 
-    `espanola` es si al documento le aplica el RD 238/2026, y decide la nota
+    `espanola` indica si se seleccionaron controles españoles y decide la nota
     del art. 7.3 (`FIRMA-POR-FUERA`). Es obligatorio y sin valor por defecto a
     propósito: callar por defecto dejaría sin la nota a las facturas españolas
     el día que alguien llame sin pasarlo, y hablar por defecto se la pondría a

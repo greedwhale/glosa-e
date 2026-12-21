@@ -43,7 +43,7 @@ from validador.formato import (
     RESPUESTA,
     RESPUESTAS,
     UBL,
-    detectar,
+    leer,
     entidades_sin_resolver,
     parser,
 )
@@ -899,7 +899,7 @@ def _documento_a_validar(raiz, deteccion):
     return raiz.getroottree()
 
 
-def _version_que_si_vale(arbol, deteccion, catalogo: Catalogo) -> str | None:
+def _version_que_si_vale(arbol, deteccion, catalogo: Catalogo, aplicados=None) -> str | None:
     """La primera versión de UBL posterior a la declarada con la que el documento pasa.
 
     Una factura que declara UBL 2.1 y usa `CollectionInvoiceLine`, que solo
@@ -924,8 +924,12 @@ def _version_que_si_vale(arbol, deteccion, catalogo: Catalogo) -> str | None:
         ruta = catalogo.indice.get(
             _nombres_esperados(replace(deteccion, version=version))[0])
         esquema = None if ruta is None else catalogo._compilar(ruta)
-        if esquema is not None and esquema.validate(arbol):
-            return version
+        if esquema is not None:
+            pasa = esquema.validate(arbol)
+            if aplicados is not None:
+                aplicados.append((ruta.name, pasa))
+            if pasa:
+                return version
     return None
 
 
@@ -985,7 +989,7 @@ def _otra_version(deteccion, version: str, incidencias: list[Incidencia]) -> Inc
     )
 
 
-def reglas(raiz, deteccion, catalogo: Catalogo | None = None) -> list[Incidencia]:
+def reglas(raiz, deteccion, catalogo: Catalogo | None = None, *, aplicados=None) -> list[Incidencia]:
     """Comprueba la forma de un documento ya parseado contra su esquema."""
     if raiz is None or not deteccion:
         return []
@@ -1073,12 +1077,17 @@ def reglas(raiz, deteccion, catalogo: Catalogo | None = None) -> list[Incidencia
         return []
 
     arbol = _documento_a_validar(raiz, deteccion)
-    if esquema.validate(arbol):
+    pasa = esquema.validate(arbol)
+    if aplicados is not None:
+        # El catálogo puede haber elegido una versión posterior. Registrar
+        # la utilizada, sin confundirla con las pruebas de diagnóstico.
+        aplicados.append((catalogo.ruta_para(deteccion).name, pasa))
+    if pasa:
         return []
 
     fallos = list(esquema.error_log)
     incidencias = [traducir(entrada, arbol) for entrada in fallos[:TOPE_INCIDENCIAS]]
-    if (version := _version_que_si_vale(arbol, deteccion, catalogo)) is not None:
+    if (version := _version_que_si_vale(arbol, deteccion, catalogo, aplicados)) is not None:
         return [_otra_version(deteccion, version, incidencias)]
     if len(fallos) > TOPE_INCIDENCIAS:
         incidencias.append(
@@ -1097,16 +1106,11 @@ def reglas(raiz, deteccion, catalogo: Catalogo | None = None) -> list[Incidencia
 
 def validar(datos: bytes | str, catalogo: Catalogo | None = None) -> Informe:
     """Comprueba la forma de un documento contra su esquema oficial."""
-    deteccion = detectar(datos)
+    lectura = leer(datos)
+    deteccion, raiz = lectura.deteccion, lectura.raiz
     informe = Informe(deteccion=deteccion)
-    if not deteccion:
-        return informe
-    if isinstance(datos, str):
-        datos = datos.encode("utf-8")
-    try:
-        raiz = etree.fromstring(datos, parser=parser())
-    except etree.XMLSyntaxError:
-        return informe  # no es XML; EDIFACT no tiene esquema que valga
+    if raiz is None:
+        return informe  # incluye EDIFACT plano, sin esquema XML
     informe.incidencias.extend(reglas(raiz, deteccion, catalogo))
     if deteccion.familia in RESPUESTAS:
         # Lo mismo que `factura.validar`: sin esto, esta función, que es la de

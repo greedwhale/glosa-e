@@ -1,7 +1,6 @@
 """Controles de ámbito territorial y de perfiles con facturas UBL sintéticas.
 
-Los fallos conocidos tienen una expectativa estricta y se pueden reproducir
-con --runxfail. Al resolver uno, quitar su marca y conservar la prueba.
+H07 y H08 se comprueban sin excepciones en cada ejecución.
 """
 from datetime import date
 from pathlib import Path
@@ -23,10 +22,6 @@ CONTRADICTORIO = ("ES", "ES", "DE123456789")
 NACIONAL = ("ES", "ES", "ESB12345674")
 EXTRANJERO = ("DE", "ES", "DE123456789")
 FILTROS = [(), ("--recuento",), ("--solo-errores",), ("--solo-errores", "--recuento")]
-PENDIENTE_PAIS = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="Se aplican controles españoles sin país fiable")
-PENDIENTE_PERFIL = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="Solo errores oculta el límite del perfil")
 
 
 def ubl(partes=NACIONAL, *, numero="F-1", perfil=BASE):
@@ -93,7 +88,6 @@ def test_controles_nacionales_en_un_lote_mixto(tmp_path):
     assert duplicados == [("prueba-0.xml", "prueba-3.xml")]
 
 
-@PENDIENTE_PAIS
 @pytest.mark.parametrize("partes", [SIN_PAIS, SIN_PAIS_EMISOR, CONTRADICTORIO],
                          ids=["sin-paises", "sin-pais-emisor", "pais-y-prefijo"])
 @pytest.mark.parametrize("en_lote", [False, True], ids=["documento", "lote"])
@@ -106,10 +100,11 @@ def test_sin_contexto_claro_no_se_presupone_espana(tmp_path, partes, en_lote):
         informe = factura.validar(datos, hoy=HOY)
     aplicadas = codigos(informe.incidencias) & {"CU-01", "FIRMA-POR-FUERA"}
     assert (informe.codigo_unico_comprobado, aplicadas) == (False, set())
+    motivo = "discordantes" if partes == CONTRADICTORIO else "falta el país"
+    assert motivo in factura.alcance_de_factura(informe)["sin_comprobar"]
+    assert motivo in informe.detalle()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="El cruce de duplicados también presupone España")
 def test_dos_documentos_sin_pais_no_generan_un_duplicado_espanol(tmp_path):
     datos = ubl(SIN_PAIS)
     lote = factura.validar_lote(archivos(tmp_path, datos, datos), hoy=HOY)
@@ -156,6 +151,7 @@ def test_la_consola_clasica_conserva_el_estado_y_los_errores(tmp_path, capsys, f
     estado, texto = ejecutar([base, peppol, otro, sin_pais], filtros, capsys)
     assert estado == 1
     assert all(c in texto for c in ("BR-09", "BR-11", "BR-CO-09"))
+    assert "falta el país del emisor" in texto
     estado, texto = ejecutar([base, peppol, roto, pedido], filtros, capsys)
     assert estado == 1
     assert "sin comprobar" in texto.lower()
@@ -163,10 +159,7 @@ def test_la_consola_clasica_conserva_el_estado_y_los_errores(tmp_path, capsys, f
 
 @pytest.mark.parametrize("perfiles", [(PEPPOL,), (OTRO,), (BASE, PEPPOL, OTRO)],
                          ids=["peppol", "desconocido", "mixto"])
-@pytest.mark.parametrize("filtros", [
-    pytest.param(opciones, marks=PENDIENTE_PERFIL if "--solo-errores" in opciones else ())
-    for opciones in FILTROS
-], ids=["detalle", "recuento", "errores", "ambos"])
+@pytest.mark.parametrize("filtros", FILTROS, ids=["detalle", "recuento", "errores", "ambos"])
 def test_los_filtros_conservan_el_limite_del_perfil(tmp_path, capsys, perfiles, filtros):
     rutas = archivos(tmp_path, *(ubl(numero=f"F-{n}", perfil=p) for n, p in enumerate(perfiles)))
     _, texto = ejecutar(rutas, filtros, capsys)

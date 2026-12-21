@@ -1728,7 +1728,7 @@ def reglas(raiz, sintaxis: Sintaxis, espanola: bool = True,
            comprador_registro_de_mas: tuple[str, ...] = ()) -> list[Incidencia]:
     """Todas las comprobaciones de IVA sobre un documento ya parseado.
 
-    `espanola` dice si el documento está sujeto a la facturación española. Solo
+    `espanola` indica si se seleccionaron los controles españoles. Solo
     afecta a `IVA-TIPO`, que compara contra los tipos vigentes en España y no
     significa nada sobre una factura danesa. Por defecto sí, porque para eso
     existe esta herramienta y porque llamar a `reglas` sin decir nada no puede

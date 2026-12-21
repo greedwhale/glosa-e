@@ -46,17 +46,14 @@ from datetime import date, datetime
 
 from lxml import etree
 
-from validador import cifras, edifact, nif
-from validador import paises
+from validador import cifras, contexto, nif
 from validador.formato import (
     CII,
-    EDIFACT,
     FACTURAE,
     RESPUESTAS,
     UBL,
     como_texto,
-    detectar,
-    parser,
+    leer,
 )
 from validador.firma import factura_leida
 from validador.incidencias import AVISO, ERROR, Incidencia, Informe
@@ -829,73 +826,9 @@ def _extraer_cii(raiz) -> list[CodigoUnico]:
     return [CodigoUnico(limpiar_nif(texto), numero, fecha)]
 
 
-# --- ¿A esta factura le aplica el reglamento español? -----------------------
-
-# Donde dice cada sintaxis de que pais es quien emite. Facturae no aparece
-# porque es el formato nacional espaniol: si el documento es Facturae, la
-# respuesta ya la sabemos.
-_PAIS_DEL_EMISOR = {
-    UBL: ("Party", "PostalAddress", "Country", "IdentificationCode"),
-    CII: ("PostalTradeAddress", "CountryID"),
-}
-
-
 def pais_emisor(raiz, deteccion) -> str | None:
-    """Codigo de pais de quien emite la factura, o None si no se dice.
-
-    Se mira la direccion postal y no el prefijo del identificador fiscal,
-    porque el prefijo se lo pone quien quiere: hay facturas alemanas cuyo
-    numero de IVA viene sin `DE` delante.
-    """
-    if raiz is None or not deteccion:
-        return None
-    if deteccion.familia == FACTURAE:
-        # Antes aqui ponia `return "ES"` a secas, y el comentario de la tabla
-        # decia que Facturae no hacia falta "porque es el formato nacional
-        # espaniol". Es verdad que lo es, y no es verdad que su emisor sea
-        # siempre espaniol: el esquema oficial admite 235 paises en
-        # `CountryCode`, y un proveedor extranjero que factura a una
-        # administracion espaniola escribe el suyo. A esos se les estaban
-        # aplicando las reglas CU-* del RD 238/2026 sin mirar, que es
-        # exactamente el fallo grande que documenta HALLAZGOS.md: reglas
-        # espaniolas cayendo sobre facturas de fuera.
-        #
-        # Se lee `LegalEntity` y no `Individual` porque los dos cuelgan de
-        # `SellerParty` y solo hay uno de los dos; se prueban los dos sitios
-        # donde el esquema deja poner la direccion.
-        vendedor = _parte(raiz, FACTURAE, "vendedor")
-        if vendedor is None:
-            return None
-        for envoltorio in ("LegalEntity", "Individual"):
-            for donde in ("AddressInSpain", "OverseasAddress"):
-                escrito = _local(
-                    vendedor, envoltorio, donde, "CountryCode")
-                if escrito:
-                    # Se devuelve traducido o None: un `ZAR` que ISO ya
-                    # retiro no se convierte en Congo por nuestra cuenta.
-                    return paises.alpha2(escrito)
-        return None
-    if deteccion.familia == EDIFACT:
-        # EDIFACT no estaba en la tabla, así que esta función contestaba None
-        # para todas y `obligado_en_espania` las daba por españolas: a una
-        # factura alemana al 19 % le salía IVA-TIPO diciendo que ese tipo no
-        # está vigente en España. Es el hallazgo n.º 1 del proyecto —reglas
-        # españolas cayendo sobre facturas de fuera— volviendo por el cuarto
-        # formato, el único que no es XML y por eso no encaja en la tabla de
-        # rutas: el país del vendedor vive en el NAD del sobre y se lee con el
-        # mapa de sintaxis, como el resto de los campos de EDIFACT.
-        from validador import sintaxis
-
-        escrito = sintaxis.texto(
-            raiz, sintaxis.SINTAXIS_EDIFACT.vendedor_pais, sintaxis.SINTAXIS_EDIFACT
-        )
-        return escrito.strip().upper() if escrito else None
-    resto = _PAIS_DEL_EMISOR.get(deteccion.familia)
-    vendedor = _parte(raiz, deteccion.familia, "vendedor")
-    if resto is None or vendedor is None:
-        return None
-    encontrado = _local(vendedor, *resto)
-    return encontrado.strip().upper() if encontrado else None
+    """País postal del emisor, sin inferirlo del formato o del NIF."""
+    return contexto.resolver(raiz, deteccion).emisor.pais
 
 
 # Donde guarda cada sintaxis el identificador fiscal del receptor. Se prueban
@@ -920,14 +853,8 @@ def parece_de_fuera(documento: str | None) -> bool:
     dígitos, el NIE una letra y siete—, así que la pista no falla por el lado
     que importa, que es no medirle el dígito de control español a quien no lo
     tiene. `ES` se excluye porque ahí sí hay un NIF español debajo.
-
-    Esta misma pista la usa `obligado_en_espania`. Vive aquí para que las dos
-    la lean del mismo sitio: la primera vez que se escribió estaba solo en un
-    lado, y al copiarla al otro salió mal y una factura holandesa recibía la
-    queja igualmente.
     """
-    prefijo = nif.normalizar(documento or "")[:2]
-    return len(prefijo) == 2 and prefijo.isalpha() and prefijo != "ES"
+    return contexto.prefijo(documento) not in (None, "ES")
 
 
 def nif_receptor(raiz, deteccion) -> str | None:
@@ -957,7 +884,7 @@ def regla_nif_receptor(raiz, deteccion) -> list[Incidencia]:
     IVA soportado y devuelve la factura. Estaba entre los hallazgos de la
     auditoría precisamente porque no se comprobaba nunca.
 
-    Solo se mira cuando el documento está sujeto a la facturación española.
+    Se selecciona por el contexto de ambas partes.
     Medirle el dígito de control español a un identificador holandés es
     inventarse un error, que es exactamente lo que hacía CU-01 en 61 de 62
     facturas ajenas antes de acotarlo.
@@ -986,51 +913,8 @@ def regla_nif_receptor(raiz, deteccion) -> list[Incidencia]:
 
 
 def obligado_en_espania(raiz, deteccion) -> bool:
-    """Si a este documento le aplica el RD 238/2026.
-
-    El reglamento obliga a quien expide facturas **en España**. Una factura de
-    un proveedor holandés a un cliente español no está sujeta a él, y aplicarle
-    sus reglas es sencillamente inventarse errores: el dígito de control del
-    NIF español no lo pasa ningún identificador extranjero, porque no es su
-    algoritmo. En la primera prueba contra facturas ajenas esto saltó en 61 de
-    62 documentos, ninguno español.
-
-    Cuando el documento no dice de qué país es se mira el prefijo del
-    identificador fiscal, que es peor pista pero alguna es. Vale solo para
-    descartar: dos letras que no son `ES` delante de un identificador es un
-    número de IVA intracomunitario de otro país, y ningún NIF, NIE ni CIF
-    español empieza por dos letras seguidas.
-
-    Y si tampoco hay prefijo, se responde que sí. Es una herramienta para
-    facturación española y ese es el caso por defecto; callarse las reglas por
-    un dato que falta sería dar por revisado lo que no se ha mirado, que es
-    peor que una queja de más. Del país ausente ya se queja BR-09.
-    """
-    if raiz is None:
-        # De un documento que no se ha podido leer no se sabe de dónde es, y
-        # la respuesta por defecto es la de abajo: sí. Va explícito porque las
-        # ramas que siguen leen del árbol y sin esto reventaban con un
-        # AttributeError sobre None —visto al probar un EDIFACT con separadores
-        # propios, que se detecta como EDIFACT y no se llega a convertir—.
-        return True
-    pais = pais_emisor(raiz, deteccion)
-    if pais is not None:
-        return pais == "ES"
-    if deteccion.familia == EDIFACT:
-        # De EDIFACT no se sacan códigos únicos —el RD no se los pide— así que
-        # el repaso de abajo se quedaba sin nada que mirar y contestaba «sí».
-        # La pista que queda es la misma: el número de IVA del vendedor, que
-        # en EDIFACT va en el RFF+VA detrás de su NAD.
-        from validador import sintaxis
-
-        return not parece_de_fuera(
-            sintaxis.texto(
-                raiz, sintaxis.SINTAXIS_EDIFACT.vendedor_nif, sintaxis.SINTAXIS_EDIFACT
-            )
-        )
-    return not any(
-        parece_de_fuera(codigo.nif_emisor) for codigo in extraer_de(raiz, deteccion)
-    )
+    """Compatibilidad con la API anterior. Selecciona controles, no obligaciones."""
+    return contexto.resolver(raiz, deteccion).espana
 
 
 def extraer_de(raiz, deteccion) -> list[CodigoUnico]:
@@ -1052,19 +936,8 @@ def extraer(datos: bytes | str) -> list[CodigoUnico]:
     Devuelve una lista porque un fichero Facturae puede contener varias
     facturas. En UBL y CII siempre será cero o una.
     """
-    deteccion = detectar(datos)
-    if not deteccion:
-        return []
-    if isinstance(datos, str):
-        datos = datos.encode("utf-8")
-    # `arbol` y no `etree.fromstring`: un EDIFACT plano no es XML y esto
-    # reventaba con un error de sintaxis XML, que era verdad y no venía a
-    # cuento. Sacar el código único de un EDIFACT sigue dando cero —ahí no
-    # hay dónde escribirlo—, pero devolver cero no es lo mismo que reventar.
-    raiz, _ = edifact.arbol(datos, deteccion)
-    if raiz is None:
-        return []
-    return extraer_de(raiz, deteccion)
+    lectura = leer(datos)
+    return extraer_de(lectura.raiz, lectura.deteccion)
 
 
 def sin_codigo_unico() -> Incidencia:
@@ -1080,7 +953,8 @@ def sin_codigo_unico() -> Incidencia:
     )
 
 
-def reglas(raiz, deteccion, hoy: date | None = None) -> list[Incidencia]:
+def reglas(raiz, deteccion, hoy: date | None = None, *,
+           ambito: contexto.Contexto | None = None) -> list[Incidencia]:
     """Las reglas del codigo unico sobre un documento ya parseado.
 
     Incluye las de conjunto, porque un solo fichero Facturae puede traer
@@ -1088,9 +962,8 @@ def reglas(raiz, deteccion, hoy: date | None = None) -> list[Incidencia]:
     ficheros distintos esta `reglas_de_lote`, que el orquestador ejecuta una
     sola vez sobre el monton entero.
     """
-    if not obligado_en_espania(raiz, deteccion):
-        # Factura extranjera: el RD 238/2026 no le aplica. Las reglas europeas
-        # sí, y de esas se encarga `en16931`.
+    ambito = ambito or contexto.resolver(raiz, deteccion)
+    if not ambito.codigo_unico:
         return []
     codigos = extraer_de(raiz, deteccion)
     if not codigos:
@@ -1101,13 +974,15 @@ def reglas(raiz, deteccion, hoy: date | None = None) -> list[Incidencia]:
         return []
     incidencias = [i for codigo in codigos for i in revisar(codigo, hoy=hoy)]
     incidencias.extend(reglas_de_lote(codigos))
-    incidencias.extend(regla_nif_receptor(raiz, deteccion))
+    if ambito.nif_receptor:
+        incidencias.extend(regla_nif_receptor(raiz, deteccion))
     return incidencias
 
 
 def validar(datos: bytes | str, hoy: date | None = None) -> Informe:
     """Comprueba el código único de las facturas que contenga un documento."""
-    deteccion = detectar(datos)
+    lectura = leer(datos)
+    deteccion = lectura.deteccion
     informe = Informe(deteccion=deteccion)
     if not deteccion:
         return informe
@@ -1117,7 +992,7 @@ def validar(datos: bytes | str, hoy: date | None = None) -> Informe:
         # de factura», sobre un documento que no tiene por qué llevarlo.
         return informe
 
-    codigos = extraer(datos)
+    codigos = extraer_de(lectura.raiz, deteccion)
     if not codigos:
         informe.incidencias.append(sin_codigo_unico())
         return informe

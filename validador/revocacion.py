@@ -1119,6 +1119,7 @@ def reglas(
     respuestas_ocsp: list | None = None,
     sello=None,
     con_carpeta: bool = True,
+    estados=None,
 ) -> list[Incidencia]:
     """¿Anularon alguno de los certificados de esta cadena?
 
@@ -1157,6 +1158,10 @@ def reglas(
         por_lista = comprobar(hijo, padre, candidatas, cuando)
         por_ocsp = comprobar_ocsp(hijo, padre, respuestas, cuando) if respuestas else None
         veredicto = _juntar(por_lista, por_ocsp)
+        # El informe textual silencia los intermedios sin respuesta. La
+        # cobertura debe contarlos incluso cuando el firmante sí se comprobó.
+        if estados is not None:
+            estados.append(veredicto.estado)
 
         if veredicto.estado == "anulado":
             incidencias.append(

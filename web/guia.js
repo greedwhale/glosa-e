@@ -912,6 +912,7 @@
         nodo("p", "", ficha.texto));
       const paso = nodo("div", "paso-error");
       paso.append(nodo("b", "", "Qué revisar"), nodo("p", "", ficha.revision));
+      paso.append(nodo("p", "", "Después de corregir el dato en tu programa, genera el archivo de nuevo y vuelve a validarlo."));
       detalle.append(paso);
     } else {
       detalle.append(nodo("p", "procedencia", "España · Lista de la AEAT del " + datos.lista_aeat[0]));

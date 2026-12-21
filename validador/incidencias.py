@@ -97,6 +97,77 @@ class Incidencia:
         return self.texto()
 
 
+@dataclass(frozen=True, slots=True)
+class Comprobacion:
+    """Resultado de una capa. El estado y la gravedad son independientes."""
+
+    estado: str  # ejecutada, parcial, omitida, no aplica o fallo técnico
+    motivo: str = ""
+    version: str | None = None
+    resultado: str | None = None
+    codigos: tuple[str, ...] = ()
+
+    @property
+    def ejecutada(self) -> bool:
+        return self.estado in ("ejecutada", "parcial")
+
+
+@dataclass(frozen=True, slots=True)
+class Cobertura:
+    """Solo datos de ejecución. Sin árboles, certificados, rutas ni valores de campos."""
+
+    esquema: Comprobacion
+    contenido: Comprobacion
+    perfil: Comprobacion
+    nacionales: Comprobacion
+    firma: Comprobacion
+    cadena: Comprobacion
+    revocacion: Comprobacion
+    # Regla retirada, regla que la sustituye y gravedad de su resultado.
+    sustituciones: tuple[tuple[str, str, str], ...] = ()
+    # Nombre del XSD y resultado. Primero el principal, luego los de diagnóstico.
+    esquemas_aplicados: tuple[tuple[str, bool], ...] = ()
+    firmas_con_ancla: int = 0
+    # Solo el identificador registrado y seleccionado, nunca el valor XML libre.
+    perfil_comun: str | None = None
+
+    def capas(self):
+        return (("Esquema", self.esquema), ("Contenido", self.contenido),
+                ("Perfil", self.perfil), ("Controles nacionales", self.nacionales),
+                ("Firma integrada", self.firma), ("Cadena", self.cadena),
+                ("Revocación", self.revocacion))
+
+    def detalle(self) -> list[str]:
+        """Texto local de consola y navegador. Nunca se copia al recuento."""
+        filas = []
+        for nombre, capa in self.capas():
+            # Sin catálogo, el recordatorio va una sola vez por lote. Si
+            # falta un XSD concreto lo explica la incidencia de ese archivo.
+            motivo = "" if capa.motivo == "XSD-SIN-ESQUEMA" else capa.motivo
+            datos = (capa.estado, capa.version, capa.resultado, motivo)
+            filas.append(nombre + " · " + " · ".join(d for d in datos if d))
+        for origen, destino, gravedad in self.sustituciones:
+            filas.append(f"{origen} sustituida por {destino} ({gravedad})")
+        return filas
+
+    @property
+    def limite_perfil(self) -> str:
+        """Solo rótulos fijos. El identificador declarado puede contener datos privados."""
+        if self.perfil.estado == "parcial":
+            return "Comprobación parcial del anexo I (SPFE-ALCANCE)"
+        if self.perfil.estado != "omitida" or not self.contenido.ejecutada:
+            return ""
+        texto = "Reglas del perfil sin comprobar"
+        if "PERFIL-NO-MEDIDO" in self.perfil.codigos:
+            texto += " (PERFIL-NO-MEDIDO)"
+        return texto
+
+    @classmethod
+    def sin_documento(cls, motivo: str, *, fallo=False) -> Cobertura:
+        capa = Comprobacion("fallo técnico" if fallo else "omitida", motivo)
+        return cls(capa, capa, capa, capa, capa, capa, capa)
+
+
 @dataclass
 class Informe:
     """Resultado de validar un documento."""
@@ -128,6 +199,11 @@ class Informe:
     acuse: ResumenDelAcuse | None = None
     # También se registra cuando la comprobación no produce incidencias.
     codigo_unico_comprobado: bool = False
+    limite_territorial: str = ""
+    controles_solicitados: bool = False
+    # Las entradas de factura rellenan el registro. Una regla aislada no
+    # puede hablar en nombre de las otras capas.
+    cobertura: Cobertura | None = None
 
     @property
     def errores(self) -> list[Incidencia]:
@@ -212,6 +288,24 @@ class Informe:
             f"{f', {avisos}' if self.avisos else ''}."
         )
 
+    @property
+    def limite_perfil(self) -> str:
+        return self.cobertura.limite_perfil if self.cobertura else ""
+
+    def lineas_de_alcance(self) -> list[str]:
+        lineas = []
+        if not self.validado:
+            lineas.append("Archivo sin comprobar.")
+        if self.limite_perfil:
+            lineas.append(self.limite_perfil + ".")
+        if self.controles_solicitados:
+            lineas.append("Controles españoles por petición expresa.")
+        if self.limite_territorial:
+            lineas.append(f"Sin comprobar: {self.limite_territorial}.")
+        if self.cobertura and self.deteccion:
+            lineas.extend(self.cobertura.detalle())
+        return lineas
+
     def detalle(self, norma=None) -> str:
         """El informe entero. `norma` dice de qué reglamento sale cada queja.
 
@@ -222,7 +316,7 @@ class Informe:
         # lee antes que el juicio. Enterradas debajo de cuatro errores nadie
         # las vería, y son justo lo que hay que ver para saber si el resultado
         # significa algo.
-        lineas = [self.resumen()]
+        lineas = [self.resumen(), *self.lineas_de_alcance()]
         for incidencia in self.notas + self.errores + self.avisos:
             lineas.append("")
             lineas.append(incidencia.texto(norma(incidencia) if norma else None))

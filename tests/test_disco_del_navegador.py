@@ -107,7 +107,11 @@ class TestLoQueSeSueltaNoSeQueda:
         """
         codigo = _codigo()
         assert re.search(
-            r"try \{\s*\n\s*return JSON\.parse\(await pyodide\.runPythonAsync\(INFORME\)\);"
+            r"try \{\s*for \(const f of ficheros\) \{"
+            r"[^}]*rutas\.push\(destino\);\s*pyodide\.FS\.mkdirTree\(carpeta\);"
+            r"\s*pyodide\.FS\.writeFile\(destino, new Uint8Array\(await f\.arrayBuffer\(\)\)\);"
+            r"[^}]*\}\s*(?:pyodide\.globals\.set\([^;]+;\s*)+"
+            r"return JSON\.parse\(await pyodide\.runPythonAsync\(INFORME\)\);"
             r"\s*\n\s*\} finally \{\s*\n\s*borrarLoSoltado\(rutas\);", codigo
         ), "el borrado ya no está en el `finally` de la validación"
 

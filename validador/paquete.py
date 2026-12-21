@@ -57,7 +57,7 @@ from validador.cadena import (
     SUFIJO_DE_SELLOS,
     Almacen,
 )
-from validador import secciones
+from validador import perfiles, secciones
 from validador import (alojamiento, bitacora, cifras, estado_es, guia, novedades, pagina_incidencias,
                        tarjetas)
 from validador.codigos import codigos_del_paquete
@@ -109,6 +109,10 @@ class NoSeEmpaqueta(Exception):
     Al llegar la tercera, `EsquemaQueNoCompila`, se les puso raíz antes de
     que pasara lo mismo.
     """
+
+
+class PerfilesNoEmpaquetables(NoSeEmpaqueta):
+    """El registro no coincide con la cobertura comprobada."""
 
 
 class SinManifiesto(NoSeEmpaqueta):
@@ -206,6 +210,10 @@ def armar(
     dentro, para que las dos copias salgan de la misma vuelta y no puedan
     contar cosas distintas.
     """
+    try:
+        perfiles.comprobar()
+    except perfiles.RegistroInvalido as error:
+        raise PerfilesNoEmpaquetables(str(error)) from error
     destino = Path(destino)
     carpeta_esquemas = Path(esquemas)
     carpeta_anclas = Path(anclas)
@@ -385,6 +393,10 @@ class NoSeMonta(Exception):
     toda excepción de aquí o hereda de esta, o consta a propósito como de otra
     cosa.
     """
+
+
+class PerfilesNoMontables(NoSeMonta):
+    """El registro no coincide con la cobertura comprobada."""
 
 
 class SinPyodide(NoSeMonta):
@@ -1778,6 +1790,10 @@ def montar_sitio(
     """
     import shutil
 
+    try:
+        perfiles.comprobar()
+    except perfiles.RegistroInvalido as error:
+        raise PerfilesNoMontables(str(error)) from error
     destino = Path(destino)
     pagina, ruedas, ejemplos = Path(pagina), Path(ruedas), Path(ejemplos)
 

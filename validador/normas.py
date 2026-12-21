@@ -57,6 +57,9 @@ COMMIT_DE_LA_EN16931 = "6e35e0ab8b09eb183f7d84b282e24ef95f9f5715"
 # cardinalidades. No es uno ni otro a secas, y la frase dice los dos.
 ANEXO_I_DEL_BOE = "05-10-2026"
 ANEXO_I_DEL_PORTAL = "21-10-2026"
+# Referencia 2.5. La SPFE admite versiones anteriores si cumplen el
+# contenido mínimo (validaciones 0.1.0, §4.1). El XSD se elige por separado.
+VERSIONES_UBL_DEL_ANEXO = ("2.0", "2.1", "2.2", "2.3", "2.4", "2.5")
 ESPANOLA = "RD 238/2026"
 # El contenido mínimo de la solución pública. No es el real decreto: es el
 # anexo I de la Orden HAC/1028/2026. Hasta el 07-10-2026 la etiqueta decía

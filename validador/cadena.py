@@ -805,6 +805,7 @@ def reglas(
     respuestas_ocsp: list | None = None,
     sello=None,
     con_carpeta: bool = True,
+    estados=None,
 ) -> list[Incidencia]:
     """De quién es el certificado que firma, hasta donde se pueda saber.
 
@@ -909,6 +910,7 @@ def reglas(
             respuestas_ocsp=respuestas_ocsp,
             sello=sello,
             con_carpeta=con_carpeta,
+            estados=estados,
         )
     )
     return incidencias
@@ -1097,7 +1099,7 @@ def _anclas_sin_renovar(
 
 
 def reglas_de_documento(
-    raiz, deteccion, almacen: Almacen | None = None, listas=None, hoy=None
+    raiz, deteccion, almacen: Almacen | None = None, listas=None, hoy=None, *, estados=None
 ):
     """Lo mismo, sacando los certificados del documento.
 
@@ -1153,6 +1155,7 @@ def reglas_de_documento(
                 respuestas_ocsp=ocsp.respuestas_del_documento(una),
                 sello=acreditado[1] if acreditado else None,
                 con_carpeta=con_carpeta,
+                estados=estados,
             )
         )
     # Una vez por documento, no una por firma: es una propiedad del almacén,

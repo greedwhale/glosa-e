@@ -782,7 +782,8 @@ if "_c" not in globals():
 # pararse.
 _cede = globals().pop("_ceder", None)
 _marcha = factura.LoteEnMarcha(list(_rutas), catalogo=_c, almacen=_a,
-                               listas=_l, nombres=list(_nombres))
+                               listas=_l, nombres=list(_nombres),
+                               controles_espanoles=globals().pop("_espana", False))
 _desde = time.monotonic()
 for _hechas in _marcha:
     if _cede is not None and (_hechas == _marcha.total
@@ -812,6 +813,8 @@ for _camino, _informe, _nombre in _lote.nombrados:
     _docs.append({
         "nombre": _nombre,
         "resumen": _informe.resumen(),
+        "limite_perfil": _informe.limite_perfil,
+        "cobertura": _informe.cobertura.detalle() if _informe.cobertura and _informe.deteccion else [],
         "alcance_factura": factura.alcance_de_factura(_informe),
         "acuse": dataclasses.asdict(_informe.acuse) if _informe.acuse is not None else None,
         "conforme": _informe.conforme,
@@ -902,8 +905,8 @@ function enFila(faena) {
 // `avance(hechas, total)`, si se pasa, se llama cada decima de segundo
 // mientras dura: es lo que deja decir "van 1.200 de 3.000" en vez de una
 // pagina quieta.
-async function validar(ficheros, avance) {
-  return enFila(() => _validarAhora(ficheros, avance));
+async function validar(ficheros, avance, espana = false) {
+  return enFila(() => _validarAhora(ficheros, avance, espana));
 }
 
 // Lo que Python espera para seguir: se dice cuantas van y se suelta el hilo.
@@ -938,28 +941,30 @@ function cederCon(avance) {
   };
 }
 
-async function _validarAhora(ficheros, avance) {
+async function _validarAhora(ficheros, avance, espana) {
   const rutas = [];
   const nombres = [];
   let orden = 0;
-  for (const f of ficheros) {
-    // El nombre se limpia porque acaba siendo una ruta en el disco virtual. Y
-    // cada fichero va en su propia carpeta, porque limpio deja de ser único:
-    // «factura ñ.xml» y «factura ç.xml» salían los dos «factura__.xml», el
-    // segundo pisaba al primero, y el primero no se validaba nunca —el informe
-    // traía dos veces el segundo, «sin errores», y un duplicado que no era—.
-    const carpeta = "/entrada/" + orden++;
-    pyodide.FS.mkdirTree(carpeta);
-    const destino = carpeta + "/" + f.name.replace(/[^\w.\-]/g, "_");
-    pyodide.FS.writeFile(destino, new Uint8Array(await f.arrayBuffer()));
-    rutas.push(destino);
-    // Y en el informe, el nombre que tenía en su ordenador, no el limpio.
-    nombres.push(f.name);
-  }
-  pyodide.globals.set("_rutas", rutas);
-  pyodide.globals.set("_nombres", nombres);
-  pyodide.globals.set("_ceder", cederCon(avance));
   try {
+    for (const f of ficheros) {
+      // El nombre se limpia porque acaba siendo una ruta en el disco virtual. Y
+      // cada fichero va en su propia carpeta, porque limpio deja de ser único:
+      // «factura ñ.xml» y «factura ç.xml» salían los dos «factura__.xml», el
+      // segundo pisaba al primero, y el primero no se validaba nunca —el informe
+      // traía dos veces el segundo, «sin errores», y un duplicado que no era—.
+      const carpeta = "/entrada/" + orden++;
+      const destino = carpeta + "/" + f.name.replace(/[^\w.\-]/g, "_");
+      // Registrar el destino antes de crear la carpeta o escribir parcialmente.
+      rutas.push(destino);
+      pyodide.FS.mkdirTree(carpeta);
+      pyodide.FS.writeFile(destino, new Uint8Array(await f.arrayBuffer()));
+      // Y en el informe, el nombre que tenía en su ordenador, no el limpio.
+      nombres.push(f.name);
+    }
+    pyodide.globals.set("_rutas", rutas);
+    pyodide.globals.set("_nombres", nombres);
+    pyodide.globals.set("_espana", espana === true);
+    pyodide.globals.set("_ceder", cederCon(avance));
     return JSON.parse(await pyodide.runPythonAsync(INFORME));
   } finally {
     borrarLoSoltado(rutas);
@@ -1012,6 +1017,7 @@ async function validarEjemplo(nombre) {
 async function _validarEjemploAhora(nombre) {
   pyodide.globals.set("_rutas", ["/ejemplos/" + nombre]);
   pyodide.globals.set("_nombres", [nombre]);
+  pyodide.globals.set("_espana", false);
   return JSON.parse(await pyodide.runPythonAsync(INFORME));
 }
 

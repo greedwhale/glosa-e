@@ -23,18 +23,20 @@ Este módulo hace tres cosas que no salen gratis de sumar las dos listas:
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from lxml import etree
-
 from validador import (
     acuses,
     cadena,
+    cobertura,
     codigo_unico,
     comprobar_copia,
+    contexto,
+    perfiles,
     copia_fiel,
     cuentas_de_cobro,
     edifact,
@@ -63,10 +65,9 @@ from validador.formato import (
     RESPUESTAS,
     UBL,
     Deteccion,
-    detectar,
-    sacar_del_sobre,
+    Lectura,
+    leer,
     entidades_sin_resolver,
-    parser,
 )
 from validador.cadena import Almacen
 from validador.revocacion import AlmacenDeListas
@@ -75,6 +76,7 @@ from validador.incidencias import (
     AVISO,
     ERROR,
     NOTA,
+    Cobertura,
     Incidencia,
     Informe,
     familia_de,
@@ -103,11 +105,6 @@ _FAMILIAS_XML = (UBL, FACTURAE, CII, RESPUESTA, ACUSE)
 _SOBRA_SI: dict[str, tuple[str, ...]] = {
     "CU-00": ("BR-02", "BR-03"),
     "CU-02": ("BR-02",),
-    # Esta no dice lo mismo que su nota: la nota dice que el cuadre no se puede
-    # hacer. Con líneas de cobro, el anexo suma al total a pagar unos importes
-    # que la edición de 2017 no conoce, y BR-CO-16 daba por mal una factura
-    # hecha como manda el anexo. Medido el 14-09-2026 con un suplido.
-    "BR-CO-16": ("SPFE-TOTAL-A-PAGAR",),
 }
 
 # De qué reglamento sale cada queja. Va en el informe, junto al código, porque
@@ -134,7 +131,7 @@ def origen(incidencia: Incidencia) -> str:
     return normas.norma(incidencia.codigo)[0]
 
 
-def _arbol(datos: bytes, deteccion: Deteccion):
+def _arbol(datos: bytes, lectura: Lectura):
     """El documento parseado y lo que se haya visto al parsearlo.
 
     Devuelve el árbol —o None si no lo hay— y las quejas que salen de la
@@ -143,19 +140,14 @@ def _arbol(datos: bytes, deteccion: Deteccion):
     intercambio) se comprueban al partir la tira y no se pueden mirar después,
     porque el árbol ya no sabe cómo estaba escrito.
     """
+    deteccion = lectura.deteccion
     if not deteccion:
         return None, []
-    if deteccion.familia == EDIFACT and edifact.es_plano(datos):
-        return edifact.convertir(datos)
+    if deteccion.familia == EDIFACT and lectura.raiz is None:
+        return edifact.completar(datos, lectura)
     if deteccion.familia not in _FAMILIAS_XML + (EDIFACT,):
-        return None, []
-    try:
-        raiz = etree.fromstring(datos, parser=parser())
-    except etree.XMLSyntaxError:
-        # `detectar` ya lo parseó sin problemas, así que llegar aquí sería
-        # raro. Aun así, mejor no reventar el lote entero por un fichero.
-        return None, []
-    return raiz, _entidades(raiz)
+        raise ValueError("Familia sin lector de documentos")
+    return lectura.raiz, _entidades(lectura.raiz)
 
 
 def _entidades(raiz) -> list[Incidencia]:
@@ -196,13 +188,15 @@ def _entidades(raiz) -> list[Incidencia]:
     ]
 
 
-def _podar(incidencias: list[Incidencia]) -> list[Incidencia]:
+def _podar(incidencias: list[Incidencia], seleccion: perfiles.Seleccion) -> list[Incidencia]:
     """Quita las quejas que ya ha dicho otra regla con otras palabras."""
     presentes = {i.codigo for i in incidencias}
+    sustituidas = seleccion.sustituidas(presentes)
     return [
         i
         for i in incidencias
-        if not any(otro in presentes for otro in _SOBRA_SI.get(i.codigo, ()))
+        if i.codigo not in sustituidas
+        and not any(otro in presentes for otro in _SOBRA_SI.get(i.codigo, ()))
     ]
 
 
@@ -223,13 +217,14 @@ def _senia(incidencia: Incidencia) -> tuple:
 
 def _reglas(
     raiz,
-    deteccion: Deteccion,
+    lectura: Lectura,
     hoy: date | None,
     catalogo: Catalogo | None,
     almacen: Almacen | None = None,
     listas: AlmacenDeListas | None = None,
     sintacticas: list[Incidencia] | None = None,
-) -> tuple[list[Incidencia], str | None, int, bool]:
+    *, controles_espanoles=False,
+) -> tuple[list[Incidencia], str | None, int, contexto.Contexto, Cobertura]:
     """Todas las reglas sobre un documento ya parseado y ya identificado.
 
     La forma va primero porque es lo primero que mira un receptor: si el
@@ -246,29 +241,32 @@ def _reglas(
     # `sintaxis.cuentas`.
     with sintaxis.cuentas():
         return _reglas_con_cuentas(
-            raiz, deteccion, hoy, catalogo, almacen, listas, sintacticas
+            raiz, lectura, hoy, catalogo, almacen, listas, sintacticas, controles_espanoles
         )
 
 
 def _reglas_con_cuentas(
-    raiz, deteccion, hoy, catalogo, almacen, listas, sintacticas
-) -> tuple[list[Incidencia], str | None, int, bool]:
-    # Una sola vez, y sirve para los dos bandos: el reglamento español no
-    # aplica a una factura extranjera, y tampoco tiene sentido medirle los
-    # tipos de IVA contra los que se usan aquí.
-    espanola = codigo_unico.obligado_en_espania(raiz, deteccion)
+    raiz, lectura, hoy, catalogo, almacen, listas, sintacticas, controles_espanoles
+) -> tuple[list[Incidencia], str | None, int, contexto.Contexto, Cobertura]:
+    deteccion = lectura.deteccion
+    ambito = contexto.resolver(raiz, deteccion, lectura.identificacion,
+                               solicitado=controles_espanoles)
+    espanola = ambito.espana
     incidencias = list(sintacticas or [])
-    incidencias.extend(esquema.reglas(raiz, deteccion, catalogo))
-    # Lo que la orden admite y la vinculación de 2017 no conoce, si la factura
-    # declara la solución pública: las categorías de su L4 que la lista de 2017
-    # no tiene, y el sitio donde pone el registro del comprador (BT-47). Se
-    # deciden aquí porque aquí se saben las dos cosas, y `en16931` no puede
-    # preguntárselo a `solucion_publica`.
-    incidencias.extend(en16931.reglas(
-        raiz, deteccion, espanola=espanola,
-        categorias_de_mas=solucion_publica.categorias_que_la_norma_no_tiene(raiz, deteccion),
-        comprador_registro_de_mas=solucion_publica.bt47_de_la_orden(raiz, deteccion)))
-    incidencias.extend(solucion_publica.reglas(raiz, deteccion))
+    aplicados = []
+    forma = esquema.reglas(raiz, deteccion, catalogo, aplicados=aplicados)
+    incidencias.extend(forma)
+    seleccion = perfiles.seleccionar(raiz, deteccion, lectura.identificacion)
+    comunes = en16931.reglas(
+        raiz, deteccion, espanola=espanola, seleccion=seleccion,
+        categorias_de_mas=solucion_publica.categorias_que_la_norma_no_tiene(
+            raiz, deteccion, seleccion),
+        comprador_registro_de_mas=solucion_publica.bt47_de_la_orden(raiz, deteccion, seleccion))
+    propias = solucion_publica.reglas(
+        raiz, deteccion, lectura.identificacion, seleccion=seleccion)
+    incidencias.extend(comunes)
+    incidencias.extend(propias)
+    inicio = len(incidencias)
     # Los mensajes de la orden, que son respuestas y no facturas: la anulación
     # y los ocho estados del anexo II. A todo lo demás no le toca.
     incidencias.extend(mensajes.reglas(raiz, deteccion))
@@ -287,28 +285,52 @@ def _reglas_con_cuentas(
     # Después de las suyas: lo de la copia fiel no es un fallo de la factura,
     # es lo que le va a pasar al copiarse a la solución pública.
     incidencias.extend(copia_fiel.reglas(raiz, deteccion))
+    otras = incidencias[inicio:]
     examenes = firma.examinar_todas(raiz) if raiz is not None else ()
-    incidencias.extend(firma.reglas(raiz, deteccion, examenes, espanola=espanola))
+    firmas = firma.reglas(raiz, deteccion, examenes, espanola=espanola)
+    incidencias.extend(firmas)
     incidencias.extend(sellos.reglas_de_documento(raiz, deteccion))
-    incidencias.extend(
-        cadena.reglas_de_documento(raiz, deteccion, almacen, listas, hoy)
-    )
+    estados = []
+    cadenas = cadena.reglas_de_documento(raiz, deteccion, almacen, listas, hoy, estados=estados)
+    incidencias.extend(cadenas)
     incidencias.extend(
         cadena.sellos_del_documento(
             raiz, deteccion, almacen.sellos if almacen is not None else None
         )
     )
-    incidencias.extend(codigo_unico.reglas(raiz, deteccion, hoy=hoy))
+    nacionales = codigo_unico.reglas(raiz, deteccion, hoy=hoy, ambito=ambito)
+    incidencias.extend(nacionales)
     # Las cuentas de cobro de un mismo emisor, que dentro de un fichero solo
     # pueden no cuadrar en Facturae, que trae varias facturas. Entre ficheros
     # lo mira el lote.
-    incidencias.extend(cuentas_de_cobro.reglas(raiz, deteccion))
-    return (
-        _podar(incidencias),
-        firma.estado_de_la_firma(examenes),
-        sum(1 for examen in examenes if examen.verificada),
-        raiz is not None and espanola and deteccion.familia in {UBL, FACTURAE, CII},
-    )
+    cobros = cuentas_de_cobro.reglas(raiz, deteccion)
+    incidencias.extend(cobros)
+    estado = firma.estado_de_la_firma(examenes)
+    verificadas = sum(1 for examen in examenes if examen.verificada)
+    if raiz is None:
+        registro = Cobertura.sin_documento("Documento identificado sin árbol completo")
+    else:
+        cambios = cobertura.sustituciones(seleccion, comunes, propias)
+        retiradas = {origen for origen, _, _ in cambios}
+        contenido = list(sintacticas or [])
+        contenido.extend(i for i in comunes if i.codigo not in retiradas
+                         and i.codigo != "IVA-TIPO" and not i.codigo.startswith("PERFIL-"))
+        nacionales.extend(i for i in comunes if i.codigo == "IVA-TIPO")
+        nacionales.extend(i for i in firmas if i.codigo == "FIRMA-POR-FUERA")
+        hay_facturas = (deteccion.familia != FACTURAE
+                        or bool(codigo_unico.facturas_de_facturae(raiz)))
+        registro = Cobertura(
+            cobertura.esquema(deteccion, aplicados, forma, sintacticas or []),
+            cobertura.contenido(deteccion, contenido + otras + cobros, hay_facturas),
+            cobertura.perfil(deteccion, seleccion, comunes, propias),
+            cobertura.nacionales(ambito, nacionales),
+            *cobertura.confianza(estado, verificadas, len(examenes), firmas, cadenas, estados),
+            sustituciones=cambios,
+            esquemas_aplicados=tuple(aplicados),
+            firmas_con_ancla=sum(i.codigo == cadena.NOTA_DE_CONFIANZA for i in cadenas),
+            perfil_comun=seleccion.comun.identificador if seleccion.comun else None,
+        )
+    return _podar(incidencias, seleccion), estado, verificadas, ambito, registro
 
 
 def validar(
@@ -317,37 +339,51 @@ def validar(
     catalogo: Catalogo | None = None,
     almacen: Almacen | None = None,
     listas: AlmacenDeListas | None = None,
+    *, controles_espanoles: bool = False,
 ) -> Informe:
     """Valida un documento: su forma, las reglas europeas y las españolas."""
-    if isinstance(datos, str):
-        datos = datos.encode("utf-8")
-    datos, sobre = sacar_del_sobre(datos)
-    deteccion = detectar(datos)
-    informe = Informe(deteccion=deteccion)
-    if not deteccion:
-        return informe
-    if sobre:
-        informe.incidencias.append(acuses.sobre(sobre))
-    raiz, sintacticas = _arbol(datos, deteccion)
-    # Uno solo para las reglas y para `_mirado`: `Catalogo.por_defecto()` en cada
-    # sitio compilaba dos veces el esquema de una respuesta.
-    catalogo = catalogo or Catalogo.por_defecto()
-    _comprobar_documento(informe, raiz, hoy, catalogo, almacen, listas, sintacticas)
+    informe, _ = _validar_documento(datos, hoy, catalogo, almacen, listas, controles_espanoles)
     return informe
 
 
-def _comprobar_documento(informe, raiz, hoy, catalogo, almacen, listas, sintacticas):
+def _validar_documento(datos, hoy, catalogo, almacen, listas, controles_espanoles):
+    """El lote usa la misma raíz para sus cruces antes de soltarla."""
+    if isinstance(datos, str):
+        datos = datos.encode("utf-8")
+    lectura = leer(datos, abrir_sobre=True)
+    informe = Informe(deteccion=lectura.deteccion)
+    if not lectura.deteccion:
+        informe.cobertura = Cobertura.sin_documento("Formato no identificado")
+        return informe, None
+    sobre = lectura.sobre
+    if sobre:
+        informe.incidencias.append(acuses.sobre(sobre))
+    raiz, sintacticas = _arbol(datos, lectura)
+    # Uno solo para las reglas y para `_mirado`: `Catalogo.por_defecto()` en cada
+    # sitio compilaba dos veces el esquema de una respuesta.
+    catalogo = catalogo or Catalogo.por_defecto()
+    _comprobar_documento(informe, lectura, raiz, hoy, catalogo, almacen, listas,
+                         sintacticas, controles_espanoles)
+    return informe, raiz
+
+
+def _comprobar_documento(informe, lectura, raiz, hoy, catalogo, almacen, listas,
+                         sintacticas, controles_espanoles):
     deteccion = informe.deteccion
-    (incidencias, informe.firma, informe.firmas_verificadas,
-     informe.codigo_unico_comprobado) = _reglas(
-        raiz, deteccion, hoy, catalogo, almacen, listas, sintacticas
+    incidencias, informe.firma, informe.firmas_verificadas, ambito, informe.cobertura = _reglas(
+        raiz, lectura, hoy, catalogo, almacen, listas, sintacticas,
+        controles_espanoles=controles_espanoles
     )
+    informe.codigo_unico_comprobado = ambito.codigo_unico
+    informe.limite_territorial = ambito.limite()
+    informe.controles_solicitados = ambito.solicitado
     informe.incidencias.extend(incidencias)
     informe.mirado = _mirado(deteccion, catalogo)
     informe.acuse = acuses.resumen(raiz, deteccion)
     informe.contenido_medido = mensajes.medido_entero(raiz, deteccion)
     informe.contenido_factura_medido = (
-        raiz is not None and en16931.sintaxis_de_factura(deteccion) is not None
+        informe.cobertura.contenido.ejecutada
+        and en16931.sintaxis_de_factura(deteccion) is not None
     )
 
 
@@ -361,12 +397,15 @@ def alcance_de_factura(informe: Informe) -> dict[str, str] | None:
     if version_formato:
         formato += f" {version_formato}"
     perfil = (deteccion.perfil or "").strip()
-    codigos = {incidencia.codigo for incidencia in informe.incidencias}
-    if perfil in MARCADORES_EN16931:
+    codigos = (informe.cobertura.perfil.codigos if informe.cobertura is not None
+               else {incidencia.codigo for incidencia in informe.incidencias})
+    if "PERFIL-NO-MEDIDO" in codigos and not deteccion.conforme_en16931:
+        declarado = "Perfil sin identificar"
+    elif perfil in MARCADORES_EN16931:
         declarado = "EN 16931"
     elif perfil.lower() == "urn:ferd:crossindustrydocument:invoice:1p0:comfort":
         declarado = "ZUGFeRD 1.0 Comfort"
-    elif solucion_publica.declara_el_cius(deteccion):
+    elif perfiles.es_anexo(perfil):
         declarado = "Solución pública de la AEAT"
     elif perfil:
         declarado = en16931.nombre_del_perfil(perfil) or "Otro perfil"
@@ -382,15 +421,22 @@ def alcance_de_factura(informe: Informe) -> dict[str, str] | None:
         comprobaciones = "Aritmética de Facturae"
     else:
         comprobaciones = "Comprobaciones de EN 16931"
-        version = normas.VERSION_DE_LA_EN16931
+        version = (informe.cobertura.contenido.version if informe.cobertura is not None
+                   else normas.VERSION_DE_LA_EN16931)
         if "SPFE-ALCANCE" in codigos:
             comprobaciones += " y parte del anexo I de la solución pública"
-        elif declarado == "ZUGFeRD 1.0 Comfort" or "PERFIL-NO-MEDIDO" in codigos:
+        elif declarado == "Perfil sin identificar":
+            sin_comprobar = "Reglas del perfil declarado"
+        elif informe.limite_perfil or declarado == "ZUGFeRD 1.0 Comfort" or "PERFIL-NO-MEDIDO" in codigos:
             sin_comprobar = ("Reglas del perfil declarado" if declarado == "Otro perfil"
                              else f"Reglas específicas de {declarado}")
 
     if informe.codigo_unico_comprobado:
         comprobaciones += " y control del código único del RD 238/2026"
+    if informe.controles_solicitados:
+        comprobaciones += " (controles españoles por petición expresa)"
+    if informe.limite_territorial:
+        sin_comprobar = ". ".join(filter(None, (sin_comprobar, informe.limite_territorial)))
 
     return {"formato": formato, "declarado": declarado, "perfil": perfil,
             "comprobaciones": comprobaciones, "version": version,
@@ -400,8 +446,8 @@ def alcance_de_factura(informe: Informe) -> dict[str, str] | None:
 def _mirado(deteccion: Deteccion, catalogo: Catalogo | None) -> bool:
     """¿Se le ha podido pasar a este documento su comprobación principal?
 
-    Con una factura, siempre: aunque no haya esquemas se le miden las cuentas y
-    el código único. Con una respuesta, no: **su comprobación principal es la
+    Con una factura, siempre: aunque no haya esquemas se le miden las cuentas.
+    Con una respuesta, no: **su comprobación principal es la
     forma**, y sin un esquema que se pueda usar no queda más que la firma, si la
     trae, y que el XML no traiga entidades. Darla
     por correcta —«1 correcto(s)», código de salida 0— sería lo que
@@ -420,23 +466,30 @@ def validar_archivo(
     catalogo: Catalogo | None = None,
     almacen: Almacen | None = None,
     listas: AlmacenDeListas | None = None,
+    *, controles_espanoles: bool = False,
 ) -> Informe:
     """Igual que `validar`, leyendo de un fichero."""
     camino = Path(ruta)
     try:
         datos = camino.read_bytes()
     except OSError as error:
-        return Informe(deteccion=_no_se_puede_leer(camino, error))
+        return _ilegible(camino, error)
     try:
         return validar(
             datos,
             hoy=hoy,
+            controles_espanoles=controles_espanoles,
             catalogo=catalogo,
             almacen=almacen,
             listas=listas,
         )
     except Exception as error:  # noqa: BLE001 - ver `_se_atraganta`
         return _se_atraganta(camino, error)
+
+
+def _ilegible(camino, error):
+    return Informe(deteccion=_no_se_puede_leer(camino, error),
+                   cobertura=Cobertura.sin_documento("Fallo de lectura", fallo=True))
 
 
 def _se_atraganta(camino: Path, error: Exception, nombre: str | None = None) -> Informe:
@@ -462,6 +515,7 @@ def _se_atraganta(camino: Path, error: Exception, nombre: str | None = None) -> 
     """
     nombre = nombre or camino.name
     informe = Informe(
+        cobertura=Cobertura.sin_documento("VALIDADOR-SE-ATRAGANTA", fallo=True),
         deteccion=Deteccion(motivo=f"El validador ha fallado con \"{nombre}\".")
     )
     informe.incidencias.append(
@@ -716,6 +770,8 @@ class InformeLote:
         """
         if not informe.firmas_verificadas:
             return None
+        if informe.cobertura is not None:
+            return informe.cobertura.firmas_con_ancla >= informe.firmas_verificadas
         notas = sum(
             1 for i in informe.incidencias if i.codigo == cadena.NOTA_DE_CONFIANZA
         )
@@ -746,6 +802,11 @@ class InformeLote:
         """
         if self._llegan(informe) is not True:
             return None
+        if informe.cobertura is not None:
+            rev = informe.cobertura.revocacion
+            if not rev.ejecutada:
+                return None
+            return not revocacion.SIN_CONTESTAR.intersection(rev.codigos)
         return not any(
             i.codigo in revocacion.SIN_CONTESTAR for i in informe.incidencias
         )
@@ -797,8 +858,22 @@ class InformeLote:
             familias - {EDIFACT, *RESPUESTAS}
         ) | self._respuestas_miradas()
         if forma and con_esquema:
-            mirado[PARTE_FORMA].append("la forma contra el esquema XSD")
+            vistas = sum(i.cobertura.esquema.ejecutada if i.cobertura else i.mirado
+                         for _, i in self.informes if i.deteccion and i.deteccion.familia != EDIFACT)
+            if vistas:
+                alcance = "la forma contra el esquema XSD"
+                if vistas < len(self.informes):
+                    alcance += f" (en {vistas} de {len(self.informes)} archivos)"
+                mirado[PARTE_FORMA].append(alcance)
+            else:
+                sin_mirar[PARTE_FORMA].append("la forma mediante esquema XSD")
         contenido = mirado[PARTE_CONTENIDO]
+        pendientes = sum(bool(i.limite_perfil) for _, i in self.informes)
+        if pendientes:
+            sin_mirar[PARTE_CONTENIDO].append(
+                f"la totalidad de las reglas del perfil en {_cuantas(pendientes, 'archivo', 'archivos')}")
+        if any(i.controles_solicitados for _, i in self.informes):
+            contenido.append("los controles españoles por petición expresa")
         if EDIFACT in familias:
             contenido.append(
                 "las cuentas que EDIFACT obliga a llevar en el sobre (que el "
@@ -815,6 +890,10 @@ class InformeLote:
                 "la aritmética del formato Facturae (líneas, totales, impuestos "
                 "y cabecera de lote)"
             )
+        limites = Counter(i.limite_territorial for _, i in self.informes if i.limite_territorial)
+        for limite, cantidad in limites.items():
+            sin_mirar[PARTE_CONTENIDO].append(
+                f"{limite} en {cantidad} de {len(self.informes)} archivos")
         # Solo donde se mira. Iba siempre, y se prometía sobre un lote de
         # EDIFACT —dos copias idénticas salían «2 correctos», sin el duplicado:
         # de un EDIFACT no se saca el código único— y hasta sobre un lote de
@@ -825,11 +904,8 @@ class InformeLote:
             if con_codigo_unico < len(self.informes):
                 control += f" (en {con_codigo_unico} de {len(self.informes)} archivos)"
             contenido.append(control)
-        if any(
-            incidencia.codigo == "SPFE-ALCANCE"
-            for _, informe in self.informes
-            for incidencia in informe.incidencias
-        ):
+        if any("SPFE-ALCANCE" in i.cobertura.perfil.codigos if i.cobertura else
+               any(x.codigo == "SPFE-ALCANCE" for x in i.incidencias) for _, i in self.informes):
             # Solo si alguna factura lo declara: a las demás no se les mide, y
             # decirlo en un lote sin ninguna sería apuntarse lo que no se ha
             # hecho. Y «lo que se puede comprobar», porque hay campos del
@@ -1017,7 +1093,9 @@ class InformeLote:
         """
         return sum(
             1 for _, informe in self.informes
-            if any(i.codigo == "SPFE-MENSAJE-ALCANCE" for i in informe.incidencias)
+            if ("SPFE-MENSAJE-ALCANCE" in informe.cobertura.contenido.codigos
+                if informe.cobertura else
+                any(i.codigo == "SPFE-MENSAJE-ALCANCE" for i in informe.incidencias))
         )
 
     def _respuestas_miradas(self) -> set[str]:
@@ -1079,7 +1157,8 @@ class InformeLote:
             )
         # Lo que no se mira de la firma va delante del código único de EDIFACT,
         # que es el orden en que se escribió la frase y en el que se lee.
-        callado = sin_mirar[PARTE_FIRMA] + sin_mirar[PARTE_CONTENIDO] + [EN_NINGUNA]
+        callado = (sin_mirar[PARTE_FIRMA] + sin_mirar[PARTE_CONTENIDO]
+                   + sin_mirar[PARTE_FORMA] + [EN_NINGUNA])
         return (
             "Que no haya errores quiere decir que se ha comprobado "
             + ", ".join(dicho)
@@ -1130,10 +1209,13 @@ class InformeLote:
                 # «Sin errores» aquí sería el peor fallo posible: la forma sin
                 # mirar, y el titular de la columna diciendo que está bien.
                 resultado = "Sin mirar"
-                no.append("la forma: no hay esquemas XSD con que mirarla")
+                if not no:
+                    no.append("la forma: no hay esquemas XSD con que mirarla")
             elif parte == PARTE_FIRMA and not self.firmados:
-                resultado = ("Sin firma integrada" if any(i.codigo == "FIRMA-POR-FUERA" for i in todas)
-                             else "Sin firma")
+                externa = any("FIRMA-POR-FUERA" in i.cobertura.nacionales.codigos
+                              for _, i in self.informes if i.cobertura)
+                resultado = ("Sin firma integrada" if externa or
+                             any(i.codigo == "FIRMA-POR-FUERA" for i in todas) else "Sin firma")
             else:
                 resultado = "Sin mirar"
             salida.append(Parte(
@@ -1215,6 +1297,7 @@ class InformeLote:
                     ", pero choca con otro fichero (ver abajo)."
                 )
             lineas.append(f"  {resumen}")
+            lineas.extend("  " + linea for linea in informe.lineas_de_alcance())
             for incidencia in informe.notas + informe.errores + informe.avisos:
                 lineas.append("")
                 lineas.append(_sangrar(incidencia.texto(origen(incidencia)), "  "))
@@ -1229,6 +1312,25 @@ class InformeLote:
         lineas.append("")
         lineas.append(self.alcance(forma, anclas))
         return "\n".join(lineas)
+
+    def _cobertura_del_lote(self):
+        """Cuentas independientes de los códigos visibles y sin valores del XML."""
+        capas = {}
+        limites = Counter()
+        for _, informe in self.informes:
+            if informe.limite_perfil:
+                limites[informe.limite_perfil] += 1
+            if informe.cobertura:
+                for nombre, capa in informe.cobertura.capas():
+                    if nombre not in capas:
+                        capas[nombre] = Counter()
+                    capas[nombre][capa.estado] += 1
+        avisos = [f"{rotulo} en {_cuantas(n, 'archivo', 'archivos')}."
+                  for rotulo, n in sorted(limites.items())]
+        filas = [nombre + " · " + ", ".join(
+            f"{estado} {cantidad}" for estado, cantidad in sorted(cuentas.items()))
+            for nombre, cuentas in capas.items()]
+        return avisos, filas
 
     def recuento(self, forma: bool = True, anclas: bool = False) -> str:
         return self.recuento_y_resumen(forma, anclas)[0]
@@ -1307,12 +1409,15 @@ class InformeLote:
             for cantidad, resultado in estados if cantidad
         ) or "No hay archivos en el recuento."
 
+        limites, capas = self._cobertura_del_lote()
         lineas = [
             "Recuento de Glosa-e",
             "Solo códigos y cuentas: no lleva nombres de archivo, NIF, números de "
             "factura, fechas, importes ni nombres. Léelo antes de enviarlo.",
             "",
             estado,
+            *limites,
+            *(["", "Cobertura por número de archivos:", *capas] if capas else []),
             "",
             "Formatos:",
         ]
@@ -1332,12 +1437,17 @@ class InformeLote:
                 )
         else:
             lineas.append("  Ninguno.")
+        # El cruce exacto de códigos puede singularizar un archivo. Conservarlo
+        # en local y omitir el bloque entero en la copia, sin dejar subtotales
+        # de combinaciones que permitan deducir la fila que falta por resta.
+        inicio_cruces = len(lineas)
         if len(de_cada_uno) > 1:
             lineas.append("")
             lineas.extend(_siempre_juntos(de_cada_uno, orden))
         if de_cada_uno:
             lineas.append("")
             lineas.extend(_combinaciones(de_cada_uno, orden))
+        fin_cruces = len(lineas)
         codigos_cruzados = ordenadas(cruzadas)
         if cruzadas:
             lineas.append("")
@@ -1357,7 +1467,9 @@ class InformeLote:
         # El resumen de pantalla toma las mismas cuentas seguras que el texto
         # para compartir, sin pasar los datos del informe individual al recuento.
         resumen = {
+            "para_compartir": "\n".join(lineas[:inicio_cruces] + lineas[fin_cruces:]),
             "estado": estado,
+            "limites": limites, "cobertura": capas,
             "correctos": correctos, "con_errores": con_errores, "sin_comprobar": sin_comprobar,
             "formatos": [{"nombre": formato, "ficheros": formatos[formato]} for formato in formatos_ordenados],
             "codigos": [{"gravedad": g, "codigo": c, "documentos": en_documentos[g, c],
@@ -1534,6 +1646,7 @@ def validar_lote(
     almacen: Almacen | None = None,
     listas: AlmacenDeListas | None = None,
     nombres: list[str] | None = None,
+    *, controles_espanoles: bool = False,
 ) -> InformeLote:
     """Valida varios ficheros y además los compara entre sí.
 
@@ -1550,7 +1663,7 @@ def validar_lote(
     ceder el turno.
     """
     marcha = LoteEnMarcha(rutas, hoy=hoy, catalogo=catalogo, almacen=almacen,
-                          listas=listas, nombres=nombres)
+                          listas=listas, nombres=nombres, controles_espanoles=controles_espanoles)
     for _ in marcha:
         pass
     return marcha.lote
@@ -1580,7 +1693,9 @@ class LoteEnMarcha:
         almacen: Almacen | None = None,
         listas: AlmacenDeListas | None = None,
         nombres: list[str] | None = None,
+        *, controles_espanoles: bool = False,
     ) -> None:
+        self._controles_espanoles = controles_espanoles
         self._caminos = [Path(ruta) for ruta in rutas]
         # Los nombres se resuelven aquí y no al recorrerlo: si no cuadran con
         # las rutas, quien llama se entera al crearlo, como con validar_lote.
@@ -1680,28 +1795,19 @@ class LoteEnMarcha:
         try:
             datos = camino.read_bytes()
         except OSError as error:
-            return Informe(deteccion=_no_se_puede_leer(camino, error)), [], [], []
+            return _ilegible(camino, error), [], [], []
 
         try:
-            # El acuse del validador previo de la AEAT llega en un sobre SOAP:
-            # se saca antes de detectar, aquí y en `validar`, que son los dos
-            # caminos por los que entra un fichero.
-            datos, sobre = sacar_del_sobre(datos)
-            deteccion = detectar(datos)
-            raiz, sintacticas = _arbol(datos, deteccion)
-            informe = Informe(deteccion=deteccion)
-            if deteccion and sobre:
-                informe.incidencias.append(acuses.sobre(sobre))
-            if deteccion:
-                _comprobar_documento(
-                    informe, raiz, self._hoy, self._catalogo, self._almacen,
-                    self._listas, sintacticas
-                )
+            informe, raiz = _validar_documento(
+                datos, self._hoy, self._catalogo, self._almacen, self._listas,
+                self._controles_espanoles
+            )
+            deteccion = informe.deteccion
         except Exception as error:  # noqa: BLE001 - ver `_se_atraganta`
             return _se_atraganta(camino, error, nombre), [], [], []
 
-        # Al montón del lote solo van las facturas sujetas al reglamento
-        # español. Comparar series y duplicados entre una factura holandesa y
+        # Solo se cruzan los códigos comprobados en cada archivo.
+        # Comparar series y duplicados entre una factura holandesa y
         # una alemana no significa nada: no comparten numeración ni tienen por
         # qué. Sin este filtro salían «duplicados» entre dos suites de prueba
         # que solo tenían en común el número de ejemplo.
@@ -1720,7 +1826,7 @@ class LoteEnMarcha:
                 leidas = comprobar_copia.extraer_de(raiz, deteccion)
                 codigos = (
                     list(codigo_unico.extraer_de(raiz, deteccion))
-                    if codigo_unico.obligado_en_espania(raiz, deteccion) else []
+                    if informe.codigo_unico_comprobado else []
                 )
         except Exception as error:  # noqa: BLE001 - ver `_se_atraganta`
             informe.incidencias.extend(

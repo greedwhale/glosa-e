@@ -75,13 +75,120 @@ Necesita Python 3.10 o posterior. Está probado en 3.14.
 factura-e ejemplos --hoy 2026-09-20
 ```
 
-Acepta ficheros sueltos, carpetas —**enteras**, subcarpetas incluidas— o comodines. Devuelve 0 si todo está bien, 1
-si hay algún error y 2 si no hay nada que mirar, para poder encadenarlo en un
-script. Con `--solo-errores` calla los avisos y deja solo lo que impide cobrar.
+Acepta ficheros sueltos, carpetas —**enteras**, subcarpetas incluidas— o comodines.
+En el modo clásico devuelve 0 si el lote se ha validado sin errores en los
+controles ejecutados, 1 si hay errores o archivos sin comprobar y 2 si no hay
+nada que mirar. Con `--solo-errores` se filtran las incidencias y se conserva
+el alcance de las comprobaciones.
 Con `--esquemas CARPETA` comprueba además la forma, con `--anclas CARPETA` de
 quién es la firma y con `--revocaciones CARPETA` si el certificado sigue vivo;
 ver más abajo. `--ver-anclas` y `--ver-revocaciones` enseñan lo que hay
 instalado y no validan nada.
+
+**Selección de controles españoles.** En modo automático se necesita el país
+postal ES del emisor (ESP en Facturae), sin contradicción con sus prefijos
+fiscales reconocidos. Antes, la falta de país y de prefijo podía activar estos
+controles. Ahora, si falta el país, es desconocido o hay datos discordantes,
+el informe explica qué se omite, incluso con `--solo-errores` y `--recuento`.
+Puede cambiar el código de salida si el único error era de un control omitido.
+Se conservan las comprobaciones europeas del formato y el examen de las firmas
+presentes. La selección territorial no determina obligaciones legales.
+
+Con `factura-e --controles-espanoles ejemplos` se solicitan para todo el lote
+el contraste de tipos de IVA, la nota de firma externa y el código único
+(incluidos los cruces), según el formato. En Python se usa
+`controles_espanoles=True` en `factura.validar`, `validar_archivo` o
+`validar_lote`. La web ofrece esa elección para el próximo lote de archivos
+propios. El control del NIF del receptor requiere además un país español
+coherente para esa parte. La llamada específica `codigo_unico.validar`
+sigue siendo una petición directa de revisión del código.
+
+### Modo estricto de consola
+
+`--estricto` evalúa el alcance de cada archivo antes de aplicar los filtros.
+Por ejemplo, para exigir las reglas comunes de referencia y el esquema
+en una instalación que ya disponga de los XSD:
+
+```sh
+python -m validador --estricto --perfil urn:cen.eu:en16931:2017 --version-reglas 1.3.17 --capa esquema ejemplos/caso-ubl-cuadre-corregido.xml
+```
+
+| Salida | Significado en modo estricto |
+|---|---|
+| 0 | Se ejecutaron los controles exigidos y no se detectaron errores. |
+| 1 | Se ejecutaron los controles exigidos y hay errores en archivos o cruces. |
+| 2 | Falta cobertura, hay un fallo técnico, faltan archivos o la petición es inválida. |
+
+En lotes, 2 prevalece sobre 1 y 1 sobre 0. Los avisos y notas conservan su
+gravedad. Un aviso puede documentar que faltó una comprobación exigida.
+`--solo-errores` y `--recuento` conservan la decisión. El detalle identifica
+los archivos por su posición y el recuento agrupa los motivos.
+
+El mínimo es el contenido y, para UBL, CII y EDIFACT, la selección inequívoca
+del perfil común de 2017. Se evalúan las reglas implementadas. Una declaración
+de 2026, un identificador ambiguo o ausente, Peppol y el anexo español parcial
+devuelven 2. En Facturae se evalúa su contenido propio. Las respuestas con
+contenido parcial tampoco satisfacen el mínimo.
+
+- `--perfil` exige el identificador exacto en todos los archivos. No cambia
+  el perfil detectado ni activa reglas adicionales.
+- `--version-reglas` exige la versión ejecutada de las reglas de contenido,
+  por ejemplo `1.3.17`. La versión de UBL y el año del marcador son independientes.
+- `--capa` es repetible. Admite `contenido`, `perfil`, `esquema`, `nacionales`,
+  `firma`, `cadena` y `revocacion`. Una capa exigida que no aplica, se omite
+  o queda parcial da 2. Exigir controles nacionales no los activa. Para
+  solicitarlos expresamente se conserva `--controles-espanoles`. Exigir cadena
+  requiere que las firmas verificadas lleguen a un ancla.
+
+Estas opciones requieren `--estricto`. Para exigir esquema, firma, cadena o
+revocación hay que indicar las capas correspondientes. Un 0 solo se refiere
+al alcance solicitado y no certifica la aceptación por el destinatario.
+
+### Registro de ejecución por archivo
+
+Las entradas de [factura](validador/factura.py) guardan en `Informe.cobertura`
+el esquema, el contenido, el perfil, los controles nacionales, la firma
+incorporada, la cadena del firmante y la revocación. Cada capa distingue
+ejecución, alcance parcial, omisión, fallo técnico y controles ajenos al
+caso. Una capa sin ejecutar no tiene resultado. La versión queda vacía
+si el control carece de una versión propia identificable.
+
+El registro conserva los códigos antes de filtrar, las sustituciones entre
+reglas y los XSD aplicados en orden. Un esquema posterior que ayude a
+diagnosticar el fallo no sustituye al inicial. Las comprobaciones entre
+archivos pertenecen al lote. El detalle identifica los archivos sin comprobar
+y aquellos con reglas de perfil pendientes. El recuento compartible agrupa
+las siete capas por estado, sin nombres ni identificadores del XML.
+`PERFIL-NO-MEDIDO` sigue visible como límite incluso al combinar
+`--solo-errores` con `--recuento`. Un código de salida 0 no acredita el
+cumplimiento de un perfil.
+
+### Cómo se seleccionan las reglas de una factura
+
+[El registro de perfiles](validador/perfiles.py) distingue la edición que
+declara el documento de la versión del conjunto de reglas. Los identificadores
+europeos de 2017 y 2026 usan las comprobaciones comunes implementadas y
+contrastadas con los artefactos CEN 1.3.17. El segundo identificador por sí
+solo no acredita cobertura de la edición de 2026. Nombrar Peppol, XRechnung
+u otro perfil en el informe tampoco significa que se ejecuten sus reglas.
+
+Para aplicar el anexo I español se requiere una factura UBL Invoice, una
+versión compatible y un único identificador exacto de la orden. El valor
+completo del borrador de abril se contrasta con la orden para explicar qué
+debe cambiar y produce el error SPFE-ESPECIFICACION. Una coincidencia parcial
+no autoriza excepciones. La elección del esquema XSD se hace por separado.
+
+La lista L4 amplía las categorías admitidas en BR-CL-17 y BR-CL-18. La ruta
+adicional de BT-47 cuenta en BR-AE-02. BR-CO-16 solo se retira al obtener
+un resultado SPFE-TOTAL-A-PAGAR por las líneas de cobro, incluso si ese
+resultado explica por qué no se puede cuadrar el importe. Sin ese resultado
+se conserva BR-CO-16.
+
+El montaje del sitio y la creación del paquete comprueban el registro antes
+de escribir. Para cambiar la huella de la combinación probada, revisar
+primero las fuentes, la compatibilidad y el alcance. Añadir casos positivos y
+negativos a [las pruebas](tests/test_perfiles.py) y contrastar las diferencias
+con la referencia europea.
 
 **`--recuento`, para mandar el resultado a otra persona, desde el 19-10-2026.**
 En vez del informe de cada fichero saca cuántas veces sale cada código y en

@@ -17,8 +17,8 @@ from herramientas.servir_sitio import ComoVercel
 
 ESPERA = 90_000
 PANTALLA = {"viewport": {"width": 390, "height": 844}}
-RECUENTO = ("1 fichero sin errores en lo comprobado · 2 ficheros con errores · "
-            "1 fichero sin comprobar")
+RECUENTO = ("2 archivos con errores · 1 archivo sin errores en las comprobaciones realizadas · "
+            "1 archivo sin comprobar")
 REGLAS_DE_CACHE = json.loads(CONFIGURACION.read_text(encoding="utf-8"))["headers"]
 
 
@@ -132,6 +132,52 @@ def medir_cache(motor, ajustes, pantalla, nombre, origen, servidor, expect):
             contexto.close()
 
 
+def probar_limites(pagina, entrada, sitio, expect, portapapeles):
+    """El perfil y los archivos sin comprobar se ven aun con las fichas cerradas."""
+    base = (sitio / "ejemplos/caso-ubl-cuadre-corregido.xml").read_bytes()
+    marca = b"urn:cen.eu:en16931:2017"
+    peppol = base.replace(marca, marca + b"#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0", 1)
+    assert peppol != base
+    entrada.set_input_files([
+        _fichero("perfil-privado.xml", peppol),
+        _fichero("ilegible-privado.xml", b"<Invoice"),
+        *[_fichero(f"base-privada-{n}.xml", base) for n in range(49)],
+    ])
+    cajas = pagina.locator("#documentos > details.documento")
+    expect(cajas).to_have_count(51, timeout=ESPERA)
+    expect(pagina.locator("#documentos > details[open]")).to_have_count(0)
+    expect(cajas.nth(0).locator("summary")).to_contain_text("PERFIL-NO-MEDIDO")
+    expect(cajas.nth(1).locator("summary")).to_contain_text("Archivo sin comprobar")
+    expect(cajas.nth(2).locator("summary")).not_to_contain_text("PERFIL-NO-MEDIDO")
+    cajas.first.locator("summary").click()
+    expect(cajas.first.locator("details.alcance-factura li")).to_have_count(7)
+    pagina.locator(".filtros-recuento [data-filtro=error]").click()
+    limite = "Reglas del perfil sin comprobar (PERFIL-NO-MEDIDO) en 1 archivo."
+    expect(pagina.locator("#recuento-lote .aclaracion-perfil")).to_have_text(limite)
+    texto = pagina.locator("#recuento-texto").text_content()
+    assert texto.startswith("Recuento de Glosa-e") and texto.count(limite) == 1
+    assert "privad" not in texto and "urn:fdc" not in texto
+    copia = pagina.locator("#copia-texto").text_content()
+    grupos = ("Códigos que van siempre juntos (", "Combinaciones (")
+    assert all(grupo in texto and grupo not in copia for grupo in grupos)
+    assert copia == "\n\n".join(
+        bloque for bloque in texto.split("\n\n") if not bloque.startswith(grupos)
+    )
+    assert copia.count(limite) == 1 and "privad" not in copia and "urn:fdc" not in copia
+    if portapapeles:
+        pagina.locator("#copiar-recuento").click()
+        expect(pagina.locator("#recuento-copiado")).to_contain_text("Copiado")
+        assert pagina.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n") == copia
+    pagina.evaluate("""() => Object.defineProperty(navigator, "clipboard", {
+        configurable: true, value: {writeText: () => Promise.reject(new Error("Denegado"))}
+    })""")
+    pagina.locator("#copiar-recuento").click()
+    expect(pagina.locator("#recuento-copiado")).to_contain_text("El texto está seleccionado")
+    assert pagina.evaluate("window.getSelection().toString()") == copia
+    pagina.evaluate("delete navigator.clipboard")
+    print("51 fichas cerradas, perfil parcial y archivo ilegible identificados, filtro y recuento verificados.")
+
+
 def probar_recorrido(navegador, pantalla, origen, sitio, expect, portapapeles, descargas_wasm):
     contexto = navegador.new_context(**pantalla, color_scheme="light")
     if portapapeles:
@@ -179,6 +225,22 @@ def probar_recorrido(navegador, pantalla, origen, sitio, expect, portapapeles, d
         seleccionado = pagina.evaluate("window.getSelection().toString()")
         assert "Diagnóstico de Glosa-e" in seleccionado and "CU-10" in seleccionado
         assert "-prueba." not in seleccionado
+        pagina.evaluate("delete navigator.clipboard")
+        probar_limites(pagina, entrada, sitio, expect, portapapeles)
+        # Si la segunda lectura falla, la primera factura ya está en el disco
+        # virtual. El error debe llegar intacto y la siguiente entrada ir limpia.
+        assert pagina.evaluate("""async () => {
+            const primero = new File(["testigo"], "primero.xml");
+            const segundo = new File([], "segundo.xml");
+            segundo.arrayBuffer = async () => { throw Error("lectura interrumpida"); };
+            try {
+                await Glosa.validar([primero, segundo]);
+            } catch (error) {
+                return error.message === "lectura interrumpida" &&
+                    pyodide.FS.readdir("/entrada").every(n => n === "." || n === "..");
+            }
+            return false;
+        }"""), "La lectura interrumpida dejó archivos o perdió el error original"
         assert peticiones[antes:] == [], "El lote o sus botones hicieron peticiones durante la lectura"
 
         # Se elige un archivo de disco como en el selector del navegador.

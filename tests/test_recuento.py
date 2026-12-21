@@ -81,6 +81,22 @@ def test_el_estado_de_un_lote_mixto_se_puede_compartir(tmp_path):
     assert resumen["estado"] in texto
 
 
+def test_el_recorrido_del_navegador_exige_el_mismo_estado_que_la_consola(tmp_path):
+    from herramientas.probar_navegador import RECUENTO
+
+    # Reproducir los cuatro archivos de probar_recorrido, incluido el duplicado.
+    ilegible = tmp_path / "ilegible-prueba.xml"
+    ilegible.write_bytes(b"<Invoice>")
+    xml = EJEMPLOS / "f-0006.xml"
+    copia = tmp_path / "duplicado-prueba.xml"
+    shutil.copyfile(xml, copia)
+    lote = factura.validar_lote([xml, copia, ilegible, EJEMPLOS / "edi-0001.edi"])
+    texto, resumen = lote.recuento_y_resumen()
+    assert resumen["estado"] == RECUENTO
+    assert RECUENTO in texto
+    assert "CU-10" in texto
+
+
 def test_cuenta_documentos_y_veces(tmp_path, capsys):
     """Las cuentas se comparan con las del lote, no con números escritos a mano."""
     nombres = _con_nombres_reconocibles(tmp_path)
@@ -172,6 +188,22 @@ def _lote_a_mano(*documentos, formato=("UBL", "2.5", "factura", "380")):
 
 def _bloque_de_combinaciones(salida: str) -> str:
     return salida.split("Combinaciones (cuántos documentos llevan exactamente lo mismo):\n")[1].split("\n\n")[0]
+
+
+def test_la_copia_omite_combinaciones_incluso_si_solo_una_es_unica():
+    from validador.incidencias import ERROR, AVISO
+
+    pareja = [(ERROR, "E-1"), (AVISO, "A-2")]
+    for lote in (_lote_a_mano(pareja), _lote_a_mano([], [], [], [], pareja)):
+        local, resumen = lote.recuento_y_resumen()
+        assert "ERROR E-1 + AVISO A-2" in local
+        copia = resumen["para_compartir"]
+        assert "Combinaciones (" not in copia
+        assert "siempre juntos" not in copia
+        assert "ERROR E-1 + AVISO A-2" not in copia
+        assert "E-1" in copia and "A-2" in copia
+        assert resumen["estado"] in copia
+        assert all(linea in copia for linea in resumen["alcance"] + resumen["cobertura"])
 
 
 def test_las_combinaciones_cuentan_lo_exacto_y_no_lo_que_contiene():

@@ -23,7 +23,8 @@ from pathlib import Path
 
 from lxml import etree
 
-from validador import cius_es
+from validador import cius_es, identificacion
+from validador.identificacion import primero
 
 # --- Namespaces conocidos --------------------------------------------------
 
@@ -465,15 +466,8 @@ def _tiene_firma(raiz: etree._Element) -> bool:
     return bool(raiz.xpath("//ds:Signature", namespaces={"ds": NS_FIRMA}))
 
 
-def _detectar_facturae(raiz: etree._Element, namespace: str | None) -> Deteccion:
-    # SchemaVersion manda sobre el namespace. Puede venir con o sin namespace
-    # según cómo se haya generado el fichero, así que se busca por nombre local.
-    # Todo desde `raiz`, que es la factura y no por fuerza la raíz del
-    # documento, y paso a paso: con `//` se leía la versión o el tipo de
-    # cualquier copia que alguien colgara de la firma (ver `codigo_unico`).
-    version = _texto(
-        raiz, "./*[local-name()='FileHeader']/*[local-name()='SchemaVersion']", {}
-    )
+def _detectar_facturae(raiz, namespace, hechos) -> Deteccion:
+    version = primero(hechos.versiones)
     version_ns = NS_FACTURAE.get(namespace or "")
 
     if version and version_ns and version != version_ns:
@@ -500,24 +494,12 @@ def _detectar_facturae(raiz: etree._Element, namespace: str | None) -> Deteccion
     # En Facturae el tipo va en cada factura, no en la cabecera. Si hay al
     # menos un documento rectificativo, se marca como abono.
     tipo = None
-    cabeceras = raiz.xpath(
-        "./*[local-name()='Invoices']/*[local-name()='Invoice']"
-        "/*[local-name()='InvoiceHeader']"
-    )
-    escritos = [
-        nodo
-        for cabecera in cabeceras
-        for nodo in cabecera.xpath("./*[local-name()='InvoiceDocumentType']")
-    ]
-    if escritos:
-        tipos = [como_texto(nodo) for nodo in escritos]
-        tipo = "abono" if any("RECTIFICATIVA" in t.upper() for t in tipos) else "factura"
+    if hechos.tipos:
+        rectifica = any("RECTIFICATIVA" in t.original.upper() for t in hechos.tipos)
+        tipo = "abono" if rectifica else "factura"
     parejas = {
-        " ".join(
-            (cabecera.xpath(f"string(./*[local-name()='{hijo}'])") or "").strip()
-            for hijo in ("InvoiceDocumentType", "InvoiceClass")
-        )
-        for cabecera in cabeceras
+        " ".join((primero(c.tipos) or "", primero(c.clases) or ""))
+        for c in hechos.cabeceras
     }
 
     return Deteccion(
@@ -533,10 +515,19 @@ def _detectar_facturae(raiz: etree._Element, namespace: str | None) -> Deteccion
     )
 
 
-def _detectar_ubl(raiz: etree._Element, namespace: str, nombre: str) -> Deteccion:
-    espacios = {"cbc": NS_UBL_CBC}
-    perfil = _texto(raiz, "./cbc:CustomizationID", espacios)
-    version = _texto(raiz, "./cbc:UBLVersionID", espacios)
+def _declara_en16931(hechos):
+    """Una extensión declara una base. Un sufijo arbitrario no la declara."""
+    if len(hechos.especificaciones or ()) != 1:
+        return False
+    valor = primero(hechos.especificaciones) or ""
+    base, separador, resto = valor.partition("#")
+    return base in MARCADORES_EN16931 and (
+        not separador or resto.startswith(("compliant#", "conformant#")))
+
+
+def _detectar_ubl(raiz, namespace, nombre, hechos) -> Deteccion:
+    perfil = primero(hechos.especificaciones)
+    version = primero(hechos.versiones)
     # Lo que el documento declara manda siempre. Cuando no declara nada hay
     # que suponer, y la suposición no es la misma para todos: un documento que
     # dice ser de la solución pública **se supone UBL 2.5**, porque es la
@@ -573,9 +564,9 @@ def _detectar_ubl(raiz: etree._Element, namespace: str, nombre: str) -> Deteccio
         familia=UBL,
         version=version,
         tipo_documento="abono" if nombre == "CreditNote" else "factura",
-        codigo_tipo=_texto(raiz, "./cbc:InvoiceTypeCode | ./cbc:CreditNoteTypeCode", espacios),
+        codigo_tipo=primero(hechos.tipos),
         perfil=perfil,
-        conforme_en16931=bool(perfil and perfil.startswith(MARCADORES_EN16931)),
+        conforme_en16931=_declara_en16931(hechos),
         firmado=_tiene_firma(raiz),
         namespace=namespace,
         motivo=motivo,
@@ -659,22 +650,9 @@ def _detectar_acuse(raiz: etree._Element, namespace: str) -> Deteccion:
     )
 
 
-def _detectar_cii(raiz: etree._Element, namespace: str) -> Deteccion:
-    # Paso a paso desde la raíz, como en Facturae: con `//` mandaba la
-    # primera copia que apareciera, estuviera donde estuviera.
-    perfil = _texto(
-        raiz,
-        "./*[local-name()='ExchangedDocumentContext']"
-        "/*[local-name()='GuidelineSpecifiedDocumentContextParameter']"
-        "/*[local-name()='ID']",
-        {},
-    )
-    # En CII el tipo de documento va en un código: 380 factura, 381 abono.
-    codigo = _texto(
-        raiz,
-        "./*[local-name()='ExchangedDocument']/*[local-name()='TypeCode']",
-        {},
-    )
+def _detectar_cii(raiz, namespace, hechos) -> Deteccion:
+    perfil = primero(hechos.especificaciones)
+    codigo = primero(hechos.tipos)
     tipo = {"380": "factura", "381": "abono"}.get(codigo or "")
     return Deteccion(
         familia=CII,
@@ -682,7 +660,7 @@ def _detectar_cii(raiz: etree._Element, namespace: str) -> Deteccion:
         tipo_documento=tipo,
         codigo_tipo=codigo,
         perfil=perfil,
-        conforme_en16931=bool(perfil and perfil.startswith(MARCADORES_EN16931)),
+        conforme_en16931=_declara_en16931(hechos),
         firmado=_tiene_firma(raiz),
         namespace=namespace,
         motivo="Formato reconocido."
@@ -744,7 +722,7 @@ def _detectar_edifact(datos: bytes) -> Deteccion | None:
     )
 
 
-def _detectar_edifact_xml(raiz: etree._Element, nombre: str) -> Deteccion:
+def _detectar_edifact_xml(raiz, nombre, hechos, perfil) -> Deteccion:
     """El mismo EDIFACT escrito como XML, que es la forma de ISO 20625.
 
     Es la que publica la Comisión Europea en sus ejemplos de EN 16931, y
@@ -752,10 +730,9 @@ def _detectar_edifact_xml(raiz: etree._Element, nombre: str) -> Deteccion:
     decía no saber qué era un fichero que es justamente uno de los cuatro
     formatos que admite la ley, y encima el de referencia.
     """
-    perfil = _texto(raiz, "//S_FTX[D_4451='DOC']/C_C108/D_4440", {})
-    codigo = _texto(raiz, "//S_BGM/C_C002/D_1001", {})
-    directorio = _texto(raiz, "//S_UNH/C_S009/D_0054", {})
-    familia_mensaje = (_texto(raiz, "//S_UNH/C_S009/D_0065", {}) or "").upper()
+    codigo = primero(hechos.tipos)
+    directorio = primero(hechos.versiones)
+    familia_mensaje = (primero(hechos.mensajes) or "").upper()
     if nombre != "M_INVOIC" and familia_mensaje != "INVOIC":
         return Deteccion(
             familia=EDIFACT,
@@ -1042,6 +1019,10 @@ def sacar_del_sobre(datos: bytes) -> tuple[bytes, str | None]:
         raiz = etree.fromstring(datos, parser=_parser())
     except (etree.XMLSyntaxError, ValueError):
         return datos, None
+    return _extraer_acuse(raiz, datos)
+
+
+def _extraer_acuse(raiz, datos: bytes) -> tuple[bytes, str | None]:
     dentro = _lo_que_trae_el_sobre(raiz)
     if not dentro or len(dentro) != 1:
         return datos, None
@@ -1063,31 +1044,58 @@ def _megas(cuantos: int) -> int:
     return -(-cuantos // 1_000_000)
 
 
+@dataclass
+class Lectura:
+    """Temporal. Solo la detección pública pasa al informe."""
+
+    deteccion: Deteccion
+    raiz: etree._Element | None = None
+    sobre: str | None = None
+    identificacion: identificacion.Identificacion | None = None
+
+
 def detectar(datos: bytes | str) -> Deteccion:
     """Identifica el formato de una factura a partir de su contenido."""
+    return leer(datos).deteccion
+
+
+def leer(datos: bytes | str, *, abrir_sobre: bool = False) -> Lectura:
+    """Mantiene el árbol para las reglas. Solo el orquestador abre acuses SOAP."""
     if isinstance(datos, str):
         datos = datos.encode("utf-8")
     if len(datos) > TAMANO_MAXIMO:
-        return Deteccion(
+        return Lectura(Deteccion(
             motivo=f"El fichero pesa {_megas(len(datos))} MB, y aquí no se "
             f"valida nada de más de {_megas(TAMANO_MAXIMO)} MB. El tope está "
             "para que un solo fichero no pueda colgar la página ni el lote."
-        )
+        ))
     if not datos.strip():
-        return Deteccion(motivo="El fichero está vacío.")
+        return Lectura(Deteccion(motivo="El fichero está vacío."))
 
     edifact = _detectar_edifact(datos)
     if edifact is not None:
-        return edifact
+        return Lectura(edifact)
 
     try:
         raiz = etree.fromstring(datos, parser=_parser())
     except etree.XMLSyntaxError as error:
-        return Deteccion(
+        return Lectura(Deteccion(
             motivo="No es XML válido y tampoco EDIFACT: "
             + por_que_no_abre(error)
-        )
+        ))
 
+    if abrir_sobre and b"Envelope" in datos:
+        carga, version = _extraer_acuse(raiz, datos)
+        if version:
+            # La carga es un documento distinto. Conserva sus líneas y pasa
+            # los mismos límites que cualquier otro XML, sin abrir más sobres.
+            lectura = leer(carga)
+            lectura.sobre = version
+            return lectura
+    return _clasificar(raiz)
+
+
+def _clasificar(raiz: etree._Element) -> Lectura:
     namespace, nombre = _partir_nombre(raiz.tag)
 
     # Facturae firmado en modo «enveloping»: la raíz es la firma y la factura
@@ -1097,23 +1105,33 @@ def detectar(datos: bytes | str) -> Deteccion:
         if internos:
             interno = internos[0]
             namespace_interno, _ = _partir_nombre(interno.tag)
-            deteccion = _detectar_facturae(interno, namespace_interno)
-            return Deteccion(**{**deteccion.__dict__, "firmado": True})
+            hechos = identificacion.facturae(interno)
+            deteccion = _detectar_facturae(interno, namespace_interno, hechos)
+            firmada = Deteccion(**{**deteccion.__dict__, "firmado": True})
+            return Lectura(firmada, raiz, identificacion=hechos)
 
     if nombre == "Facturae":
-        return _detectar_facturae(raiz, namespace)
-    if namespace == NS_UBL_FACTURA and nombre == "Invoice":
-        return _detectar_ubl(raiz, namespace, nombre)
-    if namespace == NS_UBL_ABONO and nombre == "CreditNote":
-        return _detectar_ubl(raiz, namespace, nombre)
-    if namespace == NS_UBL_RESPUESTA and nombre == "ApplicationResponse":
-        return _detectar_respuesta(raiz, namespace)
-    if namespace == NS_UBL_ACUSE and nombre == "DocumentStatus":
-        return _detectar_acuse(raiz, namespace)
-    if namespace == NS_CII and nombre == "CrossIndustryInvoice":
-        return _detectar_cii(raiz, namespace)
-    if namespace is None and nombre.startswith("M_"):
-        return _detectar_edifact_xml(raiz, nombre)
+        hechos = identificacion.facturae(raiz)
+        deteccion = _detectar_facturae(raiz, namespace, hechos)
+    elif (namespace, nombre) in ((NS_UBL_FACTURA, "Invoice"), (NS_UBL_ABONO, "CreditNote")):
+        hechos = identificacion.ubl(raiz)
+        deteccion = _detectar_ubl(raiz, namespace, nombre, hechos)
+    elif namespace == NS_CII and nombre == "CrossIndustryInvoice":
+        hechos = identificacion.cii(raiz)
+        deteccion = _detectar_cii(raiz, namespace, hechos)
+    elif namespace is None and nombre.startswith("M_"):
+        hechos, perfil = identificacion.edifact_xml(raiz)
+        deteccion = _detectar_edifact_xml(raiz, nombre, hechos, perfil)
+    elif namespace == NS_UBL_RESPUESTA and nombre == "ApplicationResponse":
+        return Lectura(_detectar_respuesta(raiz, namespace), raiz)
+    elif namespace == NS_UBL_ACUSE and nombre == "DocumentStatus":
+        return Lectura(_detectar_acuse(raiz, namespace), raiz)
+    else:
+        return Lectura(_no_reconocido(raiz, namespace, nombre))
+    return Lectura(deteccion, raiz, identificacion=hechos)
+
+
+def _no_reconocido(raiz, namespace, nombre) -> Deteccion:
 
     # Un sobre SOAP que no trae un acuse solo (ese lo saca `sacar_del_sobre`
     # antes de llegar aquí). Decir que «Envelope» no es nada que se valide
