@@ -15,7 +15,7 @@ FICHERO = "revision-es.json"
 DIAS = 7
 # Sello del registro completo tras contrastar los apartados con las fuentes.
 # Una nueva observación no renueva por sí sola el visto bueno editorial.
-APROBADA = "74a915bdc381332fb6f9f4a45b49e0027a25ef03af18a6d94e82837b31a9f06b"
+APROBADA = "9e355fd7431981995a8e31416de28d4c8a86db6dbf9eebae6e0686c6242fe9bf"
 
 
 def huella(texto: str) -> str:
@@ -136,7 +136,8 @@ def pagina(base: str, registro: dict) -> str:
       <h3>BOE · Factura entre empresas</h3>
       <p>El {enlace("rd","Real Decreto 238/2026")} se publicó el 31 de marzo de 2026 y entró en vigor el 20 de abril. Los plazos de 12 y 24 meses se cuentan desde la entrada en vigor de la {enlace("orden","Orden HAC/1028/2026")}, publicada el 5 de octubre de 2026 y vigente desde el {guia._en_letra(guia.ORDEN_EN_VIGOR)}.</p>
       <h3>BOE · Sistemas de facturación</h3>
-      <p>El {enlace("sif","Real Decreto-ley 43/2026")} se publicó el 25 de noviembre de 2026 y entró en vigor al día siguiente. Su disposición final primera vincula el plazo de los usuarios al segundo tramo. Consulta la {enlace("aeat","aclaración de la AEAT")} y comprueba si ha habido cambios posteriores.</p>
+      <p>El {enlace("sif","Real Decreto-ley 43/2026")} se publicó el 25 de noviembre de 2026 y entró en vigor el 26 de noviembre. La Diputación Permanente del Congreso lo convalidó el 22 de diciembre de 2026. El BOE publicó el {enlace("convalidacion","acuerdo de convalidación")} el 24 de diciembre.</p>
+      <p>La convalidación mantiene el plazo de la disposición final primera. Según la {enlace("aeat","aclaración de la AEAT")}, los usuarios del artículo 3.1 del RD 1007/2023 deben tener sus sistemas adaptados antes del {guia._en_letra(guia.FECHA_RESTO)}.</p>
       <h3>AEAT · Pruebas de integración</h3>
       <p>El {enlace("spfe","catálogo de servicios web (PDF)")} consultado es la versión 0.1.7 del 30 de noviembre de 2026. El <a href="https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/informacion-tecnica/descripcion-servicios-web.html">portal técnico</a> distingue las pruebas de la puesta en servicio. Confirma el entorno antes de enviar una factura.</p>
       <h3>CEN · Norma y reglas de validación</h3>

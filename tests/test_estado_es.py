@@ -93,3 +93,15 @@ def test_el_calendario_y_la_pagina_comparten_fechas_y_fuentes(registro):
     assert 'id="descarga-es" hidden' in pagina
     assert pagina.count("<main>") == 1
     assert pagina.count("</main>") == 1
+
+
+def test_la_convalidacion_no_reinicia_el_plazo_de_adaptacion(registro):
+    pagina = es.pagina((WEB / "sobre.html").read_text("utf-8"), registro)
+    assert "convalidó el 22 de diciembre de 2026" in pagina
+    assert "BOE-A-2026-27040" in pagina
+    assert "acuerdo de convalidación</a> el 24 de diciembre" in pagina
+    eventos = es.calendario(registro).decode().replace("\r\n ", "").split("BEGIN:VEVENT\r\n")
+    sif, = (e for e in eventos if "UID:es-sif@" in e)
+    assert "DTSTART;VALUE=DATE:20281005" in sif
+    assert "antes del 6 de octubre de 2028" in sif
+    assert all("DTSTART;VALUE=DATE:202612" not in e for e in eventos)

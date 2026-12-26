@@ -426,11 +426,24 @@ cuarta, contado de fecha a fecha:
 
 | Quién o qué | Lo que dice el decreto | Desde |
 |---|---|---|
-| Quien facturó más de 8 millones de euros el año anterior | apartado 1, a): «Doce meses después» | **06-10-2027** |
+| Quien superó los 8 millones de euros de volumen de operaciones en el año natural inmediato anterior | apartado 1, a): «Doce meses después» | **06-10-2027** |
 | El resto | apartado 1, b): «Veinticuatro meses después» | **06-10-2028** |
 | La copia fiel, la interconexión y los requisitos de las plataformas privadas | apartado 2: «transcurridos doce meses desde la entrada en vigor de la referida orden» | **06-10-2027** |
 
-Comprobado leyendo el XML del BOE el 07-10-2026. Cómo se llegó aquí, y lo que
+La [solución pública](https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587#da-2)
+debe estar disponible a más tardar el **06-08-2027**. El aplazamiento al
+**06-10-2029** de la [transitoria tercera](https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295#dt-3)
+solo afecta a la comunicación de estados para las personas físicas y entidades
+en atribución de rentas del IRPF incluidas en ese supuesto.
+
+**Adaptación del programa.** El [RDL 43/2026](https://www.boe.es/eli/es/rdl/2026/11/24/43)
+se publicó el 25-11-2026 y entró en vigor el 26-11. La Diputación Permanente lo
+[convalidó el 22-12](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-27040)
+con publicación del acuerdo el 24-12. Se mantiene la adaptación de los sistemas
+de los usuarios del artículo 3.1 del RD 1007/2023 **antes del 06-10-2028**.
+El 05-10 del calendario es un recordatorio calculado.
+
+Contraste de fechas del 26-12-2026. Cómo se llegó aquí, y lo que
 se escribió antes, está en «El binding EN 16931 de Facturae, que no existía»,
 más abajo.
 
