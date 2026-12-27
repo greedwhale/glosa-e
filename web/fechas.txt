@@ -1,6 +1,6 @@
 # El último cambio de cada página que no trae fecha propia, para el `lastmod`
-# del sitemap. La bitácora y las novedades la sacan de sus entradas; estas, de
-# aquí. El catálogo lleva además la de la última novedad, si es más nueva.
+# del sitemap. Para el índice de guías cuenta también la última revisión de
+# sus entradas. El catálogo lleva además la de la última novedad, si es más nueva.
 #
 # Una línea por página: nombre, fecha (aaaa-mm-dd) y la huella de su texto
 # sin comentarios, de `paquete.huella_para_la_fecha`. Si cambias una de estas
@@ -8,7 +8,8 @@
 # publica y la huella nueva, que te dice ella.
 
 index.html        2026-12-27  8ca19b11f748
-banco.html        2026-12-15  de7b8698b479
+banco.html        2026-12-27  1952c319c57b
+bitacora.html     2026-12-27  ab3323e5df65
 sobre.html        2026-12-27  c81cf94f2bdd
 legal.html        2026-12-18  3613d9f5377b
 incidencias.html  2026-12-27  a90d5832ade5

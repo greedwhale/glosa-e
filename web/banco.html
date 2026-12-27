@@ -139,10 +139,25 @@ tr:last-child td { border-bottom: 0; }
     revisar tus facturas. Si alguna falla, aquí puedes ver cuál.</p>
   </div>
 
-  <noscript><p>Para ejecutar el banco de pruebas, activa JavaScript en el navegador.</p></noscript>
+  <noscript><p>Puedes leer el ejemplo y descargar la factura. Para ejecutar las pruebas, activa JavaScript.</p></noscript>
   <p><button type="button" id="ejecutar-banco" hidden>Ejecutar las pruebas</button></p>
-  <p id="antes-banco">Ejecuta las pruebas para ver los resultados y el tiempo de preparación.</p>
   <div id="veredicto" class="veredicto" role="status" hidden></div>
+
+  <section class="caja" id="ejemplo-cuadre">
+    <h2>¿Por qué pasa la prueba si la factura contiene errores?</h2>
+    <p>El banco comprueba que el validador detecte un descuadre conocido.
+    En <a href="./ejemplos/f-0006.xml" download>esta factura UBL de prueba</a>,
+    la única línea suma 90,00 €. La cabecera y la base del IVA al 21 % indican
+    100,00 € cada una.</p>
+    <p><b>Resultado esperado al validar el XML</b></p>
+    <ul>
+      <li><a href="./codigo-BR-CO-10.html">BR-CO-10</a>. El total de líneas declarado supera en 10,00 € la suma de las líneas.</li>
+      <li><a href="./codigo-BR-S-08.html">BR-S-08</a>. La base declarada para ese tipo de IVA también supera en 10,00 € el importe de la línea.</li>
+    </ul>
+    <p>Abre el archivo en el <a href="./#herramienta">validador</a> para ver los errores.
+    Cuando ejecutes el banco, busca la fila que menciona los errores de cuadre.
+    La prueba pasa si detecta ambos códigos y reconoce el alcance de EN 16931.</p>
+  </section>
 
   <div class="caja">
     <p class="rotulo">Tiempo de preparación en este navegador</p>
@@ -151,7 +166,7 @@ tr:last-child td { border-bottom: 0; }
 
   <div class="caja">
     <p class="rotulo">Versión, esquemas y listas de confianza</p>
-    <div class="trae" id="trae"><p>Se muestran cuando termina la preparación.</p></div>
+    <div class="trae" id="trae"><p>Al ejecutar las pruebas verás aquí la versión del motor y los recursos que se han cargado.</p></div>
     <p class="nota">Los esquemas XSD permiten revisar la estructura. Las anclas de confianza se usan para comprobar firmas.</p>
   </div>
 
@@ -305,7 +320,6 @@ veredicto.hidden = false;
 veredicto.textContent = "Las pruebas se ejecutan al pulsar el botón.";
 ejecutar.addEventListener("click", async () => {
   ejecutar.disabled = true;
-  $("antes-banco").hidden = true;
   $("tabla").replaceChildren();
   veredicto.className = "veredicto esperando";
   try {

@@ -148,6 +148,27 @@ def test_cada_ejemplo_dice_lo_que_tiene_que_decir(nombre, esquemas_del_paquete):
     )
 
 
+def test_el_ejemplo_estatico_del_banco_coincide_con_el_xml():
+    from lxml import etree, html
+    from validador import factura
+
+    xml = EJEMPLOS / "f-0006.xml"
+    raiz = etree.parse(str(xml))
+    ns = raiz.getroot().nsmap
+    prefijos = {k: v for k, v in ns.items() if k}
+    assert raiz.xpath("/*/cac:InvoiceLine/cbc:LineExtensionAmount/text()", namespaces=prefijos) == ["90.00"]
+    assert raiz.xpath("/*/cac:LegalMonetaryTotal/cbc:LineExtensionAmount/text()", namespaces=prefijos) == ["100.00"]
+    assert raiz.xpath("//cac:TaxSubtotal/cbc:TaxableAmount/text()", namespaces=prefijos) == ["100.00"]
+    assert raiz.xpath("//cac:TaxSubtotal/cac:TaxCategory/cbc:Percent/text()", namespaces=prefijos) == ["21"]
+    caso, = html.parse("web/banco.html", html.HTMLParser(encoding="utf-8")).xpath('//*[@id="ejemplo-cuadre"]')
+    for dato in ("90,00 €", "100,00 €", "10,00 €", "21 %"):
+        assert dato in caso.text_content()
+    informe = factura.validar_archivo(str(xml), hoy=HOY)
+    assert {i.codigo for i in informe.errores} == {"BR-CO-10", "BR-S-08"}
+    for error in informe.errores:
+        assert f"./codigo-{error.codigo}.html" in caso.xpath(".//a/@href")
+
+
 def test_control_de_la_ficha_vatex(esquemas_del_paquete):
     from validador import factura
     from validador.esquema import Catalogo

@@ -294,20 +294,25 @@ def leer_entradas(carpeta: Path) -> list[Entrada]:
 
 _PORTADA = """<div class="portada">
   <h1>Guías y casos</h1>
-  <p class="entrada-lema">Compara perfiles, busca un descuadre o aprende a leer un acuse. Cada caso incluye la fecha y las fuentes de la prueba.</p>
+  <p class="entrada-lema">Elige el problema que tienes delante. Cada caso incluye la fecha y las fuentes de la prueba.</p>
+  <p>Si la factura tiene errores pero la prueba pasa, consulta el
+  <a href="./banco.html#ejemplo-cuadre">ejemplo del banco con dos errores de cuadre</a>.</p>
   <p><a href="./novedades.html">Cambios del validador</a></p>
   <!-- AQUI VA COMO SEGUIR EL BLOG -->
 </div>
 """
 
 _TEMAS = (
-    ("Entender un error de validación", ("tres-pruebas-con-glosa-e", "mismo-xml-distintas-reglas",
-                                        "validador-oficial-1-3-17",
-                                        "desglose-igic-cii", "precios-con-iva-incluido")),
-    ("Leer un acuse", ("acuse-200-solucion-publica", "lista-de-errores-y-reglas")),
-    ("Comparar una factura y su copia", ("copia-fiel-comparada", "copia-fiel-nadie-traduce")),
-    ("Comparar formatos", ("orden-contra-el-borrador",
-                                                "rectificativas-sin-bg-es-1", "edifact-reglas-de-2018")),
+    ("El total o el desglose de impuestos no cuadra",
+     ("tres-pruebas-con-glosa-e", "desglose-igic-cii", "precios-con-iva-incluido")),
+    ("Dos validadores dan resultados distintos",
+     ("mismo-xml-distintas-reglas", "validador-oficial-1-3-17")),
+    ("Cómo interpretar un acuse o un rechazo de la AEAT",
+     ("acuse-200-solucion-publica", "lista-de-errores-y-reglas")),
+    ("La copia UBL difiere del Facturae original",
+     ("copia-fiel-comparada", "copia-fiel-nadie-traduce")),
+    ("Qué campos exige cada formato",
+     ("orden-contra-el-borrador", "rectificativas-sin-bg-es-1", "edifact-reglas-de-2018")),
 )
 _RESUMEN_DEL_INDICE = {
     "orden-contra-el-borrador": "Los campos españoles pasan de 52 filas a 33 y 13 de las 61 rutas de los anexos publicados en el BOE no existen en UBL.",

@@ -214,6 +214,20 @@ def test_el_indice_enlaza_todas_las_entradas(montado):
             "no la encuentra nadie.")
 
 
+def test_los_recorridos_no_duplican_articulos_y_llevan_al_caso_del_banco(montado):
+    from lxml import html
+
+    indice = html.parse(str(montado / bitacora.NOMBRE))
+    enlaces = indice.xpath('//div[@class="tema-blog"]//li/a/@href')
+    assert sorted(enlaces) == sorted("./" + e.nombre for e in bitacora.leer_entradas(ARTICULOS))
+    assert indice.xpath('//main//a[@href="./banco.html#ejemplo-cuadre"]')
+    banco = html.parse(str(WEB / "banco.html"))
+    ejemplo, = banco.xpath('//main/section[@id="ejemplo-cuadre"]')
+    assert ejemplo.xpath('.//a[@download]/@href') == ["./ejemplos/f-0006.xml"]
+    assert not ejemplo.xpath('ancestor-or-self::*[@hidden] | .//script')
+    assert banco.xpath('//*[@id="trae" and not(ancestor-or-self::*[@hidden])]')
+
+
 def test_cada_entrada_lleva_su_titulo_y_su_descripcion(montado):
     for e in bitacora.leer_entradas(ARTICULOS):
         texto = (montado / e.nombre).read_text(encoding="utf-8")

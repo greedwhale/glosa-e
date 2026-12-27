@@ -13,23 +13,32 @@ Cómo entra al sitemap, y que una línea mal escrita no deje montar, se mira en
 from __future__ import annotations
 
 import datetime as dt
+import json
 from pathlib import Path
 
-from validador import paquete
+from validador import bitacora, paquete
 
 RAIZ = Path(__file__).resolve().parents[1]
 WEB = RAIZ / "web"
 
-# Las cinco que no tienen otra de dónde sacar la fecha. Si una sale de la
-# lista, sale del sitemap con su fecha, y eso se decide, no se pierde.
-CON_FECHA = {"index.html", "banco.html", "sobre.html", "legal.html", "incidencias.html"}
+# El índice también cambia al reorganizar las guías sin tocar los artículos.
+CON_FECHA = {"index.html", "banco.html", "sobre.html", "legal.html", "incidencias.html", "bitacora.html"}
+
+
+def huella_de_pagina(nombre):
+    texto = (WEB / nombre).read_text(encoding="utf-8")
+    if nombre == bitacora.NOMBRE:
+        # Las fechas de los artículos se tienen en cuenta por separado en montar_sitio.
+        texto += bitacora._PORTADA + json.dumps(
+            [bitacora._TEMAS, bitacora._RESUMEN_DEL_INDICE], ensure_ascii=False, sort_keys=True)
+    return paquete.huella_para_la_fecha(texto)
 
 
 def test_cada_fecha_es_de_la_pagina_de_hoy():
     fechas = paquete._fechas_de_las_paginas(WEB)
     viejas = []
     for nombre, (dia, apuntada) in sorted(fechas.items()):
-        hoy = paquete.huella_para_la_fecha((WEB / nombre).read_text(encoding="utf-8"))
+        hoy = huella_de_pagina(nombre)
         if hoy != apuntada:
             viejas.append(f"{nombre}: dice {dia:%d-%m-%Y}, huella {apuntada}; "
                           f"la de ahora es {hoy}")
@@ -40,7 +49,7 @@ def test_cada_fecha_es_de_la_pagina_de_hoy():
         "la huella nueva.")
 
 
-def test_las_cinco_tienen_fecha():
+def test_todas_las_paginas_previstas_tienen_fecha():
     assert set(paquete._fechas_de_las_paginas(WEB)) == CON_FECHA
 
 

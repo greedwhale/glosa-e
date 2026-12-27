@@ -6184,6 +6184,11 @@ Glosa-e, aviso legal y catálogo) la llevan en el sitemap, de
 y `tests/test_fechas_del_sitemap.py` se niega si la página cambia y la fecha
 no. El catálogo lleva además la de la última novedad, si es más nueva.
 
+El índice de guías toma la fecha más reciente entre la revisión de su
+organización y los cambios de los artículos. La huella del índice incluye
+la plantilla, la presentación, los grupos de lectura y los resúmenes propios.
+Reordenar las guías no modifica las fechas de los artículos ni el canal Atom.
+
 ### El aviso a Bing, por IndexNow
 
 Desde el 23-10-2026, al final de cada tanda, después de publicar y de
