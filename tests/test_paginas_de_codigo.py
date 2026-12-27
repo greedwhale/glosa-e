@@ -49,6 +49,32 @@ def montadas(tmp_path_factory):
     return destino, escritas
 
 
+@pytest.mark.parametrize("codigo,archivo,campos", [
+    ("IVA-VATEX-ES", "caso-ubl-vatex-es.xml", ("VATEX-ES-IVA20", "TaxExemptionReasonCode")),
+    ("IVA-PREFIJO-EL", "caso-ubl-prefijo-el.xml", ("EL000000000", "GR", "CompanyID", "IdentificationCode")),
+])
+def test_la_ficha_enlaza_el_ubl_que_describe(montadas, codigo, archivo, campos):
+    destino, _ = montadas
+    ficha = (destino / pagina_incidencias.nombre_de(codigo)).read_text(encoding="utf-8")
+    assert f'href="./ejemplos/{archivo}" download' in ficha
+    xml = (pathlib.Path("ejemplos") / archivo).read_text(encoding="utf-8")
+    for campo in campos:
+        assert campo in ficha and campo in xml
+
+
+@pytest.mark.parametrize("origen,caso,detalle", [
+    ("FIRMA-FALTA", "FIRMA-VACIA", "SignedInfo"),
+    ("FIRMA-NO-CUBRE", "FIRMA-VACIA", "Reference"),
+    ("SPFE-RETENCION", "SPFE-GARANTIA", "AllowanceChargeReason"),
+])
+def test_enlace_explicativo_fuera_de_la_lista_de_familia(montadas, origen, caso, detalle):
+    destino, _ = montadas
+    ficha = (destino / pagina_incidencias.nombre_de(origen)).read_text(encoding="utf-8")
+    nombre = pagina_incidencias.nombre_de(caso)
+    assert f'<p><a href="./{nombre}">' in ficha
+    assert detalle in (destino / nombre).read_text(encoding="utf-8")
+
+
 class TestLasQueSalen:
     def test_cada_ficha_tiene_una_accion_y_distingue_los_acuses(self, montadas):
         from validador.errores_de_la_aeat import REGLAS

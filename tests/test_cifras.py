@@ -293,7 +293,7 @@ def test_lo_que_se_lee_va_con_coma():
     """En el mensaje y en «Debería ser», ninguna cifra con punto decimal.
 
     «Tiene» sí puede llevarlo: va tal cual está en el fichero. Las versiones
-    de los dos documentos de la AEAT citados en el acuse conservan sus puntos.
+    de los documentos de la AEAT y del CEN conservan sus puntos.
     """
     con_punto = []
     codigos = set()
@@ -304,6 +304,10 @@ def test_lo_que_se_lee_va_con_coma():
                 texto = getattr(i, campo) or ""
                 if i.codigo == "SPFE-ACUSE-ALCANCE" and campo == "mensaje":
                     texto = re.sub(r"\bversión \d+\.\d+\.\d+\b", "versión", texto)
+                if i.codigo in {"IVA-PREFIJO-EL", "IVA-VATEX-ES"} and campo == "mensaje":
+                    # Los dos UBL de las fichas comparan estas ediciones del CEN.
+                    # Mantener visibles los decimales del resto del mensaje.
+                    texto = re.sub(r"\b1\.3\.1[67]\b", "versión", texto)
                 for trozo in _con_punto(texto):
                     con_punto.append(f"{i.codigo} ({nombre}), {campo}: …{trozo}…")
     # Que el corpus siga trayendo las cuentas: si un constructor cambia y deja

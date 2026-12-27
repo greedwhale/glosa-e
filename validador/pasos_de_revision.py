@@ -296,7 +296,7 @@ PASOS = {
     "FIRMA-SIN-CERTIFICADO": "Busca el certificado necesario para comprobar la firma.",
     "FIRMA-SIN-COMPROBAR": "Consulta qué paso de la verificación quedó pendiente.",
     "FIRMA-USO-NO-PERMITIDO": "Revisa los usos permitidos en el certificado del firmante.",
-    "FIRMA-VACIA": "Comprueba que el bloque de firma incluya el valor firmado.",
+    "FIRMA-VACIA": "Comprueba cuántas referencias contiene SignedInfo. Si faltan todas, pide al emisor que vuelva a firmar el original.",
     "REVOCACION-COMPROMISO": "Contrasta la fecha de compromiso con el instante acreditado por el sello.",
     "REVOCACION-LISTA-VIEJA": "Consulta las fechas de emisión y próxima actualización de la lista.",
     "REVOCACION-OCSP-NO-VALE": "Comprueba la autoridad que firma la respuesta OCSP y su periodo de validez.",

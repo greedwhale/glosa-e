@@ -343,8 +343,9 @@ hubiera empeorado fue cambiar solo la rueda en el mismo navegador: la de antes
 del binding tarda 1.367 ms y la de ahora 829, así que va más rápido, no más
 lento.
 
-La carpeta `ejemplos/` contiene hoy 14 ficheros. Los cuatro XML nuevos de la
-guía del blog se añadieron después de esa medición.
+La carpeta `ejemplos/` contiene hoy 16 ficheros. Los cuatro XML de la guía del
+blog y los dos UBL de las fichas IVA-VATEX-ES e IVA-PREFIJO-EL se añadieron
+después de esa medición.
 
 Cuidado con los tiempos de arranque, que son tres cosas distintas: la primera
 visita de verdad baja los 14,71 MB; con la CDN cacheada solo se pagan los

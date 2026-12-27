@@ -539,7 +539,7 @@ _REVISION_DE_CODIGOS_PROPIOS = {
     "IVA-CATEGORIA-SIN-MAPA": "Lee el alcance del informe para saber qué comprobaciones quedaron fuera por el formato.",
     "IVA-CERO-ESQUEMATRON": "Si otro validador discrepa sobre el IGIC al 0 %, compara las versiones de las reglas que aplicó cada uno.",
     "IVA-CUOTA-REDONDEO": "Comprueba si la diferencia se explica al comparar el redondeo por línea con el del desglose.",
-    "IVA-PREFIJO-EL": "Conserva la forma del identificador griego que usa el documento y comprueba el número si aparece otro aviso.",
+    "IVA-PREFIJO-EL": "Compara el prefijo del identificador de IVA con el país de la dirección. En Grecia cada campo lleva un código distinto.",
     "IVA-SIN-CATEGORIA": "Revisa la categoría de IVA de los conceptos señalados antes de contrastar el desglose.",
     "IVA-SIN-TOTAL": "Comprueba si el documento declara la cuota total de impuestos para poder cuadrar los importes.",
     "IVA-TIPO": "Contrasta el tipo detectado con el aplicable a la operación y a su territorio.",
@@ -637,6 +637,9 @@ _FUENTES_DE_LA_FICHA = {
 
 
 _LECTURA = {
+    "FIRMA-FALTA": ("codigo-FIRMA-VACIA", "Cómo reconocer una firma presente pero sin referencias"),
+    "FIRMA-NO-CUBRE": ("codigo-FIRMA-VACIA", "Qué ocurre si SignedInfo no contiene ninguna referencia"),
+    "SPFE-RETENCION": ("codigo-SPFE-GARANTIA", "Cómo distinguir una garantía de obra de una retención fiscal"),
     "BR-01": ("codigo-PERFIL-NO-MEDIDO", "Qué reglas del perfil pueden quedar pendientes"),
     "FE-TOTAL": ("codigo-COPIA-TOTAL", "Cómo comparar este importe con el UBL"),
     "COPIA-COMPARADA": ("bitacora-copia-fiel-comparada", "Probar una pareja con fechas distintas"),
@@ -658,6 +661,58 @@ _ALCANCE = {
         ("Comparados", "Referencias, fechas, monedas, periodo, partes y contactos, bases, cuotas, retenciones, total con impuestos, desglose, pago y detalle de líneas y ajustes."),
         ("Fuera del cotejo", "Saldo a pagar, anticipos, suplidos, nombre de persona física, localidad y código postal extranjeros, medios sin equivalencia y notas."),
         ("Criterio", "Glosa-e omite los campos sin correspondencia fiable o sin ruta en la orden española. Una coincidencia solo cubre los campos comparados."),
+    ),
+}
+
+
+_CASOS = {
+    "IVA-VATEX-ES": (
+        '<h2>Prueba con un motivo de exención español</h2>'
+        '<p>En este UBL de ejemplo, la línea y el desglose llevan la categoría E. '
+        'La base es de 100 € y la cuota es cero. En el desglose, busca '
+        '<code>TaxExemptionReasonCode</code> (BT-121) dentro de <code>TaxCategory</code>.</p>'
+        '<p><a href="./ejemplos/caso-ubl-vatex-es.xml" download>Descargar el UBL de prueba con VATEX-ES-IVA20</a></p>'
+        '<p>Abre el archivo en el <a href="./#herramienta">validador</a>. Con la lista del CEN '
+        '1.3.17, Glosa-e muestra la nota IVA-VATEX-ES. La presencia del código en la lista '
+        'no acredita que la operación esté exenta.</p>'
+        '<p>En una copia, cambia solo <code>VATEX-ES-IVA20</code> por el código inventado '
+        '<code>VATEX-ES-20-1</code>. Al repetir la prueba aparecerá el error '
+        '<a href="./codigo-BR-CL-22.html">BR-CL-22</a>.</p>'
+    ),
+    "IVA-PREFIJO-EL": (
+        '<h2>Dónde se escribe EL y dónde se escribe GR</h2>'
+        '<p>En el <a href="./ejemplos/caso-ubl-prefijo-el.xml" download>UBL de prueba con dos partes griegas</a>, '
+        'busca al vendedor. Su identificador de IVA (BT-31) figura como '
+        '<code>EL000000000</code> en <code>PartyTaxScheme</code>, dentro de <code>CompanyID</code>. '
+        'El país de su dirección (BT-40) figura como <code>GR</code> en '
+        '<code>Country</code>, dentro de <code>IdentificationCode</code>.</p>'
+        '<p>El número es ficticio. Al abrir el ejemplo en Glosa-e verás la nota IVA-PREFIJO-EL. '
+        'No cambies EL por GR en un número de IVA para evitar un rechazo. Si recibes BR-CO-09, '
+        'pide la versión exacta de las reglas. La corrección de EL en el repositorio del CEN '
+        'es posterior a la versión 1.3.17 usada en la comparación.</p>'
+    ),
+    "FIRMA-VACIA": (
+        '<h2>Cómo distinguir una firma vacía de una ausente</h2>'
+        '<p>En una copia de lectura del XML, localiza <code>Signature</code> y abre '
+        '<code>SignedInfo</code>. Si hay un <code>SignatureValue</code> pero ninguna '
+        '<code>Reference</code>, la firma tiene valor y aun así no identifica qué datos cubre.</p>'
+        '<p>Si el archivo Facturae carece de firma integrada, consulta '
+        '<a href="./codigo-FIRMA-FALTA.html">FIRMA-FALTA</a>. Si hay referencias, '
+        'comprueba <a href="./codigo-FIRMA-NO-CUBRE.html">qué parte de la factura cubren</a>. '
+        'Conserva el original sin editar.</p>'
+    ),
+    "SPFE-GARANTIA": (
+        '<h2>Una garantía de 500 € en una certificación de obra</h2>'
+        '<p>Sobre 10.000 €, el cliente retiene un 5 % como garantía. Si el programa resta '
+        '500 € como descuento del documento, quedan 9.500 € antes de impuestos. '
+        'Comprueba si el contrato prevé un descuento o si esos 500 € se cobrarán más adelante.</p>'
+        '<p>Glosa-e busca en UBL un <code>AllowanceCharge</code> con '
+        '<code>ChargeIndicator</code> igual a <code>false</code> y un motivo '
+        '(<code>AllowanceChargeReason</code>) que contenga <code>garant</code>. Si solo dice <code>5 %</code>, '
+        'esta comprobación no identifica la garantía.</p>'
+        '<p>Contrasta la certificación, la cláusula de devolución y la fecha de entrega. '
+        'La nota no confirma la base aplicable ni la aceptación por la AEAT. Para una retención '
+        'fiscal, consulta <a href="./codigo-SPFE-RETENCION.html">SPFE-RETENCION</a>.</p>'
     ),
 }
 
@@ -787,7 +842,7 @@ def _ficha(uno: Codigo, todos: list[Codigo], implementacion: str | None = None,
         f'<p class="gravedades">{_chips(uno.gravedades)}</p></div>'
         f'<p class="origen-ficha">{origen}</p>{_origen_acuse(uno.codigo)}'
         f'<h2 class="significado">Qué significa</h2>{inicio}{detalle_revision}{ampliacion}'
-        f"{_lectura(uno.codigo)}{matiz}{aviso_origen}"
+        f"{_CASOS.get(uno.codigo, '')}{_lectura(uno.codigo)}{matiz}{aviso_origen}"
         f"{_detalle_de_gravedad(uno, sin_campo)}{_detalle_de_campo(campo_por_formato)}"
         '<details class="origen-regla"><summary>Fuentes y origen de la regla</summary>'
         '<dl class="procedencia">'

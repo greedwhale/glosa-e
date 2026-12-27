@@ -270,7 +270,13 @@ es lo peor que puede hacer un validador; era el fallo más grave que ha tenido
 este proyecto y no lo cazó ningún test: lo cazó un usuario escribiendo mal una
 carpeta.
 
-En la carpeta `ejemplos/` hay diez documentos preparados: dos facturas
+La carpeta `ejemplos/` incluye cuatro XML de la guía de la bitácora y dos
+UBL de prueba para las fichas de IVA. En `caso-ubl-vatex-es.xml`, sustituir
+`VATEX-ES-IVA20` por `VATEX-ES-20-1` permite reproducir BR-CL-22. En
+`caso-ubl-prefijo-el.xml`, el identificador de IVA empieza por EL y el país
+de la dirección es GR. Los identificadores son ficticios.
+
+Los otros diez documentos son dos facturas
 correctas, una repetida en otro fichero, otra cuyas líneas no cuadran con el
 total, una en sintaxis CII con dos tipos de IVA en las líneas y uno solo en el
 desglose, un abono correcto, un Facturae 3.2.2 firmado (`fe-0001.xml`) y tres
@@ -279,7 +285,7 @@ faltan tres segmentos y lo único que la delata es que la cuenta del sobre no
 sale; y `edi-0003-una-de-cinco.edi`, correcta salvo el UNA, que trae cinco
 caracteres de los seis que manda ISO 9735 y se lee con una nota.
 
-La firma de ese último está hecha con la clave de juguete de
+La firma de `fe-0001.xml` está hecha con la clave de juguete de
 `tests/test_firma.py`, y el fichero lo dice en un comentario: sirve para
 comprobar que el documento no se ha tocado, **no** acredita a nadie, porque no
 la avala ninguna autoridad de certificación. Un test se encarga de que siga
@@ -682,8 +688,8 @@ Las dos mitades están medidas, porque de otro modo serían una suposición
   —`...:xsd:Invoice-2` es el mismo en la 2.0 y en la 2.5— y cada versión añade
   elementos opcionales sin quitar ni mover los de antes: la secuencia de
   `Invoice` pasa de 53 hijos a 62, no desaparece ninguno y los 53 siguen en el
-  mismo orden. Los cinco ejemplos UBL de `ejemplos/` pasan igual los dos
-  esquemas.
+  mismo orden. La prueba recorre las facturas UBL de `ejemplos/` y
+  comprueba que pasan el esquema 2.5.
 - **Bajar no.** Una factura 2.5 con un `DefaultLanguageCode` pasa el esquema
   2.5 y **falla** contra el 2.1. Si el validador se dejara caer a la versión de
   al lado, el informe se llenaría de `XSD-ORDEN` inventados contra una factura

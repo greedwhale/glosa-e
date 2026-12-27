@@ -73,6 +73,9 @@ ESPERADO: dict[str, tuple[bool, tuple[str, ...]]] = {
                                            "SPFE-ACUSE-RESULTADO")),
     "caso-copia-ubl-fecha-cambiada.xml": (True, ("FIRMA-POR-FUERA",)),
     "caso-ubl-cuadre-corregido.xml": (True, ("FIRMA-POR-FUERA",)),
+    # Ambas partes están en Grecia. El control español de firma queda fuera.
+    "caso-ubl-prefijo-el.xml": (True, ("IVA-PREFIJO-EL",)),
+    "caso-ubl-vatex-es.xml": (True, ("FIRMA-POR-FUERA", "IVA-VATEX-ES")),
     "caso-ubl-cuadre-error.xml": (False, ("BR-CO-10", "FIRMA-POR-FUERA", "IVA-BASE-TOLERADA")),
     "cii-A-0001.xml": (False, ("BR-S-08", "FIRMA-POR-FUERA",
                                 "IVA-TIPO-SIN-DESGLOSE")),
@@ -143,6 +146,18 @@ def test_cada_ejemplo_dice_lo_que_tiene_que_decir(nombre, esquemas_del_paquete):
         f"{nombre}: conforme={informe.conforme}, se esperaba {conforme}.\n"
         + informe.detalle()
     )
+
+
+def test_control_de_la_ficha_vatex(esquemas_del_paquete):
+    from validador import factura
+    from validador.esquema import Catalogo
+
+    xml = (EJEMPLOS / "caso-ubl-vatex-es.xml").read_bytes()
+    assert xml.count(b"VATEX-ES-IVA20") == 1
+    copia = xml.replace(b"VATEX-ES-IVA20", b"VATEX-ES-20-1")
+    informe = factura.validar(copia, hoy=HOY, catalogo=Catalogo(esquemas_del_paquete))
+    assert informe.validado and not informe.conforme
+    assert {i.codigo for i in informe.incidencias} == {"BR-CL-22", "FIRMA-POR-FUERA"}
 
 
 def test_la_pareja_del_blog_seniala_solo_la_fecha(esquemas_del_paquete):
