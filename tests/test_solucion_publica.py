@@ -2141,6 +2141,83 @@ class TestLoQueSeQuitabaSinUnaQueja:
         assert las(a_cero, "SPFE-RETENCION") == []
 
 
+class TestReglasSPFE02:
+    @pytest.mark.parametrize("numero,fallo", [
+        ("A" * 60, False), ("  " + "A" * 60 + " ", False), ("A ~", False),
+        ("A" * 61, True), ("AÑ", True), ("A\tB", True), ("A\x7f", True), ("", False),
+    ])
+    def test_serie_solo_en_el_perfil_espanol(self, numero, fallo):
+        xml = cambia(DEL_BOE, "<cbc:ID>F-2026-0101</cbc:ID>", f"<cbc:ID>{numero}</cbc:ID>")
+        raiz = etree.fromstring(xml.encode())
+        antes = etree.tostring(raiz)
+        informe = solucion_publica.reglas(raiz, detectar(xml.encode()))
+        assert [i.gravedad for i in informe if i.codigo == "SPFE-SERIE"] == ([ERROR] if fallo else [])
+        assert etree.tostring(raiz) == antes
+        europeo = xml.replace(ESPECIFICACION, "urn:cen.eu:en16931:2017").replace(PROCESO, "otro")
+        assert "SPFE-SERIE" not in codigos(europeo)
+
+    @staticmethod
+    def linea(impuesto, categoria, claves, tipo="21"):
+        original = DEL_BOE[DEL_BOE.index("<cac:InvoiceLine>"):DEL_BOE.index("</Invoice>")]
+        propiedades = "".join(_REGI_DEL_BOE.replace(">01<", f">{c}<").replace(">IVA<", f">{impuesto}<")
+                              for c in claves.split("+"))
+        return cambia(original, _REGI_DEL_BOE, propiedades).replace(
+            ">S<", f">{categoria}<").replace(">21<", f">{tipo}<")
+
+    @staticmethod
+    def factura(*lineas, tipo="380"):
+        return (DEL_BOE.split("<cac:InvoiceLine>")[0].replace(">380<", f">{tipo}<")
+                + "".join(lineas) + "</Invoice>")
+
+    @pytest.mark.parametrize("impuesto", ["IVA", "IGIC", "IPSI"])
+    @pytest.mark.parametrize("clave", ["01", "04", "11"])
+    def test_ae(self, impuesto, clave):
+        xml = self.factura(self.linea(impuesto, "AE", clave, "0"))
+        if impuesto == "IPSI" and clave == "04":
+            assert "SPFE-CLAVE-DE-REGIMEN" in codigos(xml)
+        else:
+            assert ("SPFE-REGIMEN-INCOMPATIBLE" in codigos(xml)) == (clave == "11")
+
+    @pytest.mark.parametrize("impuesto,principal", [("IVA", "S"), ("IGIC", "L")])
+    @pytest.mark.parametrize("categoria,claves,fallo", [
+        ("D", "05", True), ("D", "05+07", False), ("F", "03", True), ("F", "03+07", False),
+        ("N", "07", True), ("", "07+11", False), ("", "06", True), ("", "09", True),
+        ("", "14", True), ("", "15", True), ("", "01", False),
+    ])
+    def test_caja_en_otra_linea(self, impuesto, principal, categoria, claves, fallo):
+        una = self.linea(impuesto, categoria or principal, claves)
+        caja = self.linea(impuesto, principal, "07").replace(">1</cbc:ID>", ">2</cbc:ID>")
+        for xml in (self.factura(una, caja), self.factura(caja, una)):
+            assert ("SPFE-REGIMEN-INCOMPATIBLE" in codigos(xml)) == fallo
+
+    def test_no_cruza_impuestos(self):
+        xml = self.factura(self.linea("IGIC", "L", "09", "7"), self.linea("IVA", "S", "07"))
+        assert "SPFE-REGIMEN-INCOMPATIBLE" not in codigos(xml)
+
+    @pytest.mark.parametrize("tipo", ["380", "384", "471"])
+    @pytest.mark.parametrize("porcentaje", ["0", "7", "9.50", "12", "13.5"])
+    def test_igic(self, tipo, porcentaje):
+        xml = self.factura(self.linea("IGIC", "L", "01", porcentaje), tipo=tipo)
+        fallo = porcentaje == "12" or (porcentaje == "13.5" and tipo == "380")
+        assert ("SPFE-TIPO-IGIC" in codigos(xml)) == fallo
+
+    @pytest.mark.parametrize("cargo", ["true", "false"])
+    def test_igic_en_ajuste_aislado(self, cargo):
+        xml = self.factura(self.linea("IGIC", "L", "01", "7"))
+        ajuste = (f"<cac:AllowanceCharge><cbc:ChargeIndicator>{cargo}</cbc:ChargeIndicator>"
+                  "<cac:TaxCategory><cbc:ID>L</cbc:ID><cbc:Percent>12</cbc:Percent>"
+                  "</cac:TaxCategory></cac:AllowanceCharge>")
+        xml = cambia(xml, "<cac:TaxTotal>", ajuste + "<cac:TaxTotal>")
+        assert la(xml, "SPFE-TIPO-IGIC").gravedad == ERROR
+        assert "SPFE-TIPO-IGIC" not in codigos(xml.replace(">12<", ">9.5<"))
+
+    @pytest.mark.parametrize("tipo", ["380", "384", "388", "471"])
+    def test_z_solo_en_iva(self, tipo):
+        for impuesto in ("IVA", "IGIC"):
+            xml = self.factura(self.linea(impuesto, "Z", "01", "0"), tipo=tipo)
+            assert ("SPFE-IVA-CERO" in codigos(xml)) == (impuesto == "IVA" and tipo in {"380", "384"})
+
+
 class TestLineas:
 
     REGI = _REGI_DEL_BOE

@@ -434,6 +434,10 @@ def _implementaciones(carpeta: Path, modulos: set[str]) -> dict[str, str]:
 
 
 _CUANDO_CAMBIA_LA_GRAVEDAD = {
+    "SPFE-MENSAJE-RECHAZO": (
+        ("Error", "El rechazo es anterior a la expedición de la factura."),
+        ("Aviso", "El rechazo es posterior a la emisión del mensaje. Contrasta el envío efectivo con el justificante de la AEAT."),
+    ),
     "CU-04": (
         ("Error", "El número de factura contiene caracteres de control."),
         ("Aviso", "El número contiene caracteres fuera de ASCII, como letras acentuadas."),
@@ -598,7 +602,13 @@ _PORTAL_AEAT = (
     "Solucion_Publica_de_Facturacion_Electronica__SPFE_/"
     "Solucion_Publica_de_Facturacion_Electronica__SPFE_.html",
 )
+_REGLAS_AEAT = ("https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/"
+                "EEDD/Facturacion-electronica/ReglasNegocio_Anexo")
 _FUENTES_DE_LA_FICHA = {
+    normas.REGLAS_FACTURA_SPFE: (("Reglas del anexo I (AEAT, borrador 0.2)",
+                                  _REGLAS_AEAT + "Uno.pdf"),),
+    normas.REGLAS_MENSAJES_SPFE: (("Reglas del anexo II (AEAT, borrador 0.2)",
+                                   _REGLAS_AEAT + "Dos.pdf"),),
     normas.EUROPEA: ((f"Reglas del CEN {normas.VERSION_DE_LA_EN16931} para UBL y CII",
                      "https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/"
                      f"validation-{normas.VERSION_DE_LA_EN16931}"),),

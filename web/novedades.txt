@@ -12,6 +12,13 @@
 # leyendo el catálogo de cada commit con el lector de hoy (validador/codigos.py),
 # desde 598f34c, el último del 06-10-2026. Las fechas son las de esos commits.
 
+fecha: 2026-12-27
+id: spfe-reglas-02
+titulo: Serie, impuestos y fechas de recepción en la solución pública española
+nuevos: SPFE-SERIE SPFE-TIPO-IGIC SPFE-IVA-CERO SPFE-REGIMEN-INCOMPATIBLE
+  SPFE-MENSAJE-RECEPCION SPFE-MENSAJE-RECHAZO
+texto: Glosa-e contrasta la serie y el número, determinados tipos de IGIC, el NIF del comprador en operaciones de IVA al 0 % y algunas combinaciones de regímenes con el borrador SPFE 0.2 de la AEAT.|En los mensajes de pago, cobro e impago se pide una sola fecha de recepción. En un rechazo se comprueba que la fecha no sea anterior a la expedición de la factura. Si es posterior a la emisión del mensaje, conviene consultar el justificante de envío.|Los acuses distinguen las reglas españolas de las europeas. Estas comprobaciones locales no confirman qué reglas ha activado la AEAT.
+
 fecha: 2026-11-12
 id: respuesta-no-medida
 titulo: Qué indica RESPUESTA-NO-MEDIDA en un ApplicationResponse

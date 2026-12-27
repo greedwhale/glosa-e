@@ -127,6 +127,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from decimal import Decimal
 
 from validador import cifras, cius_es, nif, qr_fiscal
 from validador.codigo_unico import leer_fecha, limpiar_nif
@@ -1024,7 +1025,9 @@ def reglas(raiz, deteccion, identificacion=None, *, seleccion=None) -> list[Inci
             NOTA,
             "La factura dice ser de la solución pública, y se mide con el anexo "
             "I de la Orden HAC/1028/2026, publicada en el BOE el 05-10-2026 y en "
-            f"vigor desde el 06-10-2026. {_lo_que_todavia()}"
+            "vigor desde el 06-10-2026. Se contrastan también la serie y el número "
+            "y algunas reglas fiscales de la versión provisional SPFE 0.2. "
+            f"No se comprueba su activación en la AEAT. {_lo_que_todavia()}"
             "no se comprueban, con el porqué en la ficha de esta nota: "
             f"{_lo_que_no_se_puede()}. Que no salga ninguna queja no quiere "
             "decir que la factura cumpla la orden.",
@@ -1035,7 +1038,7 @@ def reglas(raiz, deteccion, identificacion=None, *, seleccion=None) -> list[Inci
     incidencias.extend(_especificacion(especificacion))
     incidencias.extend(_proceso(proceso))
     for regla in (
-        _copia, _tipo_de_factura, _rectificativa,
+        _serie_y_numero, _copia, _tipo_de_factura, _rectificativa,
         _moneda_del_iva, _importe_pagado, _fecha_de_pago, _nif, _registro_legal,
         _prefijo_del_nif, _direcciones, _tipo_de_impuesto, _tercero,
         _facturas_referenciadas, _motivos, _categorias, _tipo_del_desglose,
@@ -2488,6 +2491,114 @@ def _informacion_adicional(raiz) -> list[Incidencia]:
     ]
 
 
+def _serie_y_numero(raiz) -> list[Incidencia]:
+    # BR-ES-32 se refiere al texto de BT-1, no al identificador normalizado
+    # para el código único. BR-02 ya comprueba la ausencia y el valor vacío.
+    numero = _valor(raiz, "./cbc:ID")
+    if len(numero) <= 60 and all(" " <= c <= "~" for c in numero):
+        return []
+    return [Incidencia(
+        "SPFE-SERIE", ERROR,
+        "La serie y el número incumplen BR-ES-32 del borrador SPFE 0.2. "
+        "Tras quitar los espacios exteriores se admiten hasta 60 caracteres ASCII imprimibles.",
+        campo="Serie y número (BT-1)", esperado="hasta 60 caracteres ASCII del 32 al 126",
+        encontrado=f"{len(numero)} caracteres" if len(numero) > 60 else "carácter fuera del intervalo",
+    )]
+
+
+_TIPOS_IGIC = frozenset({1, 3, 5, 7, Decimal("9.5"), 15, 20})
+
+
+def _fiscalidad(raiz, lineas) -> list[Incidencia]:
+    """Borrador SPFE 0.2, anexo I. Separar la línea del conjunto de la factura."""
+    tipo = _valor(raiz, "./cbc:InvoiceTypeCode")
+    rectificativa = tipo in {"384", "471"}
+    salida = []
+    # Una única pasada previa evita comparar todas las parejas de líneas.
+    caja = {q for _, _, q, claves in lineas if "07" in claves and q in {"IVA", "IGIC"}}
+    impuestos = {q for _, _, q, _ in lineas}
+    iva_cero = False
+
+    def comprobar_tipo(nombre, nodo, ruta):
+        escrito = _valor(nodo, ruta)
+        valor = a_decimal(escrito)
+        # El historial de Z-3 y el texto de la regla no aclaran L al 0 %.
+        if valor is None or valor == 0 or valor in _TIPOS_IGIC:
+            return
+        if valor == Decimal("13.5") and rectificativa:
+            return
+        salida.append(Incidencia(
+            "SPFE-TIPO-IGIC", ERROR,
+            "El tipo de IGIC no figura entre los admitidos por BR-ES-L-1 y BR-ES-L-3 "
+            "del borrador SPFE 0.2. El 13,5 % solo se admite en facturas 384 y 471.",
+            campo=f"Tipo de IGIC en {nombre}",
+            esperado="1, 3, 5, 7, 9,5, 15 o 20 %" + (" o 13,5 %" if rectificativa else ""),
+            encontrado=escrito,
+        ))
+
+    def incompatible(nombre, impuesto, regla, motivo):
+        salida.append(Incidencia(
+            "SPFE-REGIMEN-INCOMPATIBLE", ERROR,
+            f"BR-ES-{impuesto}-CR-{regla} del borrador SPFE 0.2. {motivo}",
+            campo=f"Régimen de {impuesto} en {nombre}",
+            esperado="régimen compatible con la categoría y las demás líneas",
+            encontrado=motivo,
+        ))
+
+    for nombre, linea, impuesto, claves in lineas:
+        categoria = _valor(linea, SINTAXIS_UBL.linea_categoria)
+        if categoria == "L" and impuesto == "IGIC":
+            comprobar_tipo(nombre, linea, SINTAXIS_UBL.linea_tipo)
+        if categoria == "Z" and impuesto == "IVA":
+            iva_cero = True
+        if categoria == "AE":
+            permitidas = {"01"} if impuesto == "IPSI" else {"01", "04"}
+            if claves - permitidas:
+                incompatible(nombre, impuesto, 4, "La inversión del sujeto pasivo (AE) "
+                             f"solo admite {_o(sorted(permitidas))}.")
+        if impuesto not in caja:
+            continue
+        if categoria == "N":
+            incompatible(nombre, impuesto, 15, "La categoría N es incompatible con la clave 07.")
+        elif "07" not in claves:
+            if categoria in {"D", "F"} or claves & {"03", "05"}:
+                incompatible(nombre, impuesto, 15 if categoria in {"D", "F"} else 16,
+                             "Con criterio de caja, la línea de agencias o bienes usados "
+                             "debe declarar también la clave 07.")
+            elif claves & {"06", "09", "14", "15"}:
+                incompatible(nombre, impuesto, 16,
+                             "La clave 07 es incompatible con otra línea con 06, 09, 14 o 15.")
+
+    # Los ajustes de documento no llevan el calificador REGI de la línea.
+    for grupo in ("descuentos_documento", "cargos_documento"):
+        for nombre, ajuste in grupos(raiz, SINTAXIS_UBL, grupo):
+            categoria = _valor(ajuste, SINTAXIS_UBL.cargo_categoria)
+            if categoria == "L" and "IGIC" in impuestos:
+                comprobar_tipo(nombre, ajuste, SINTAXIS_UBL.cargo_tipo)
+            if categoria == "Z" and impuestos == {"IVA"}:
+                iva_cero = True
+            if categoria == "N" and len(impuestos) == 1 and caja:
+                incompatible(nombre, next(iter(caja)), 15,
+                             "La categoría N es incompatible con la clave 07.")
+
+    if iva_cero and tipo not in {"388", "471"}:
+        for esquema in _nodos(raiz, _ESQUEMAS_DEL_COMPRADOR):
+            if not _nif_bien_puesto(esquema):
+                continue
+            numero = limpiar_nif(_valor(esquema, "./cbc:CompanyID"))
+            documento = nif.validar(numero)
+            if documento and (documento.tipo in {"NIF", "NIE"} or numero[0] in "ABCDEFHJU"):
+                salida.append(Incidencia(
+                    "SPFE-IVA-CERO", ERROR,
+                    "El NIF del comprador no es compatible con la categoría Z de IVA "
+                    "según BR-ES-Z-1 del borrador SPFE 0.2. Se exceptúan los tipos 388 y 471.",
+                    campo="Comprador (BT-47 o BT-48)", esperado="NIF admitido para IVA al 0 %",
+                    encontrado="persona física" if documento.tipo != "CIF" else f"letra {numero[0]}",
+                ))
+                break
+    return salida
+
+
 def _claves_de_regimen(raiz) -> list[Incidencia]:
     """BG-32 «CLAVE DE RÉGIMEN»: una o dos en cada línea, cada una en su lista.
 
@@ -2500,8 +2611,10 @@ def _claves_de_regimen(raiz) -> list[Incidencia]:
     demasiadas: list[str] = []
     calificadores: list[tuple[str, str]] = []
     claves: list[tuple[str, str]] = []
+    lineas = []
     for nombre, linea in grupos(raiz, SINTAXIS_UBL, "lineas"):
         propiedades = _propiedades(linea, "REGI")
+        por_impuesto: dict[str, set[str]] = {}
         if not propiedades:
             sin_clave.append(nombre)
         elif len(propiedades) > 2:
@@ -2513,6 +2626,10 @@ def _claves_de_regimen(raiz) -> list[Incidencia]:
                 calificadores.append((nombre, calificador or "(falta)"))
             elif clave not in _L[_REGIMENES[calificador]].valores:
                 claves.append((nombre, f"{clave or '(falta)'} de {calificador}"))
+            else:
+                por_impuesto.setdefault(calificador, set()).add(clave)
+        for impuesto, valores in por_impuesto.items():
+            lineas.append((nombre, linea, impuesto, valores))
 
     incidencias: list[Incidencia] = []
     if sin_clave:
@@ -2568,6 +2685,7 @@ def _claves_de_regimen(raiz) -> list[Incidencia]:
                 encontrado=", ".join(dict.fromkeys(c for _, c in claves)),
             )
         )
+    incidencias.extend(_fiscalidad(raiz, lineas))
     return incidencias
 
 

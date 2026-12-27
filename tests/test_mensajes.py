@@ -69,16 +69,17 @@ def motivo(valor):
     return f"<cac:Status><cbc:ConditionCode>{valor}</cbc:ConditionCode></cac:Status>"
 
 
-# Lo mínimo que cada mensaje pide además de la factura.
+# Las tablas de la orden permiten omitir ambas fechas. El borrador 0.2 pide una.
+RECEPCION = estado("ReceptionDate", "2026-10-08")
 BUENO = {
     "CANCELINVOICE": FECHA,
-    "PAYMENT": FECHA + estado("DueDate"),
+    "PAYMENT": FECHA + estado("DueDate") + RECEPCION,
     "CANCELPAYMENT": "",
     "REJECTION": FECHA + motivo("01"),
     "CANCELREJECTION": "",
-    "SETTLEMENT": FECHA,
+    "SETTLEMENT": FECHA + RECEPCION,
     "CANCELSETTLEMENT": "",
-    "DEFAULT": FECHA,
+    "DEFAULT": FECHA + RECEPCION,
     "CANCELDEFAULT": "",
 }
 
@@ -316,9 +317,9 @@ class TestElMensajeBueno:
             ("SPFE-MENSAJE-ALCANCE", NOTA)]
 
     def test_con_todo_lo_opcional_tambien(self, catalogo):
-        pago = (FECHA + estado("DueDate") + estado("ShipmentDate") + estado("ReceptionDate")
+        pago = (FECHA + estado("DueDate") + estado("ShipmentDate")
                 + "<cac:Status><cbc:StatusReason>CorrectedInvoice</cbc:StatusReason></cac:Status>")
-        cobro = FECHA + estado("DueDate") + estado("FinancingArrangement", fecha=None)
+        cobro = FECHA + RECEPCION + estado("DueDate") + estado("FinancingArrangement", fecha=None)
         for codigo, dentro in (("PAYMENT", pago), ("SETTLEMENT", cobro)):
             informe = medir(mensaje(codigo, dentro), catalogo)
             assert [i.codigo for i in informe.incidencias] == ["SPFE-MENSAJE-ALCANCE"]
@@ -344,6 +345,31 @@ class TestElMensajeBueno:
         datos = (RAIZ / "ejemplos" / "f-0001.xml").read_bytes()
         d = detectar(datos)
         assert mensajes.reglas(etree.fromstring(datos), d) == []
+
+
+class TestBorradorSPFE:
+    @pytest.mark.parametrize("codigo", ["PAYMENT", "SETTLEMENT", "DEFAULT"])
+    @pytest.mark.parametrize("fechas,fallo", [
+        ("", True), (RECEPCION, False), (estado("ShipmentDate"), False),
+        (estado("ShipmentDate") + RECEPCION, True),
+    ])
+    def test_alternativa(self, codigo, fechas, fallo):
+        dentro = BUENO[codigo].replace(RECEPCION, fechas)
+        assert codigos(medir(mensaje(codigo, dentro))) == (
+            [("SPFE-MENSAJE-RECEPCION", ERROR)] if fallo else [])
+
+    def test_por_respuesta(self):
+        xml = mensaje(respuestas=respuesta("PAYMENT", BUENO["PAYMENT"])
+                      + respuesta("DEFAULT", FECHA))
+        assert codigos(medir(xml)) == [("SPFE-MENSAJE-RECEPCION", ERROR)]
+
+    @pytest.mark.parametrize("dia,gravedad", [
+        ("05", ERROR), ("06", None), ("07", None), ("12", None), ("13", AVISO),
+        ("32", None), ("05texto", None),
+    ])
+    def test_limites_del_rechazo(self, dia, gravedad):
+        xml = mensaje("REJECTION", FECHA.replace("-12", "-" + dia) + motivo("01"))
+        assert codigos(medir(xml)) == ([("SPFE-MENSAJE-RECHAZO", gravedad)] if gravedad else [])
 
 
 class TestLaFecha:
@@ -381,12 +407,12 @@ class TestElVencimiento:
         assert any(i.codigo == "XSD-ORDEN" and i.gravedad == ERROR for i in informe.incidencias)
 
     def test_el_pago_sin_vencimiento(self):
-        informe = medir(mensaje("PAYMENT", FECHA))
+        informe = medir(mensaje("PAYMENT", FECHA + RECEPCION))
         assert codigos(informe) == [("SPFE-MENSAJE-VENCIMIENTO", ERROR)]
         assert "apartado 1 del artículo 7" in quejas(informe)[0].mensaje
 
     def test_con_la_condicion_y_sin_la_fecha_no_vale(self):
-        informe = medir(mensaje("PAYMENT", FECHA + estado("DueDate", fecha=None)))
+        informe = medir(mensaje("PAYMENT", FECHA + RECEPCION + estado("DueDate", fecha=None)))
         assert sorted(codigos(informe)) == [
             ("SPFE-MENSAJE-ESTADO", ERROR), ("SPFE-MENSAJE-VENCIMIENTO", ERROR)]
 
@@ -403,12 +429,12 @@ class TestElVencimiento:
             ("SPFE-MENSAJE-ESTADO", ERROR), ("SPFE-MENSAJE-VENCIMIENTO", ERROR)]
 
     def test_en_el_cobro_es_opcional(self):
-        assert codigos(medir(mensaje("SETTLEMENT", FECHA))) == []
+        assert codigos(medir(mensaje("SETTLEMENT", FECHA + RECEPCION))) == []
 
 
 class TestLoQueVaEnElEstado:
     def test_una_condicion_repetida(self):
-        informe = medir(mensaje("PAYMENT", FECHA + estado("DueDate") + estado("DueDate", "2026-12-01")))
+        informe = medir(mensaje("PAYMENT", BUENO["PAYMENT"] + estado("DueDate", "2026-12-01")))
         assert codigos(informe) == [("SPFE-MENSAJE-ESTADO", ERROR)]
         assert "2 veces" in quejas(informe)[0].mensaje
 
@@ -433,7 +459,7 @@ class TestLoQueVaEnElEstado:
     def test_un_indicador_repetido(self):
         """Sin «cuál vale»: dice lo mismo dos veces. Lo provocó el auditor."""
         con = estado("FinancingArrangement", fecha=None)
-        informe = medir(mensaje("SETTLEMENT", FECHA + con + con))
+        informe = medir(mensaje("SETTLEMENT", FECHA + RECEPCION + con + con))
         assert codigos(informe) == [("SPFE-MENSAJE-ESTADO", ERROR)]
         assert "cuál vale" not in quejas(informe)[0].mensaje
 
@@ -442,13 +468,13 @@ class TestLoQueVaEnElEstado:
         assert codigos(informe) == [("SPFE-MENSAJE-ESTADO", ERROR)]
 
     def test_una_condicion_con_otra_mayuscula_es_un_aviso(self):
-        informe = medir(mensaje("PAYMENT", FECHA + estado("DueDate") + estado("Duedate")))
+        informe = medir(mensaje("PAYMENT", BUENO["PAYMENT"] + estado("Duedate")))
         assert codigos(informe) == [("SPFE-MENSAJE-ESTADO", AVISO)]
         assert '"Duedate"' in quejas(informe)[0].mensaje
 
     def test_la_financiacion_es_del_cobro_y_no_del_pago(self):
         con = estado("FinancingArrangement", fecha=None)
-        assert codigos(medir(mensaje("SETTLEMENT", FECHA + con))) == []
+        assert codigos(medir(mensaje("SETTLEMENT", FECHA + RECEPCION + con))) == []
         assert codigos(medir(mensaje("PAYMENT", BUENO["PAYMENT"] + con))) == [
             ("SPFE-MENSAJE-ESTADO", AVISO)]
 
@@ -765,4 +791,4 @@ class TestLoQueElInformeDice:
         lote = _lote(tmp_path, catalogo, mensaje("PAYMENT", FECHA))
         assert not lote.conforme
         partes = {p.nombre: p for p in lote.partes()}
-        assert partes["El contenido"].resultado == "1 error"
+        assert partes["El contenido"].resultado == "2 errores"  # vencimiento y recepción

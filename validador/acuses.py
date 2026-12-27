@@ -514,7 +514,8 @@ def _esperado(codigo: str) -> str:
 # del medio no estaban en la lista. Los códigos de Glosa-e no llevan números
 # (lo guarda `tests/test_paginas_de_codigo.py`), así que no se confunden.
 _DE_LA_AEAT = re.compile(
-    r"(?<![\w-])(?:SPFE-[A-Z]+-[0-9]+|(?:SPFE-CORE|SPFE-LIST|BR-ES)-[A-Z0-9]+)(?![\w-])")
+    r"(?<![\w-])(?:SPFE-[A-Z]+-[0-9]+|(?:SPFE-CORE|SPFE-LIST)-[A-Z0-9]+"
+    r"|BR-ES(?:-[A-Z0-9]+)+|BR-(?:PAGO|COBRO|IMPAGO|RECHAZO)-[0-9]+)(?![\w-])")
 # Las del esquematrón de la norma europea, como `BR-CO-16` o `UBL-SR-43`.
 _EUROPEA = re.compile(r"(?<![\w-])(?:BR|UBL)(?:-[A-Z0-9]+)+(?![\w-])")
 # La primera frase de una ficha: lo que dice de cualquier factura que incumple

@@ -115,6 +115,12 @@ class TestLasQueSalen:
         assert "Cuándo cambia la gravedad" in ficha
         assert "caracteres de control" in ficha and "caracteres fuera de ASCII" in ficha
         assert codigos["SPFE-IMPUESTO-O-TASA"].gravedades == ("error", "aviso", "nota")
+        assert codigos["SPFE-MENSAJE-RECHAZO"].gravedades == ("error", "aviso")
+        rechazo = (destino / "codigo-SPFE-MENSAJE-RECHAZO.html").read_text(encoding="utf-8")
+        assert "anterior a la expedición" in rechazo and "envío efectivo" in rechazo
+        assert "ReglasNegocio_AnexoDos.pdf" in rechazo
+        serie = (destino / "codigo-SPFE-SERIE.html").read_text(encoding="utf-8")
+        assert "ReglasNegocio_AnexoUno.pdf" in serie
         for codigo in codigos.values():
             if len(codigo.gravedades) < 2:
                 continue

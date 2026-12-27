@@ -101,6 +101,17 @@ def test_la_familia_spfe_dice_de_que_anexo_sale_cada_regla():
     )
 
 
+def test_las_reglas_tecnicas_no_se_atribuyen_a_la_orden():
+    for anexo, codigos in (
+        ("I", ("SPFE-SERIE", "SPFE-REGIMEN-INCOMPATIBLE", "SPFE-IVA-CERO", "SPFE-TIPO-IGIC")),
+        ("II", ("SPFE-MENSAJE-RECEPCION", "SPFE-MENSAJE-RECHAZO")),
+    ):
+        for codigo in codigos:
+            etiqueta, detalle = normas.norma(codigo)
+            assert etiqueta == f"Anexo {anexo} · SPFE 0.2"
+            assert "borrador" in detalle and "AEAT" in detalle
+
+
 def test_los_mensajes_de_la_orden_no_son_del_anexo_i():
     """La anulación es del anexo I y los estados del anexo II.
 

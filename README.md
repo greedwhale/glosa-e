@@ -17,7 +17,7 @@ según el RD 238/2026.
 | `validador/codigo_unico.py` | Código único de factura: duplicados, numeración y fechas | Terminado |
 | `validador/cuentas_de_cobro.py` | Las cuentas en que cada emisor pide el pago, comparadas entre sus facturas | Terminado |
 | `validador/comprobar_copia.py` | Un Facturae y su copia fiel en UBL, comparados cuando vienen en el mismo lote | Terminado |
-| `validador/solucion_publica.py` | El anexo I: lo que la solución pública pide a una factura UBL que declara su CIUS | Sobre la orden publicada el 05-10-2026; sus reglas nuevas, todavía no |
+| `validador/solucion_publica.py` | Facturas UBL que declaran el CIUS de la solución pública | Anexo I de la orden y controles seleccionados de SPFE 0.2 |
 | `validador/qr_fiscal.py` | La dirección del QR de VERI*FACTU o de TicketBAI, comparada con la factura que la lleva | Terminado |
 | `validador/incidencias.py` | Tipos comunes (`Incidencia`, `Informe`) que comparten los módulos de reglas | Terminado |
 | `validador/cifras.py` | Cómo se escriben cifras y fechas en lo que lee una persona: coma decimal, miles, «Tiene» tal cual y dd-mm-aaaa | Terminado |
@@ -4342,16 +4342,24 @@ por qué; en GitHub no está, y allí se saltan.
 ### Las reglas del anexo, y a quién se le aplican
 
 Leído el anexo, `validador/solucion_publica.py` le pide a la factura lo que el
-anexo pide. **33 códigos, todos con el prefijo `SPFE-`** y la etiqueta «Anexo
-I» en el informe, que no es la del real decreto: es el anexo de la Orden
-HAC/1028/2026. Hasta el 07-10-2026 decía «Anexo I (borrador)», y hasta el
+anexo pide. **37 códigos, todos con el prefijo `SPFE-`**. La etiqueta «Anexo I»
+identifica la Orden HAC/1028/2026. Cuatro códigos adicionales llevan «Anexo I · SPFE 0.2»
+para distinguir el [borrador técnico de la AEAT del 22/12/2026](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/ReglasNegocio_AnexoUno.pdf).
+Se comprueban BT-1 (BR-ES-32), la inversión del sujeto pasivo y ciertas incompatibilidades
+del criterio de caja (CR-4, 15 y 16), los tipos de IGIC (L-1 y L-3) y el NIF
+del comprador en IVA al 0 % (Z-1). Quedan pendientes el límite de redondeo
+CO-25, el alcance de Z-3 para IGIC al 0 % y las consecuencias de retirar O-2.
+La activación en la AEAT no se deduce de la publicación del borrador.
+
+Hasta el 07-10-2026 decía «Anexo I (borrador)», y hasta el
 11-10-2026 eran 24 y medían en buena parte el borrador de abril. Ese día
-quedaron en 22 al ponerlos al texto de la orden, y llegaron a 33 con lo que la
-orden pide y no se medía (en «La segunda tanda», «Lo que la orden pide y no se
+quedaron en 22 al ponerlos al texto de la orden. Después llegaron a 37 con lo que la
+orden pide y no se medía y los cuatro controles de SPFE 0.2 descritos arriba.
+Los 33 anteriores se documentan en «La segunda tanda», «Lo que la orden pide y no se
 medía», «Los impuestos y tasas, y la información de la línea» y «La
 autorización, los ficheros embebidos y lo que se quitaba sin una queja», más
-abajo) y con `SPFE-CALIFICADOR`, del 13-10-2026 (en «Lo que la orden deja
-sin escribir», más abajo), y con
+abajo. Entre ellos figuran `SPFE-CALIFICADOR`, del 13-10-2026 (en «Lo que la orden deja
+sin escribir», más abajo), y
 `SPFE-GARANTIA` y `SPFE-CANJE`, dos notas del 19-10-2026 (en la lista de lo
 que se comprueba, más abajo).
 
@@ -5347,10 +5355,14 @@ anulación tal cual no, lo comprueba una prueba con el esquema.
   de la factura es de cada una. La orden no dice si cada comunicación va en
   su documento; el apartado 3 del artículo 8 habla de la «relación de
   comunicaciones» admitidas, así que un envío puede llevar varias.
-- **Lo que no se mide lo dice la nota**: lo que la orden deja a la Sede
-  electrónica, la cabecera de la respuesta
-  (quién la manda, a quién, su número y su fecha), que el esquema exige y las
-  tablas no definen, y que la factura exista o que las fechas sean ciertas.
+- **Anexo II · SPFE 0.2**. El [borrador técnico de la AEAT](https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/ReglasNegocio_AnexoDos.pdf)
+  pide una sola recepción en cada pago, cobro e impago. El rechazo puede
+  coincidir con la expedición de la factura o ser posterior. Se comparan
+  fechas AAAA-MM-DD. Si el rechazo es posterior a la emisión del mensaje,
+  se avisa para contrastar el envío efectivo con el justificante.
+- **Límites**. No se acredita el envío, la existencia de la factura, la
+  veracidad de las fechas ni la activación en la AEAT. El total BT-115
+  exige disponer de la factura asociada.
 
 **En el informe.** La frase del final dice que se ha mirado «parte de lo que
 la orden de la solución pública pide a sus mensajes de anulación y de estado»

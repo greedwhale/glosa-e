@@ -3446,6 +3446,27 @@ CODIGOS: dict[str, str] = {
         "IVA-TIPO. Se aceptan, esas cuatro reglas no se les aplican, y lo que "
         "la edición de 2026 les pida no se ha comprobado."
     ),
+    "SPFE-SERIE": (
+        "La serie y el número de la factura deben caber en 60 caracteres ASCII "
+        "imprimibles tras retirar los espacios exteriores. BR-ES-32 del borrador "
+        "`SPFE 0.2` establece ese límite para BT-1. El XML original se conserva."
+    ),
+    "SPFE-TIPO-IGIC": (
+        "El tipo indicado para la categoría L de IGIC queda fuera de la lista "
+        "del borrador `SPFE 0.2`. Comprueba los tipos de las líneas, los cargos y "
+        "las minoraciones del documento. El 13,5 % se admite en 384 y 471."
+    ),
+    "SPFE-REGIMEN-INCOMPATIBLE": (
+        "La clave de régimen es incompatible con la categoría o con otra línea "
+        "según el borrador `SPFE 0.2`. Revisa cada impuesto por separado. En inversión "
+        "del sujeto pasivo no corresponde la clave 11. Para criterio de caja, "
+        "contrasta las demás líneas con la clave 07."
+    ),
+    "SPFE-IVA-CERO": (
+        "El NIF del comprador no corresponde a los admitidos para la categoría Z "
+        "de IVA por el borrador `SPFE 0.2`. BR-ES-Z-1 excluye a personas físicas y "
+        "entidades con inicial A, B, C, D, E, F, H, J o U, salvo en 388 y 471."
+    ),
     "SPFE-CLAVE-DE-REGIMEN": (
         "A una línea le falta la clave de régimen, lleva más de dos, o la que "
         "lleva no es válida. La orden la pide en cada línea como una propiedad "
@@ -3648,8 +3669,9 @@ CODIGOS: dict[str, str] = {
         'los ocho del anexo II, que son el pago, el rechazo, el cobro y el impago, cada uno '
         'con su baja. Se reconocen por el cbc:ResponseCode de cada cac:DocumentResponse, '
         'porque la orden no les da identificador de especificación, y se miden con la tabla '
-        'de cada uno, que sale del XML del BOE. No se mide lo que la orden deja a la Sede '
-        'electrónica de la AEAT (las especificaciones técnicas y la volumetría), ni la '
+        'de cada uno, que sale del XML del BOE. El borrador `SPFE 0.2` añade controles '
+        'de recepción y rechazo. No se comprueban todas las especificaciones de la '
+        'Sede electrónica de la AEAT, ni la volumetría ni la '
         'cabecera de la respuesta, ni que la factura exista o que las fechas sean ciertas. '
         'El NIF del emisor se acepta con el prefijo ES y sin él, y su cac:TaxScheme, que el '
         'esquema exige y ninguna tabla da, puede ir vacío. La tabla del mensaje de '
@@ -3659,6 +3681,16 @@ CODIGOS: dict[str, str] = {
         'nombre en cac:PartyLegalEntity, como en el anexo II. En cada anulación la nota '
         'dice cómo se han leído. Que no salga ninguna incidencia SPFE- no quiere decir que '
         'el mensaje cumpla la orden.'
+    ),
+    "SPFE-MENSAJE-RECEPCION": (
+        "El pago, el cobro o el impago debe indicar una sola fecha de recepción. "
+        "El borrador `SPFE 0.2` pide elegir entre la recepción de la factura y la de "
+        "las mercancías o servicios. La fecha de vencimiento es independiente."
+    ),
+    "SPFE-MENSAJE-RECHAZO": (
+        "Revisa la fecha de rechazo de la factura. El borrador `SPFE 0.2` admite el día "
+        "de expedición o uno posterior, hasta el envío del mensaje. La emisión del "
+        "mensaje solo permite advertir de un posible desfase con el envío efectivo."
     ),
     "SPFE-MENSAJE-FECHA": (
         "Falta la fecha que el mensaje comunica, en el cbc:EffectiveDate de "
@@ -3764,7 +3796,8 @@ CODIGOS: dict[str, str] = {
         'número por sí solo.'
         ' En el índice aparecen referencias europeas como BR-CO-16, códigos'
         ' del servicio como SPFE-CORE y SPFE-LIST, reglas españolas BR-ES y mensajes'
-        ' generales. Conserva el texto completo de la respuesta.'
+        ' generales. BR-PAGO, BR-COBRO, BR-IMPAGO y BR-RECHAZO también son familias'
+        ' españolas. Conserva el texto completo de la respuesta.'
     ),
     "SPFE-ACUSE-CONSULTA": (
         "El acuse es la respuesta a una consulta de facturas, por "

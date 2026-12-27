@@ -74,9 +74,9 @@ NIF del emisor se acepta con ES y sin él, y su `cac:TaxScheme` puede ir vacío.
 
 Lo que no se mide
 -----------------
-Lo dice la nota `SPFE-MENSAJE-ALCANCE` de cada mensaje: lo que la orden deja a
-la Sede electrónica, la cabecera de la respuesta, que la factura exista y que
-las fechas sean ciertas.
+El borrador SPFE 0.2 añade la alternativa de recepción y el límite inferior
+del rechazo. La fecha de cabecera solo orienta sobre el envío. No se confirma
+el envío efectivo, la existencia de la factura ni la veracidad de las fechas.
 """
 
 from __future__ import annotations
@@ -84,6 +84,7 @@ from __future__ import annotations
 import collections
 import re
 from dataclasses import dataclass
+from datetime import date
 
 from validador import mensajes_es, nif
 from validador.formato import como_texto
@@ -357,6 +358,8 @@ def reglas(raiz, deteccion) -> list[Incidencia]:
         incidencias.extend(_estado(respuesta, plan))
         incidencias.extend(_motivo(respuesta, plan))
         incidencias.extend(_facturas(respuesta, plan))
+        if plan.codigo == "REJECTION":
+            incidencias.extend(_cronologia(raiz, respuesta))
     if not medidas:
         return []
     return [_alcance(medidas, len(respuestas) - len(medidas))] + incidencias
@@ -393,6 +396,47 @@ def _fecha(respuesta, plan: Plan) -> list[Incidencia]:
             encontrado="(nada)",
         )
     ]
+
+
+def _dia(nodo, ruta: str) -> date | None:
+    # Sin inventar fechas incompletas o duplicadas. El formato lo valida el XSD.
+    valor = _texto(nodo, ruta)
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", valor):
+        try:
+            return date.fromisoformat(valor)
+        except ValueError:
+            pass
+    return None
+
+
+def _cronologia(raiz, respuesta) -> list[Incidencia]:
+    rechazo = _dia(respuesta, _FECHA)
+    if rechazo is None:
+        return []
+    salida = []
+    for factura in respuesta.findall(_FACTURA, _NS):
+        expedicion = _dia(factura, "cbc:IssueDate")
+        if expedicion and rechazo < expedicion:
+            salida.append(Incidencia(
+                "SPFE-MENSAJE-RECHAZO", ERROR,
+                "El rechazo es anterior a la expedición de la factura. BR-RECHAZO-3 "
+                "del borrador SPFE 0.2 permite el rechazo el mismo día o después.",
+                campo="Fecha de rechazo", esperado=f"desde {expedicion}", encontrado=str(rechazo),
+            ))
+    # BR-RECHAZO-2 se refiere al envío efectivo, que no consta en el XML.
+    emision = _dia(raiz, "cbc:IssueDate")
+    if emision and rechazo > emision:
+        salida.append(Incidencia(
+            "SPFE-MENSAJE-RECHAZO", AVISO,
+            f"El rechazo es posterior a la emisión del mensaje ({emision}). "
+            "Comprueba la fecha de envío a la AEAT en el justificante. "
+            "El XML por sí solo no permite resolver BR-RECHAZO-2.",
+            campo="Fecha de rechazo", esperado="hasta el día del envío", encontrado=str(rechazo),
+        ))
+    return salida
+
+
+_RECEPCION = {"PAYMENT": "BR-PAGO-9", "SETTLEMENT": "BR-COBRO-6", "DEFAULT": "BR-IMPAGO-6"}
 
 
 def _estado(respuesta, plan: Plan) -> list[Incidencia]:
@@ -489,6 +533,19 @@ def _estado(respuesta, plan: Plan) -> list[Incidencia]:
                 campo=termino,
                 esperado=f"cac:Status con cbc:ReferenceDate y la condición {atributo}",
                 encontrado="(nada)",
+            ))
+    # Las tablas admiten 0..1 de cada clase. El borrador añade la alternativa.
+    # La fecha ausente de una condición y las repeticiones ya se indican arriba.
+    if plan.codigo in _RECEPCION:
+        presentes = [c for c in ("ShipmentDate", "ReceptionDate") if vistas[c]]
+        if len(presentes) != 1:
+            salida.append(Incidencia(
+                "SPFE-MENSAJE-RECEPCION", ERROR,
+                f"En {plan.nombre}, {_RECEPCION[plan.codigo]} del borrador SPFE 0.2 "
+                "pide una sola fecha de recepción, la de los bienes o servicios "
+                "o la de la factura.",
+                campo="Fecha de recepción", esperado="ShipmentDate o ReceptionDate",
+                encontrado=_y(presentes) if presentes else "(ninguna)",
             ))
     return salida
 
@@ -686,10 +743,9 @@ def _alcance(medidas: list[Plan], otras: int) -> Incidencia:
     partes = [
         f"Es {_y(nombres)} de la solución pública ({', '.join(codigos)}), y se ha "
         f"medido con {tablas} de la Orden HAC/1028/2026 ({de_anexo}).",
-        "No se mide lo que la orden deja a la Sede electrónica de la AEAT: las "
-        f"especificaciones técnicas y la volumetría{articulo}, "
-        "y con ellas la cabecera de la respuesta (quién la manda, a quién, su "
-        "número y su fecha), que las tablas no definen. Tampoco que la factura "
+        "No se comprueban todas las especificaciones de la Sede electrónica "
+        f"ni la volumetría{articulo}, ni se valida la cabecera de la respuesta "
+        "(quién la manda, a quién, su número y su fecha). Tampoco que la factura "
         "exista y sea esa, ni que las fechas sean ciertas"
         + (": la de vencimiento se calcula con la Ley 3/2004, y eso no se ve en "
            "el mensaje." if vencimiento else "."),
@@ -697,6 +753,12 @@ def _alcance(medidas: list[Plan], otras: int) -> Incidencia:
         "cac:TaxScheme, que el esquema exige y ninguna tabla da, puede ir "
         "vacío.",
     ]
+    if any(c in _RECEPCION for c in codigos):
+        partes.append("Se revisa la alternativa entre fechas de recepción del borrador SPFE 0.2.")
+    if "REJECTION" in codigos:
+        partes.append("Se contrasta el rechazo con la expedición (borrador SPFE 0.2) "
+                      "cuando hay fechas AAAA-MM-DD. La fecha de cabecera solo orienta "
+                      "sobre el envío, que no se puede confirmar.")
     erratas = {e for c in codigos for e in PLANES[c].erratas}
     if erratas:
         partes.append(

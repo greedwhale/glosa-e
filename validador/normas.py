@@ -74,6 +74,8 @@ SOLUCION_PUBLICA = "Anexo I"
 # anexo II: los tres códigos que solo miden estados llevan el segundo, y los
 # que miden también la anulación, los dos.
 ESTADOS = "Anexo II"
+REGLAS_FACTURA_SPFE = "Anexo I · SPFE 0.2"
+REGLAS_MENSAJES_SPFE = "Anexo II · SPFE 0.2"
 MENSAJES = "Anexos I y II"
 # Los acuses con que contesta la solución pública. No los define la orden.
 ACUSES = "Servicios web de la AEAT"
@@ -117,6 +119,13 @@ NORMAS: tuple[tuple[str, str, str], ...] = (
     # Hasta el 12-10-2026 los mensajes salían con el «Anexo I» de las facturas,
     # y la ficha del motivo del rechazo decía «Esa L1 no es la del anexo I»
     # justo encima de «Norma: Anexo I». Lo vio el revisor de promesas.
+    # La edición de las reglas técnicas es independiente de las tablas del BOE.
+    *((codigo, etiqueta, f"el borrador de reglas de negocio de la AEAT, {etiqueta}")
+      for etiqueta, codigos in (
+          (REGLAS_FACTURA_SPFE, ("SPFE-SERIE", "SPFE-TIPO-IGIC", "SPFE-IVA-CERO",
+                                  "SPFE-REGIMEN-INCOMPATIBLE")),
+          (REGLAS_MENSAJES_SPFE, ("SPFE-MENSAJE-RECEPCION", "SPFE-MENSAJE-RECHAZO")),
+      ) for codigo in codigos),
     ("SPFE-MENSAJE-ESTADO", ESTADOS, _DE_LOS_ESTADOS),
     ("SPFE-MENSAJE-VENCIMIENTO", ESTADOS, _DE_LOS_ESTADOS),
     ("SPFE-MENSAJE-MOTIVO", ESTADOS, _DE_LOS_ESTADOS),

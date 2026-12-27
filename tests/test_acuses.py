@@ -374,6 +374,16 @@ class TestLosCodigosDeRechazo:
         assert "BR-CO-99" in aviso.mensaje and "no la tiene" in aviso.mensaje
         assert "glosa-e.com/codigo-" not in aviso.mensaje
 
+    @pytest.mark.parametrize("codigo", [
+        "BR-ES-CO-25", "BR-ES-IGIC-CR-23", "BR-ES-IVA-CR-23", "BR-ES-O-2",
+        "BR-ES-S-3", "BR-ES-S-4", "BR-ES-S-5", "BR-ES-D-6", "BR-ES-F-6",
+        "BR-PAGO-9", "BR-COBRO-6", "BR-IMPAGO-6", "BR-RECHAZO-3",
+    ])
+    def test_anexos_espanoles_y_codigos_historicos(self, codigo):
+        for aviso in (self._aviso(codigo, "Vea BR-CO-16"), self._aviso("400", codigo)):
+            assert codigo in aviso.mensaje and "solución pública" in aviso.mensaje
+            assert "norma europea" not in aviso.mensaje
+
     @pytest.mark.parametrize("codigo", ["SPFE-CORE-0012", "SPFE-LIST-004", "BR-ES-0101"])
     def test_las_de_la_aeat_que_no_estan_en_su_lista_se_nombran(self, codigo):
         aviso = self._aviso(codigo, "Campo mal informado")
