@@ -76,12 +76,29 @@ let MANIFIESTO = null;
 // que es lo que sirve `python -m http.server`.
 async function leerElManifiesto() {
   if (MANIFIESTO !== null) return MANIFIESTO;
+  let fallo;
   try {
     const respuesta = await fetch(DIST + "rueda.json?v=" + Date.now());
-    MANIFIESTO = respuesta.ok ? await respuesta.json() : {};
-  } catch (_) {
-    MANIFIESTO = {};
+    if (respuesta.ok) {
+      const datos = await respuesta.json();
+      if (datos?.rueda && datos.huellas?.["dist/" + datos.rueda]) {
+        MANIFIESTO = datos;
+        return MANIFIESTO;
+      }
+      fallo = "Falta la rueda o su huella";
+    } else {
+      fallo = "HTTP " + respuesta.status;
+    }
+  } catch (error) {
+    fallo = error.message;
   }
+  // Solo el árbol de desarrollo tiene listado. En el montaje, continuar
+  // sin huellas ocultaría el fallo y un reintento acabaría pidiendo /dist/.
+  if (DIST === "./dist/") {
+    throw averia("No se ha podido leer la lista de recursos del validador. " + RECARGA,
+                 "rueda.json: " + fallo);
+  }
+  MANIFIESTO = {};
   return MANIFIESTO;
 }
 
@@ -272,9 +289,7 @@ async function instalarElValidador() {
 // lo publicado. En desarrollo no hay manifiesto y pasaba entero. Mirar el
 // estado es una linea y no depende de que exista otra cosa.
 //
-// Aqui no valen todos los `fetch` de este fichero: el manifiesto y el listado
-// de `dist/` **pueden** faltar y eso esta decidido a proposito, cada uno con
-// su porque escrito al lado.
+// En desarrollo el manifiesto puede faltar y se consulta el listado de dist/.
 async function pedir(direccion, queEs, opciones) {
   const respuesta = await fetch(direccion, opciones);
   if (!respuesta.ok) {
@@ -635,10 +650,38 @@ async function arrancar(avisar) {
   try {
     return await conVigilante(() => arrancarDeVerdad(avisar));
   } catch (error) {
-    // Un manifiesto pedido sin conexión queda vacío. En un reintento debe
-    // volver a pedirse para poder verificar las huellas de lo que se carga.
+    // Cada reintento debe volver a pedir las huellas de lo que se carga.
     MANIFIESTO = null;
     throw error;
+  }
+}
+
+// Con integrity el navegador retiene la respuesta hasta tener el archivo
+// completo. A 40 KiB/s el vigilante cortaba lxml aunque siguieran entrando
+// datos. Primero leemos la misma URL con progreso y cotejamos su huella.
+// Pyodide conserva su propia comprobación de integridad al instalar desde
+// la caché HTTP. Sin manifiesto (desarrollo) solo descarga Pyodide.
+async function cargarLxml() {
+  if (MANIFIESTO.huellas) {
+    const carpeta = "pyodide/" + VERSION_PYODIDE + "/";
+    const ruedas = Object.keys(MANIFIESTO.huellas).filter(
+      clave => clave.startsWith(carpeta + "lxml-") &&
+               /^lxml-[\w.-]+\.whl$/.test(clave.slice(carpeta.length)));
+    if (ruedas.length !== 1 || !MANIFIESTO.huellas[ruedas[0]]) {
+      throw averia("No se ha podido identificar el lector de XML. " + RECARGA,
+                   "rueda.json debe identificar una única rueda de lxml con su huella.");
+    }
+    const clave = ruedas[0];
+    const respuesta = await pedir("./" + clave, "El lector de XML");
+    await comprobar(clave, await respuesta.arrayBuffer(), "El lector de XML");
+  }
+  await pyodide.loadPackage("lxml");
+  // loadPackage puede resolver incluso si el navegador rechazó la rueda.
+  try {
+    pyodide.pyimport("lxml.etree").destroy();
+  } catch (error) {
+    throw averia("No se ha podido instalar el lector de XML. " + RECARGA,
+                 "No se pudo importar lxml.etree: " + error.message);
   }
 }
 
@@ -660,7 +703,7 @@ async function arrancarDeVerdad(avisar) {
   decir("Intérprete de Python (WebAssembly)", seg(performance.now() - t));
 
   t = performance.now();
-  await pyodide.loadPackage("lxml");
+  await cargarLxml();
   decir("lxml + libxml2", seg(performance.now() - t));
 
   // Aqui habia tres pasos —bajar micropip, importarlo, y pedirle que resolviera

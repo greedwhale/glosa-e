@@ -10371,3 +10371,37 @@ En `tests/test_cadena.py`, `TestElInforme` prueba ambos órdenes, el
 último segundo de vigencia y el siguiente. Otro control comprueba que
 una autoridad homónima vigente con distinta clave no oculte la caducidad
 de la que emitió el certificado.
+
+## 28-12-2026 · El vigilante cortaba una descarga de lxml que seguía avanzando
+
+En Edge con caché vacía, servir el sitio montado en 127.0.0.1 y enviar la
+rueda de lxml en bloques de 40 KiB cada segundo, con la cabecera de caché
+del alojamiento. Abrir el ejemplo f-0006.xml. Con el código de 8209670 el
+servidor llegó a escribir 1.310.720 bytes en 32 s. El navegador había
+cancelado la descarga por 30 s sin progreso visible.
+
+La petición de Pyodide lleva `integrity`. En este ensayo el navegador
+retuvo la respuesta y el contador de `glosa.js` nunca recibió el cuerpo
+para clonarlo. El diagnóstico del 22 de septiembre sobre pestañas ocultas
+sigue siendo aplicable a otro caso.
+
+En el sitio montado, `cargarLxml` lee antes la misma URL bajo el vigilante,
+contrasta los bytes con el SHA-256 del manifiesto y deja a Pyodide pedirla
+con su verificación de integridad. También comprueba que se pueda importar
+`lxml.etree` antes de dar la fase por terminada. Con la caché HTTP habilitada
+el servidor recibió una sola petición de lxml. La descarga completa de
+1.637.748 bytes duró 40,07 s y el arranque 48,15 s. Si el navegador no
+reutiliza la caché, la segunda petición puede volver a usar la red.
+
+Controles adicionales con un contexto nuevo de Edge para cada caso.
+
+- Pausa de 36 s tras el primer bloque. El vigilante interrumpió el intento.
+  Al restablecer la entrega, Reintentar validó el mismo ejemplo.
+- Primer byte alterado. Se rechazó por la huella antes de instalar la rueda.
+- Respuesta 503 en la primera petición de `dist/rueda.json`. Antes se
+  descargaba Python y se consultaba `/dist/`, con un diagnóstico equivocado
+  de validador ausente. El montaje exige el manifiesto desde el principio y
+  vuelve a pedirlo al reintentar. El listado se conserva en desarrollo.
+
+El banco pasó 46 de 46 tras la carga lenta y tras cada recuperación.
+Los controles de estructura están en `tests/test_vigilante.py`.

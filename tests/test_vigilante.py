@@ -53,6 +53,33 @@ def _codigo() -> str:
     return GLOSA_JS.read_text(encoding="utf-8")
 
 
+class TestArranqueEnFrio:
+    """Complemento de los ensayos en Edge del 28/12/2026 (HALLAZGOS)."""
+
+    def test_lxml_se_lee_con_progreso_antes_de_la_peticion_con_integridad(self):
+        codigo = _codigo()
+        carga = codigo.split("async function cargarLxml() {")[1].split("\n}")[0]
+        assert 'clave.startsWith(carpeta + "lxml-")' in carga
+        assert "ruedas.length !== 1" in carga
+        # Una query aquí impediría reutilizar la entrada que pide Pyodide.
+        pasos = ['await pedir("./" + clave,', "await comprobar(clave, await respuesta.arrayBuffer()",
+                 'await pyodide.loadPackage("lxml")', 'pyodide.pyimport("lxml.etree")']
+        posiciones = [carga.index(paso) for paso in pasos]
+        assert posiciones == sorted(posiciones)
+        assert "checkIntegrity: false" not in codigo
+        arranque = codigo.split("async function arrancarDeVerdad(avisar)")[1]
+        assert arranque.index("await cargarLxml();") < arranque.index("await instalarElValidador()")
+
+    def test_el_montaje_no_busca_un_listado_si_falla_el_manifiesto(self):
+        codigo = _codigo()
+        leer = codigo.split("async function leerElManifiesto() {")[1].split("\n}")[0]
+        assert leer.index("if (respuesta.ok)") < leer.index("await respuesta.json()")
+        assert 'datos.huellas?.["dist/" + datos.rueda]' in leer
+        assert re.search(r'if \(DIST === "\./dist/"\) \{\s*throw averia', leer)
+        assert leer.index("throw averia") < leer.index("MANIFIESTO = {}")
+        assert "MANIFIESTO = null;" in codigo.split("async function arrancar(avisar)")[1]
+
+
 class TestElVigilanteSigueAhi:
     """Que no se caiga en una limpieza sin que nadie se entere."""
 
