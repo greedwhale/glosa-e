@@ -336,6 +336,7 @@ class TestElPaqueteDeVerdad:
 # comparten las dos páginas.
 CARGADOR = """const VERSION_PYODIDE = "{}";
 const TITULAR = {{ nombre: "Fulano de Tal", marca: "Glosa-e", correo: "contacto@glosa-e.com" }};
+const MONTADO = false;
 const DIST = "../dist/";
 const EJEMPLOS_EN = "../ejemplos/";
 const PYODIDE_EN = "../vendor/pyodide/";
@@ -498,6 +499,47 @@ def _montar(repositorio, destino="sitio", exigir_paquete=False):
     )
 
 
+@pytest.mark.parametrize("cambio", ["ausente", "duplicada", "parametro", "original", "completo"])
+def test_recorrido_de_idiomas(repositorio, monkeypatch, cambio):
+    from dataclasses import replace
+    from validador import rutas_idiomas as rutas
+
+    web = repositorio / "web"
+    # En esta maqueta la ficha española ya está escrita, sin montar todo el catálogo.
+    monkeypatch.setattr(paquete, "_DE_LA_PAGINA", (*paquete._DE_LA_PAGINA, "codigo-BR-CO-10.html"))
+    fechas = []
+    for par in rutas.PARES:
+        for idioma, archivo in (("es", par.es), ("en", par.en)):
+            texto = PAGINA.replace("<head>", f'<html lang="{idioma}"><head>')
+            (web / archivo).parent.mkdir(parents=True, exist_ok=True)
+            (web / archivo).write_text(texto, encoding="utf8")
+            fechas.append(f"{archivo} 2026-12-29 {paquete.huella_para_la_fecha(texto)}")
+    (web / "fechas.txt").write_text("\n".join(fechas), encoding="utf8")
+    unidades = rutas.unidades(web, web)
+    revisiones = [rutas.Revision(k, "en", contrato, h, "revisada")
+                  for k, (contrato, h) in unidades.items()]
+    if cambio == "ausente":
+        revisiones.pop()
+    if cambio == "duplicada":
+        revisiones.append(revisiones[0])
+    if cambio == "parametro":
+        revisiones[0] = replace(revisiones[0], parametros=())
+    if cambio == "original":
+        fuente = web / "index.html"
+        fuente.write_text(fuente.read_text("utf8") + "<p>Nuevo</p>", encoding="utf8")
+    monkeypatch.setattr(rutas, "REVISIONES", tuple(revisiones))
+    if cambio != "completo":
+        with pytest.raises(paquete.NoSeMonta, match="pendientes|duplicada"):
+            _montar(repositorio)
+        return
+    sitio = _montar(repositorio).carpeta
+    ficha = (sitio / "en/errors/BR-CO-10.html").read_text("utf8")
+    assert 'href="/glosa.css?v=' in ficha and 'src="/glosa.js?v=' in ficha
+    assert 'href="/legal"' in ficha and 'http-equiv="Content-Security-Policy"' in ficha
+    assert 'hreflang="es"' in ficha and 'hreflang="en"' in ficha
+    assert (sitio / paquete.tarjetas.CARPETA / "en/errors/BR-CO-10.png").is_file()
+
+
 class TestElSitioQueSePublica:
     """Lo que se sube es lo que se ha montado, no el repositorio."""
 
@@ -533,8 +575,9 @@ class TestElSitioQueSePublica:
         """En el sitio publicado, encima de la raíz no hay nada."""
         _montar(repositorio)
         codigo = (repositorio / "sitio" / "glosa.js").read_text(encoding="utf-8")
-        assert 'const DIST = "./dist/";' in codigo
-        assert 'const EJEMPLOS_EN = "./ejemplos/";' in codigo
+        assert 'const MONTADO = true;' in codigo
+        assert 'const DIST = "/dist/";' in codigo
+        assert 'const EJEMPLOS_EN = "/ejemplos/";' in codigo
         assert "../" not in codigo
 
     def test_el_cargador_se_llama_con_su_huella(self, repositorio):
@@ -619,7 +662,7 @@ class TestElSitioQueSePublica:
         raiz = repositorio / "sitio" / "pyodide"
         assert [c.name for c in raiz.iterdir()] == [paquete.VERSION_DE_PYODIDE]
         codigo = (repositorio / "sitio" / "glosa.js").read_text(encoding="utf-8")
-        assert f'const PYODIDE_EN = "./pyodide/{paquete.VERSION_DE_PYODIDE}/";' \
+        assert f'const PYODIDE_EN = "/pyodide/{paquete.VERSION_DE_PYODIDE}/";' \
             in codigo
 
     def test_si_las_dos_versiones_no_dicen_lo_mismo_se_para_aqui(
@@ -638,7 +681,7 @@ class TestElSitioQueSePublica:
     def test_la_pagina_deja_de_apuntar_al_cdn(self, repositorio):
         _montar(repositorio)
         codigo = (repositorio / "sitio" / "glosa.js").read_text(encoding="utf-8")
-        assert 'const PYODIDE_EN = "./pyodide/' in codigo
+        assert 'const PYODIDE_EN = "/pyodide/' in codigo
         assert "jsdelivr" not in codigo
 
     def test_el_manifiesto_firma_todo_lo_que_la_pagina_se_baja(

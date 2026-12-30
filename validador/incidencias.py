@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from validador.formato import Deteccion
 
 if TYPE_CHECKING:
+    from validador.idiomas import Parametros
     from validador.acuses import ResumenDelAcuse
 
 ERROR = "error"
@@ -73,6 +74,8 @@ class Incidencia:
     # y sin esta lista el resumen los contaba a los dos entre los correctos:
     # cada uno se imprimía «sin errores» y el error aparecía al final, huérfano.
     ficheros: tuple[str, ...] = ()
+    # Metadatos del piloto. Los argumentos posicionales y la igualdad no cambian.
+    parametros: Parametros | None = field(default=None, kw_only=True, compare=False, repr=False)
 
     def texto(self, norma: str | None = None) -> str:
         """La queja escrita, con la norma de la que sale si se sabe.

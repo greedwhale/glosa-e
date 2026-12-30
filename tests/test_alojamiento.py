@@ -237,6 +237,7 @@ class TestLaComparacion:
     def _alojamiento(self, monkeypatch, estropear=lambda ruta, r: r):
         ficheros = {
             "legal.html": self.HTML,
+            "en/errors/BR-CO-10.html": self.HTML,
             "404.html": self.NO_ENCONTRADA,
             "glosa.js": b"// js",
         }
@@ -266,6 +267,10 @@ class TestLaComparacion:
                 # Como Vercel: primero quita el `.html` o la barra, y luego
                 # redirige. Dos saltos permanentes valen.
                 r = R(308, {"location": "https://prueba/tesis"}, b"")
+            elif ruta in ("en/errors/BR-CO-10.html", "en/errors/BR-CO-10/") and not seguir:
+                r = R(307, {"location": "/en/errors/BR-CO-10"}, b"")
+            elif ruta in ("en/errors/BR-CO-10", "en/errors/BR-CO-10.html"):
+                r = R(200, dict(revalida), self.HTML)
             elif ruta in ("legal.html", "legal/") and not seguir:
                 r = R(308, {"location": "/legal"}, b"")
             elif ruta in ("legal", "legal.html"):
@@ -290,6 +295,14 @@ class TestLaComparacion:
 
     def test_un_alojamiento_bueno_sale_limpio(self, monkeypatch, tmp_path):
         assert self._comprobar(tmp_path, self._alojamiento(monkeypatch)) == []
+
+    def test_ve_un_bucle_en_una_ruta_anidada(self, monkeypatch, tmp_path):
+        def bucle(ruta, r):
+            if ruta == "en/errors/BR-CO-10/":
+                r.cabeceras["location"] = "/" + ruta
+            return r
+        errores = self._comprobar(tmp_path, self._alojamiento(monkeypatch, bucle))
+        assert any("/en/errors/BR-CO-10/" in error for error in errores)
 
     def test_ve_una_pagina_reescrita(self, monkeypatch, tmp_path):
         def con_correos_ofuscados(ruta, r):

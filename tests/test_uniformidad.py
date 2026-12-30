@@ -11,8 +11,16 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 
 
 def test_cabeceras_y_pies_comparten_destinos():
-    for ruta in WEB.glob("*.html"):
+    for ruta in WEB.rglob("*.html"):
+        if ruta.parent.name == "bitacora":
+            continue
         pagina = html.fromstring(ruta.read_text(encoding="utf-8"))
+        if ruta.name == "en.html" or "en" in ruta.relative_to(WEB).parts:
+            assert pagina.get("lang") == "en"
+            assert {"/en", "/en/developers"} <= set(pagina.xpath("//header//a/@href"))
+            assert pagina.xpath('//header//a[@hreflang="es" and @lang="es"]')
+            assert pagina.xpath('//footer//a[@href="/legal" and @hreflang="es"]')
+            continue
         for zona in ("header", "footer"):
             enlaces = pagina.xpath(f"//body/{zona}//a")
             for clave in ("novedades", "bitacora", "incidencias", "banco", "preguntas", "preparar"):

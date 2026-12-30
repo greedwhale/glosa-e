@@ -23,6 +23,7 @@ WEB = RAIZ / "web"
 
 # El índice también cambia al reorganizar las guías sin tocar los artículos.
 CON_FECHA = {"index.html", "banco.html", "sobre.html", "legal.html", "incidencias.html", "bitacora.html"}
+CON_FECHA |= {"en.html", "desarrolladores.html", "en/developers.html", "en/errors/BR-CO-10.html"}
 
 
 def huella_de_pagina(nombre):

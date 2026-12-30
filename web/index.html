@@ -929,6 +929,10 @@ details.documento > summary > header .estado { grid-column: 1; }
         <p class="lema"><b>Revisa tu factura en tu dispositivo y descubre qué debes corregir.</b><span class="formatos-portada">Facturae · UBL · CII · EDIFACT</span></p>
       </div>
       <div class="banco-tareas">
+        <nav class="idioma-piloto" aria-label="Idioma y ejemplo técnico">
+          <a href="/en" hreflang="en" lang="en">English · UBL pilot</a>
+          <a href="/desarrolladores">Ejemplo para desarrolladores</a>
+        </nav>
         <div class="tareas" role="tablist" aria-label="Herramientas" hidden>
           <button type="button" role="tab" id="tab-validar" aria-controls="herramienta" aria-selected="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H5V2h1 M14 2v6h5 M9 12h6M9 16h4"/></svg>Validar
@@ -1033,6 +1037,8 @@ details.documento > summary > header .estado { grid-column: 1; }
             </div>
           </div>
         </div>
+        <div id="selector-informe" hidden></div>
+        <div id="vista-inglesa" lang="en" hidden></div>
         <div id="informe" data-fichas=""></div>
       </section>
         <div id="panel-preparar" class="tarea" role="tabpanel" aria-labelledby="tab-preparar" hidden>
@@ -2177,6 +2183,7 @@ function partesDelInforme(datos) {
 }
 
 function pintarInforme(datos) {
+  idiomaDelInforme(datos);
   const partes = [];
 
   // Con flatMap y no con reduce y concat: así, cada concat copiaba lo
@@ -2455,6 +2462,7 @@ async function soltar(ficheros, aclaracion = "", ejemplo = "", espana = $("contr
     }
   };
   ocuparse(true);
+  idiomaDelInforme(null);
   reintentarEntrada = null;
   try {
     if (!listo) {

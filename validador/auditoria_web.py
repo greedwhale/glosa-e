@@ -10,23 +10,25 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 from lxml import etree, html
 
-from validador import pagina_incidencias
+from validador import pagina_incidencias, rutas_idiomas
 from validador.codigos import codigos_del_paquete
 from validador.paquete import DOMINIO
 
 
 def _url(nombre: str) -> str:
-    return DOMINIO + "/" + ("" if nombre == "index.html" else nombre.removesuffix(".html"))
+    return DOMINIO + rutas_idiomas.ruta(nombre)
 
 
 def auditar(raiz: Path) -> list[str]:
     raiz = raiz.resolve()
     documentos = {
-        fichero.name: html.parse(str(fichero), parser=html.HTMLParser(encoding="utf-8"))
-        for fichero in sorted(raiz.glob("*.html"))
+        fichero.relative_to(raiz).as_posix(): html.parse(
+            str(fichero), parser=html.HTMLParser(encoding="utf-8"))
+        for fichero in sorted(raiz.rglob("*.html"))
     }
     fallos = []
     visibles = {n for n in documentos if n != "404.html"}
+    archivos = {f.relative_to(raiz).as_posix() for f in raiz.rglob("*") if f.is_file()}
     try:
         mapa = etree.parse(str(raiz / "sitemap.xml"))
     except (OSError, etree.XMLSyntaxError) as error:
@@ -57,6 +59,18 @@ def auditar(raiz: Path) -> list[str]:
                 vistos[encontrados[0]] = nombre
         if doc.xpath('//head/link[@rel="canonical"]/@href') != [_url(nombre)]:
             fallos.append(f"{nombre}: dirección canónica incorrecta")
+        par = rutas_idiomas.alternativas(nombre)
+        idiomas = doc.xpath('//head/link[@hreflang]')
+        if par and rutas_idiomas.archivo(par["en"]) in visibles:
+            esperados = sorted((k, DOMINIO + v) for k, v in par.items())
+            if sorted((e.get("hreflang"), e.get("href", "")) for e in idiomas
+                      if e.get("rel") == "alternate") != esperados or len(idiomas) != 2:
+                fallos.append(f"{nombre}: alternativos de idioma incorrectos")
+            idioma = "en" if par["en"] == rutas_idiomas.ruta(nombre) else "es"
+            if doc.xpath("/html/@lang") != [idioma]:
+                fallos.append(f"{nombre}: idioma incorrecto")
+        elif idiomas:
+            fallos.append(f"{nombre}: alternativo sin pareja")
         for etiqueta, esperado in (
             ("url", [_url(nombre)]),
             ("title", doc.xpath("//head/title/text()")),
@@ -96,7 +110,7 @@ def auditar(raiz: Path) -> list[str]:
 
     dominio = urlsplit(DOMINIO).hostname
     for nombre, doc in documentos.items():
-        for enlace in set(doc.xpath("//a[@href]/@href")):
+        for enlace in set(doc.xpath("//a/@href | //link/@href | //*[@src]/@src")):
             try:
                 destino = urlsplit(urljoin(_url(nombre), enlace))
             except ValueError:
@@ -112,11 +126,12 @@ def auditar(raiz: Path) -> list[str]:
                 ruta = raiz / "index.html"
             elif not ruta.is_file():
                 ruta = ruta.with_name(ruta.name + ".html")
-            if not ruta.is_file():
+            relativa = ruta.relative_to(raiz).as_posix()
+            if relativa not in archivos or (destino.path != "/" and destino.path.endswith("/")):
                 fallos.append(f"{nombre}: destino ausente «{enlace}»")
                 continue
             fragmento = unquote(destino.fragment)
-            if fragmento and ruta.suffix == ".html" and fragmento not in anclas.get(ruta.name, ()):
+            if fragmento and ruta.suffix == ".html" and fragmento not in anclas.get(relativa, ()):
                 fallos.append(f"{nombre}: ancla ausente «{enlace}»")
     return sorted(set(fallos))
 

@@ -86,7 +86,7 @@ from datetime import datetime, timezone
 
 from lxml import etree
 
-from validador import cifras
+from validador import cifras, idiomas
 from validador.formato import (
     CII,
     EDIFACT,
@@ -1893,16 +1893,7 @@ def _sin_firmar(deteccion: Deteccion, espanola: bool) -> list[Incidencia]:
             Incidencia(
                 "FIRMA-POR-FUERA",
                 NOTA,
-                "La factura no lleva la firma dentro. En esta sintaxis no es "
-                "parte del formato, pero si la factura se emite por una "
-                "plataforma privada, el RD 238/2026 exige que vaya firmada con "
-                "firma electrónica avanzada del emisor o de quien firme por "
-                "él (artículo 7, apartado 3). Puede viajar aparte, junto al envío; "
-                "desde el fichero no se sabe si va, ni si la factura pasa por una "
-                "plataforma privada.",
-                campo="Firma electrónica",
-                esperado="firma electrónica avanzada, dentro o junto al envío",
-                encontrado="(no viene dentro)",
+                **idiomas.para_incidencia(idiomas.FirmaExterna()),
             )
         ]
     if deteccion.familia != FACTURAE:

@@ -62,7 +62,7 @@ class TestArranqueEnFrio:
         assert 'clave.startsWith(carpeta + "lxml-")' in carga
         assert "ruedas.length !== 1" in carga
         # Una query aquí impediría reutilizar la entrada que pide Pyodide.
-        pasos = ['await pedir("./" + clave,', "await comprobar(clave, await respuesta.arrayBuffer()",
+        pasos = ['await pedir(desdeElSitio("./" + clave),', "await comprobar(clave, await respuesta.arrayBuffer()",
                  'await pyodide.loadPackage("lxml")', 'pyodide.pyimport("lxml.etree")']
         posiciones = [carga.index(paso) for paso in pasos]
         assert posiciones == sorted(posiciones)
@@ -75,7 +75,8 @@ class TestArranqueEnFrio:
         leer = codigo.split("async function leerElManifiesto() {")[1].split("\n}")[0]
         assert leer.index("if (respuesta.ok)") < leer.index("await respuesta.json()")
         assert 'datos.huellas?.["dist/" + datos.rueda]' in leer
-        assert re.search(r'if \(DIST === "\./dist/"\) \{\s*throw averia', leer)
+        assert 'const MONTADO = false;' in codigo
+        assert re.search(r'if \(MONTADO\) \{\s*throw averia', leer)
         assert leer.index("throw averia") < leer.index("MANIFIESTO = {}")
         assert "MANIFIESTO = null;" in codigo.split("async function arrancar(avisar)")[1]
 

@@ -394,6 +394,10 @@ def _leer(carpeta: Path | str | None) -> tuple[list[Codigo], list[SinLeer]]:
         # ejecuta si algún formato carece de un campo para ese dato.
         from validador.en16931 import formatos_sin_campo_obligatorio, mensajes_de_campos_obligatorios
 
+        from validador.idiomas import MENSAJES_ES
+
+        for codigo, mensaje in MENSAJES_ES.items():
+            mensajes.setdefault(codigo, set()).add(mensaje)
         for codigo, mensaje in mensajes_de_campos_obligatorios().items():
             mensajes.setdefault(codigo, set()).add(mensaje)
 

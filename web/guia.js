@@ -203,13 +203,17 @@
   // --- El armazón -----------------------------------------------------------
 
   const raizDelGuia = nodo("div", "guia");
+  raizDelGuia.lang = "es";
+  const enIngles = document.documentElement.lang === "en";
+  const nombreGuia = enIngles ? "Guía (ES)" : "Guía";
+  const abrirGuia = enIngles ? "Abrir el guía de Glosa-e en español" : "Abrir el guía de Glosa-e";
 
   const lanzador = boton("guia-lanzador");
   lanzador.setAttribute("aria-expanded", "false");
   lanzador.setAttribute("aria-controls", "guia-panel");
-  lanzador.setAttribute("aria-label", "Abrir el guía de Glosa-e");
+  lanzador.setAttribute("aria-label", abrirGuia);
   lanzador.appendChild(dibujo("brujula", "guia-dibujo guia-signo"));
-  const rotulo = nodo("span", "", "Guía");
+  const rotulo = nodo("span", "", nombreGuia);
   lanzador.appendChild(rotulo);
 
   // Un `div` y no un `section`, y la cabecera tampoco es un `header`: la hoja
@@ -399,10 +403,14 @@
   const pantallaEstrecha = window.matchMedia("(max-width: 34rem)");
   const barra = document.querySelector("header .barra");
   const menu = barra?.querySelector(".menu");
+  // El piloto inglés tiene navegación propia, sin el menú desplegable.
+  const piloto = enIngles && document.querySelector("header .rutas-piloto");
+  if (enIngles) lanzador.lang = "es";
   // En un teléfono la esquina inferior coincide con botones del informe.
   // Reutilizar el mismo control conserva el foco de retorno y la consulta.
   function situarAcceso() {
     if (pantallaEstrecha.matches && menu) barra.insertBefore(lanzador, menu);
+    else if (pantallaEstrecha.matches && piloto) piloto.append(lanzador);
     else raizDelGuia.append(lanzador);
     lanzador.title = "Preguntar al Guía de Glosa-e";
   }
@@ -612,11 +620,11 @@
   }
 
   function cerrarElPanel(devolverFoco = true) {
-    rotulo.textContent = "Guía";
+    rotulo.textContent = nombreGuia;
     panel.hidden = true;
     raizDelGuia.removeAttribute("data-abierto");
     lanzador.setAttribute("aria-expanded", "false");
-    lanzador.setAttribute("aria-label", "Abrir el guía de Glosa-e");
+    lanzador.setAttribute("aria-label", abrirGuia);
     if (devolverFoco) lanzador.focus({ preventScroll: true });
   }
 

@@ -787,14 +787,16 @@ def fabricar(destino: Path, letra: Letra, fichas: set[str],
     carpeta = destino / CARPETA
     carpeta.mkdir(parents=True, exist_ok=True)
     tarjetas = {}
-    for ruta in sorted(destino.glob("*.html")):
-        if ruta.name in SIN_TARJETA:
+    for ruta in sorted(destino.rglob("*.html")):
+        nombre = ruta.relative_to(destino).as_posix()
+        if nombre in SIN_TARJETA:
             continue
         try:
-            imagen, alt = _pintar(ruta.name, ruta.read_text(encoding="utf-8"), letra,
+            imagen, alt = _pintar(nombre, ruta.read_text(encoding="utf-8"), letra,
                                   fichas, articulos)
         except TarjetaMal as error:
-            raise TarjetaMal(f"{ruta.name}: {error}") from error
-        publicada = f"{CARPETA}/{ruta.stem}.png"
-        tarjetas[ruta.name] = Tarjeta(publicada, _guardar(imagen, destino / publicada), alt)
+            raise TarjetaMal(f"{nombre}: {error}") from error
+        publicada = f"{CARPETA}/{nombre.removesuffix('.html')}.png"
+        (destino / publicada).parent.mkdir(parents=True, exist_ok=True)
+        tarjetas[nombre] = Tarjeta(publicada, _guardar(imagen, destino / publicada), alt)
     return tarjetas

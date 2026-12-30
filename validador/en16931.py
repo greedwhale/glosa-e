@@ -33,7 +33,7 @@ from decimal import Decimal
 from lxml import etree
 
 from validador import (
-    cifras, decimales, edifact, iva, listas_de_codigos, modelo, normas, perfiles)
+    cifras, decimales, edifact, idiomas, iva, listas_de_codigos, modelo, normas, perfiles)
 from validador.formato import (
     FACTURAE, NOMBRA_A_LA_AEAT, RESPUESTAS, como_texto, leer)
 from validador.incidencias import AVISO, ERROR, NOTA, Incidencia, Informe
@@ -556,20 +556,10 @@ def _reglas_cuadre(raiz, sintaxis: Sintaxis) -> list[Incidencia]:
                 Incidencia(
                     "BR-CO-10",
                     ERROR,
-                    "La suma de importes de línea que declara la factura no "
-                    "coincide con la suma real de sus líneas. Suele ser una "
-                    "línea añadida o modificada sin recalcular el total.",
-                    campo="Suma de importes de línea",
-                    esperado=(
-                        f"{cifras.calculada(redondear(acumulado))} (suma de "
-                        + (
-                            "la única línea"
-                            if len(lineas) == 1
-                            else f"las {len(lineas)} líneas"
-                        )
-                        + ")"
+                    **idiomas.para_incidencia(
+                        idiomas.SumaLineas(redondear(acumulado), suma_lineas, len(lineas),
+                                           texto(raiz, sintaxis.suma_lineas, sintaxis), moneda)
                     ),
-                    encontrado=cifras.tiene(suma_lineas),
                 )
             )
 

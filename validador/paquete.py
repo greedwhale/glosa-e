@@ -57,7 +57,7 @@ from validador.cadena import (
     SUFIJO_DE_SELLOS,
     Almacen,
 )
-from validador import perfiles, secciones
+from validador import perfiles, rutas_idiomas, secciones
 from validador import (alojamiento, bitacora, cifras, estado_es, guia, novedades, pagina_incidencias,
                        tarjetas)
 from validador.codigos import codigos_del_paquete
@@ -683,21 +683,22 @@ _LICENCIA_DE_LA_LETRA = "OFL.txt"
 _ESTILO_PIDE_LETRA = "./letra/literata.woff2"
 _LLAMADA_AL_ESTILO = '<link rel="stylesheet" href="./glosa.css">' 
 
-# Las dos líneas del cargador que dicen dónde están. En el repositorio apuntan
+# Las rutas y la marca de montaje del cargador. En el repositorio apuntan
 # un nivel arriba, porque en desarrollo se sirve el repositorio entero; en el
 # sitio publicado van al lado. Se sustituyen aquí en vez de dejar que la página
 # lo adivine en tiempo de ejecución: si alguien renombra la constante, esto
 # falla al montar y no en el navegador de un desconocido.
 _RUTAS_DEL_SITIO = (
-    ('const DIST = "../dist/";', 'const DIST = "./dist/";'),
-    ('const EJEMPLOS_EN = "../ejemplos/";', 'const EJEMPLOS_EN = "./ejemplos/";'),
+    ('const MONTADO = false;', 'const MONTADO = true;'),
+    ('const DIST = "../dist/";', 'const DIST = "/dist/";'),
+    ('const EJEMPLOS_EN = "../ejemplos/";', 'const EJEMPLOS_EN = "/ejemplos/";'),
     # La version va **dentro de la direccion**, y no por gusto: el sitio se
     # sirve diciendo que estos ficheros se pueden guardar un ano entero, y eso
     # solo se puede prometer si al subir la version cambia la direccion. Con
     # `./pyodide/` a secas, el dia que se subiera de version habria navegadores
     # corriendo el interprete viejo durante un ano sin forma de avisarles.
     ('const PYODIDE_EN = "../vendor/pyodide/";',
-     f'const PYODIDE_EN = "./pyodide/{VERSION_DE_PYODIDE}/";'),
+     f'const PYODIDE_EN = "/pyodide/{VERSION_DE_PYODIDE}/";'),
 )
 
 # Lo que se copia tal cual desde `web/`. El banco va porque es la mitad de la
@@ -1046,9 +1047,7 @@ def _direccion(nombre: str) -> str:
     `/incidencias` y `/incidencias.html` contesta con un 308. La canónica y el
     sitemap tienen que decir la de destino, no la que redirige.
     """
-    if nombre == "index.html":
-        return DOMINIO + "/"
-    return DOMINIO + "/" + nombre.removesuffix(".html")
+    return DOMINIO + rutas_idiomas.ruta(nombre)
 
 
 def _con_tarjeta(texto: str, url: str, nombre: str, tarjeta: tarjetas.Tarjeta) -> str:
@@ -1087,11 +1086,12 @@ def _con_tarjeta(texto: str, url: str, nombre: str, tarjeta: tarjetas.Tarjeta) -
     # qué volver a pedirse, y nadie de fuera nos va a avisar de que no lo hizo.
     imagen = f"{DOMINIO}/{tarjeta.ruta}?v={tarjeta.huella}"
     alt = html.escape(tarjeta.alt, quote=True)
+    idioma = "en_GB" if rutas_idiomas.alternativas(nombre).get("en") == rutas_idiomas.ruta(nombre) else "es_ES"
     bloque = (
         f'<link rel="canonical" href="{url}">\n'
         f'<meta property="og:type" content="website">\n'
         f'<meta property="og:site_name" content="Glosa-e">\n'
-        f'<meta property="og:locale" content="es_ES">\n'
+        f'<meta property="og:locale" content="{idioma}">\n'
         f'<meta property="og:url" content="{url}">\n'
         f'<meta property="og:title" content="{limpio}">\n'
         f'<meta property="og:description" content="{resumen}">\n'
@@ -1559,7 +1559,7 @@ def _lo_que_la_politica_bloquearia(nombre: str, texto: str) -> None:
 
 def _con_politica(destino: Path) -> int:
     """Pone la política en cada página, la primera cosa de su <head>."""
-    paginas = sorted(destino.glob("*.html"))
+    paginas = sorted(destino.rglob("*.html"))
     for ruta in paginas:
         texto = ruta.read_text(encoding="utf-8")
         _lo_que_la_politica_bloquearia(ruta.name, texto)
@@ -1690,8 +1690,11 @@ def _para_buscadores(destino: Path, cambios: dict[str, date] | None = None,
     """Canónica, tarjeta, enlaces de salida y enlaces de casa en su forma
     limpia en cada página, y los ficheros de rigor: `robots.txt`, el sitemap
     y la clave de IndexNow (ver `CLAVE_DE_INDEXNOW`)."""
-    paginas = sorted(p.name for p in destino.glob("*.html")
-                     if p.name not in _FUERA_DEL_INDICE)
+    # Conservar la ruta relativa completa. Dos idiomas pueden usar el mismo
+    # nombre de archivo. También las páginas anidadas deben tener tarjeta.
+    archivos = sorted(p.relative_to(destino).as_posix() for p in destino.rglob("*.html")
+                      if p.is_file())
+    paginas = [nombre for nombre in archivos if nombre not in _FUERA_DEL_INDICE]
     if not paginas:
         raise SinPagina(
             "No ha quedado ni una página HTML que indexar, así que algo se ha "
@@ -1709,9 +1712,14 @@ def _para_buscadores(destino: Path, cambios: dict[str, date] | None = None,
         ruta = destino / nombre
         texto, _ = _hacia_fuera(ruta.read_text(encoding="utf-8"))
         texto, _ = _a_la_limpia(texto)
-        ruta.write_text(
-            _con_tarjeta(texto, _direccion(nombre), nombre, de_cada_una[nombre]),
-            encoding="utf-8")
+        texto = _con_tarjeta(texto, _direccion(nombre), nombre, de_cada_una[nombre])
+        par = rutas_idiomas.alternativas(nombre)
+        if par and all(rutas_idiomas.archivo(r) in paginas for r in par.values()):
+            alternativos = "".join(
+                f'<link rel="alternate" hreflang="{idioma}" href="{DOMINIO}{r}">\n'
+                for idioma, r in par.items())
+            texto = texto.replace("</head>", alternativos + "</head>", 1)
+        ruta.write_text(texto, encoding="utf-8")
     # La de error no se indexa, pero se lee, y sus enlaces llevan a páginas
     # que sí: también a la limpia.
     for nombre in _FUERA_DEL_INDICE:
@@ -1720,8 +1728,8 @@ def _para_buscadores(destino: Path, cambios: dict[str, date] | None = None,
             ruta.write_text(_a_la_limpia(ruta.read_text(encoding="utf-8"))[0],
                             encoding="utf-8")
     sueltos = {
-        p.name: quedan for p in sorted(destino.glob("*.html"))
-        if (quedan := _de_casa_con_html(p.read_text(encoding="utf-8")))
+        nombre: quedan for nombre in archivos
+        if (quedan := _de_casa_con_html((destino / nombre).read_text(encoding="utf-8")))
     }
     if sueltos:
         muestra = "; ".join(f"{n}: {', '.join(q[:3])}" for n, q in list(sueltos.items())[:5])
@@ -1891,6 +1899,21 @@ def montar_sitio(
     # de escribir nada.
     leidas_novedades = _leer_novedades(pagina)
     fechas = _fechas_de_las_paginas(pagina)
+    # Una referencia española vencida o alterada tiene prioridad sobre las
+    # traducciones que dependen de ella. Comprobarla antes de tocar el destino.
+    try:
+        revision_es = estado_es.revisar(pagina)
+    except guia.GuiaMal as error:
+        raise GuiaQueNoCuadra(str(error)) from error
+    try:
+        nuevas = rutas_idiomas.fuentes(pagina)
+    except ValueError as error:
+        raise SinPagina(str(error)) from error
+    for nombre in sorted(nuevas):
+        original = (pagina / nombre).read_text("utf8")
+        if nombre not in fechas or fechas[nombre][1] != huella_para_la_fecha(original):
+            raise SinFecha(f"Falta la fecha o ha cambiado la huella de {nombre}.")
+        _lo_que_la_politica_bloquearia(nombre, original)
 
     # Y la política, por lo mismo y con la misma lección. `_con_politica` corre
     # al final, que es donde tiene que correr —las huellas tienen que ser las
@@ -1916,7 +1939,6 @@ def montar_sitio(
     codigo_del_guia = pagina / guia.CODIGO
     datos_del_guia = None
     try:
-        revision_es = estado_es.revisar(pagina)
         if codigo_del_guia.is_file():
             if codigo_del_guia.read_text(encoding="utf-8").count(
                     guia.LLAMADA_A_LOS_DATOS) != 1:
@@ -1994,7 +2016,7 @@ def montar_sitio(
         )
 
     for busca, pon in _RUTAS_DEL_SITIO:
-        if busca not in codigo:
+        if codigo.count(busca) != 1:
             raise SinPagina(
                 f"«{cargador}» ya no lleva la línea `{busca}`. Esa línea dice "
                 "dónde busca la página el wheel y los ejemplos, y aquí se "
@@ -2058,7 +2080,7 @@ def montar_sitio(
     )
 
     firmadas = {constante: 0 for _, _, constante in sellos}
-    for nombre in _DE_LA_PAGINA:
+    for nombre in (*_DE_LA_PAGINA, *sorted(nuevas)):
         origen = pagina / nombre
         if not origen.is_file():
             continue
@@ -2072,6 +2094,7 @@ def montar_sitio(
             if busca in texto:
                 texto = texto.replace(busca, pon)
                 firmadas[constante] += 1
+        (destino / nombre).parent.mkdir(parents=True, exist_ok=True)
         (destino / nombre).write_text(texto, encoding="utf-8")
 
     # El catálogo de códigos, generado del código fuente al montar. No es una
@@ -2195,6 +2218,20 @@ def montar_sitio(
         (destino / "fechas-espana.ics").write_bytes(estado_es.calendario(revision_es))
         cambios["espana.html"] = date.fromisoformat(revision_es["revision"])
 
+    if nuevas:
+        ficha_es = destino / "codigo-BR-CO-10.html"
+        if ficha_es.is_file():
+            ficha_es.write_text(ficha_es.read_text("utf8").replace(
+                '<p class="migas">', '<p class="migas"><a href="/en/errors/BR-CO-10" '
+                'lang="en" hreflang="en">English</a> · ', 1), encoding="utf8")
+        try:
+            faltan = rutas_idiomas.pendientes(
+                rutas_idiomas.unidades(pagina, destino), rutas_idiomas.REVISIONES)
+        except ValueError as error:
+            raise SinPagina(str(error)) from error
+        if faltan:
+            raise SinPagina("Traducciones pendientes o desfasadas: " + ", ".join(faltan))
+
     if datos_del_guia is not None:
         huella_de_los_datos, _ = guia.escribir(datos_del_guia, destino)
         codigo_guia = codigo_del_guia.read_text(encoding="utf-8").replace(
@@ -2204,9 +2241,11 @@ def montar_sitio(
         etiqueta = f'<script src="./{guia.CODIGO}?v={_huella(codigo_guia)}"></script>\n'
         sin_cierre = []
         marco = (destino / "index.html").read_text(encoding="utf-8")
-        for montada in sorted(destino.glob("*.html")):
+        for montada in sorted(destino.rglob("*.html")):
             texto_montada = montada.read_text(encoding="utf-8")
-            texto_montada = _marco_comun(texto_montada, marco, montada.name)
+            relativa = montada.relative_to(destino).as_posix()
+            if relativa not in nuevas or relativa == "desarrolladores.html":
+                texto_montada = _marco_comun(texto_montada, marco, relativa)
             if texto_montada.count(_CIERRE_DEL_CUERPO) != 1:
                 sin_cierre.append(montada.name)
                 continue
@@ -2216,6 +2255,12 @@ def montar_sitio(
             shutil.rmtree(destino)
             raise SinPagina(_sin_cierre_del_cuerpo(sin_cierre))
 
+    # En las plantillas del piloto ./ designa la raíz. Mantener intactos los
+    # fragmentos locales, sin cambiar la base de los formularios.
+    for nombre in nuevas:
+        ruta = destino / nombre
+        texto, _ = _a_la_limpia(ruta.read_text("utf8"))
+        ruta.write_text(re.sub(r'\b(href|src)="\./', r'\1="/', texto), encoding="utf8")
     # Cloudflare conserva en la barra la ruta errónea, incluso si tiene
     # varias carpetas. Los recursos y enlaces de esta página salen de la raíz.
     no_encontrada = destino / "404.html"

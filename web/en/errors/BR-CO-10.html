@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BR-CO-10 · Check the sum of invoice lines</title>
+<meta name="description" content="Trace a UBL line total mismatch from BT-131 to BT-106 and recalculate the taxable amount, VAT and amount due in the Glosa-e example.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6 -1 42 42'%3E%3Cstyle%3Eg%7Bstroke:%231c4e80%7D@media (prefers-color-scheme:dark)%7Bg%7Bstroke:%238ab4e0%7D%7D%3C/style%3E%3Cg fill='none' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 7 H8 V33 H16'/%3E%3Cpath d='M25 12 h21'/%3E%3Cpath d='M25 20 h21'/%3E%3Cpath d='M25 28 h13'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="./glosa.css">
+<!-- TEMA: el mismo, letra por letra, en las ocho páginas, y lo comprueba
+     tests/test_tema.py. Va en el <head> y en línea para que el tema elegido
+     esté puesto antes de que se pinte nada de la página.
+
+     Sin elegir, manda el del sistema, como hasta el 27-10-2026. Lo elegido
+     con el botón de la cabecera se guarda en este navegador, una palabra
+     (claro u oscuro) bajo glosa-e:tema, para que las demás páginas salgan
+     igual. No sale de aquí, y el aviso legal lo dice. Sin código el botón no
+     se ve, porque no haría nada. -->
+<script>
+(function () {
+  var raiz = document.documentElement;
+  var sistema = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  try {
+    var elegido = localStorage.getItem("glosa-e:tema");
+    if (elegido === "claro" || elegido === "oscuro") raiz.setAttribute("data-tema", elegido);
+  } catch (e) { /* sin almacenamiento: manda el sistema */ }
+  raiz.setAttribute("data-con-tema", "");
+  function oscuro() {
+    var tema = raiz.getAttribute("data-tema");
+    return tema ? tema === "oscuro" : !!(sistema && sistema.matches);
+  }
+  function rotular() {
+    var boton = document.querySelector(".tema");
+    if (!boton) return;
+    boton.setAttribute("aria-pressed", oscuro() ? "true" : "false");
+    boton.title = oscuro() ? "Pasar al tema claro" : "Pasar al tema oscuro";
+  }
+  document.addEventListener("DOMContentLoaded", rotular);
+  if (sistema && sistema.addEventListener) sistema.addEventListener("change", rotular);
+  document.addEventListener("click", function (evento) {
+    var boton = evento.target.closest && evento.target.closest(".tema");
+    if (!boton) return;
+    var nuevo = oscuro() ? "claro" : "oscuro";
+    raiz.setAttribute("data-tema", nuevo);
+    try { localStorage.setItem("glosa-e:tema", nuevo); } catch (e) { /* vale para esta página */ }
+    rotular();
+  });
+})();
+</script>
+<!-- FIN TEMA -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"BR-CO-10 · Check the sum of invoice lines","inLanguage":"en","url":"https://www.glosa-e.com/en/errors/BR-CO-10","description":"Trace a UBL line total mismatch from BT-131 to BT-106 and recalculate the taxable amount, VAT and amount due in the Glosa-e example."}</script>
+</head>
+<body>
+<a class="saltar" href="#contenido">Skip to content</a>
+<header><nav class="envoltorio rutas-piloto" aria-label="Main">
+  <a class="marca" href="/en"><span class="nombre">Glosa-e</span></a>
+  <a href="/en">Check an invoice</a><a href="/en/developers">Developers</a>
+  <a href="/codigo-BR-CO-10" hreflang="es" lang="es">Español</a>
+</nav></header>
+<main id="contenido" tabindex="-1">
+<div class="pagina-piloto">
+
+<p class="paso">EN 16931 · BR-CO-10</p>
+<h1>The line amounts do not add up</h1>
+<p>Add the net amounts of the invoice lines (BT-131) and compare the sum with the declared line total (BT-106). In UBL, compare each <code>InvoiceLine/LineExtensionAmount</code> with the total under <code>LegalMonetaryTotal/LineExtensionAmount</code>.</p>
+<h2>Which amount should change?</h2>
+<p>Check the order, quantity and price first. In <code>f-0006.xml</code> the single line is correct at €90.00. The header still says €100.00. Correct the total in the invoicing software and regenerate the invoice.</p>
+<pre>Line total             €90.00
+Taxable amount         €90.00
+VAT at 21%             €18.90
+Amount due            €108.90</pre>
+<h2>Why does BR-S-08 appear too?</h2>
+<p>The standard-rate taxable amount is also €100.00 in the file. Recalculate the base for this rate, including any document-level charges and allowances. In this example there are none. Update both VAT amounts, the tax-exclusive and tax-inclusive totals and the amount due.</p>
+<h2>What remains after recalculation?</h2>
+<p>Both errors disappear. The note FIRMA-POR-FUERA remains because there is no embedded signature. The file alone cannot show whether a signature was sent separately or whether the recipient will accept the invoice.</p>
+<p><a href="/en#ejemplo-piloto">Check the sample invoice</a> · <a href="/en/developers">Run it locally</a></p>
+</div>
+</main>
+<footer><div class="envoltorio">
+<p>Glosa-e · Independent invoice checks · <a href="mailto:contacto@glosa-e.com">contacto@glosa-e.com</a></p>
+<p><a href="/legal" hreflang="es">Privacy and legal information (Spanish)</a> · <a href="/sobre#cobertura" hreflang="es">Coverage (Spanish)</a></p>
+<noscript><p>Checking an invoice in the browser requires JavaScript.</p></noscript>
+<span class="redes">
+        <a href="https://x.com/glosa_e" rel="me" aria-label="Glosa-e on X" title="Glosa-e on X"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+        <a href="https://www.linkedin.com/in/dunior-hernandez-martinez" rel="me" aria-label="Dunior Hernández Martínez on LinkedIn" title="Dunior Hernández Martínez on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zM7.119 20.452H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
+      </span>
+</div></footer>
+
+</body>
+</html>

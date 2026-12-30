@@ -249,17 +249,24 @@ def comprobar(base: str, configuracion: Path = CONFIGURACION) -> list[str]:
 
     # Las direcciones limpias: la buena se sirve y las otras dos llevan a ella.
     limpia = limpia_de(huellas)
+    limpias = {p[:-5] for p in huellas if p.endswith(".html") and ("/" in p or p == "en.html")}
     if limpia:
+        limpias.add(limpia)
+    for limpia in sorted(limpias):
         if pedir(f"{base}/{limpia}").estado != 200:
             fallos.append(f"/{limpia}: la dirección limpia no se sirve.")
         for otra in (f"/{limpia}.html", f"/{limpia}/"):
             r = pedir(base + otra, seguir=False)
-            if r.estado not in (301, 302, 307, 308) or not r.cabeceras.get("location", "").rstrip("/").endswith(f"/{limpia}"):
+            destino = urllib.parse.urljoin(base + otra, r.cabeceras.get("location", ""))
+            if r.estado not in (301, 302, 307, 308) or destino != f"{base}/{limpia}":
                 fallos.append(f"{otra}: contesta {r.estado} hacia "
                               f"«{r.cabeceras.get('location')}» y debería llevar a /{limpia}.")
 
     # El 404: lo que no existe, y lo que existe con otras mayúsculas.
-    for ruta in (f"/no-existe-{uuid.uuid4().hex[:8]}", "/codigo-br-01"):
+    ausentes = [f"/no-existe-{uuid.uuid4().hex[:8]}", "/codigo-br-01"]
+    ausentes += ["/" + n.lower() for n in sorted(limpias)
+                 if "/" in n and n != n.lower() and n.lower() + ".html" not in huellas]
+    for ruta in ausentes:
         r = pedir(base + ruta)
         if r.estado != 404:
             fallos.append(f"{ruta}: contesta {r.estado} y debería ser 404.")

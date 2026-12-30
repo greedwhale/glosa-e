@@ -27,6 +27,36 @@
    esto se lee en tablas, y una serif de 16 px en una tabla densa se lee peor.
    La serif es la voz; la sans, el vehículo.
 --------------------------------------------------------------------------- */
+/* El recorrido UBL comparte la paleta y el informe en ambas portadas. */
+.idioma-piloto, .rutas-piloto { display:flex; align-items:center; flex-wrap:wrap; gap:.65rem 1.3rem; }
+.idioma-piloto { justify-content:center; padding:.7rem .5rem; font-size:.9rem; }
+.rutas-piloto { padding-block:1rem; }
+.rutas-piloto .marca { margin-right:auto; }
+@media (max-width: 34rem) {
+  /* La navegación inglesa puede ocupar varias filas al ampliar el texto. */
+  html[lang="en"] body > header { position: relative; }
+  .rutas-piloto { gap: .4rem .8rem; padding-block: .5rem; }
+  .rutas-piloto .guia-lanzador { min-height: 2.75rem; padding: .4rem .6rem; gap: .3rem; font-size: .85rem; }
+}
+.pagina-piloto { width:min(92%, 49rem); margin:clamp(2rem,6vw,5rem) auto; overflow-wrap:anywhere; }
+.pagina-piloto h1 { font:550 clamp(2rem,5vw,3.5rem)/1.13 var(--serif); letter-spacing:-.04em; text-wrap:balance; }
+.pagina-piloto h2, .resultado-piloto h2 { font:550 1.55rem/1.3 var(--serif); margin:1.6rem 0 .6rem; }
+.pagina-piloto p, .resultado-piloto p { margin:.75rem 0; line-height:1.6; }
+.pagina-piloto .paso { color:var(--acento); font-size:.84rem; font-weight:700; letter-spacing:.07em; }
+.pagina-piloto fieldset, .resultado-piloto article, .pagina-piloto pre {
+  margin:1.2rem 0; padding:clamp(1rem,3vw,1.6rem); border:1px solid var(--borde);
+  border-radius:.9rem; background:var(--panel); min-width:0; white-space:normal; }
+.pagina-piloto pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--acento-flojo); }
+.pagina-piloto button, .resultado-piloto button, #selector-informe button,
+.pagina-piloto input::file-selector-button, .resultado-piloto select {
+  font:inherit; color:var(--acento); border:1px solid var(--acento); background:var(--panel);
+  border-radius:.5rem; padding:.7rem .95rem; margin:.4rem .65rem .4rem 0; cursor:pointer; }
+.pagina-piloto #ejemplo-piloto { background:var(--acento); color:var(--panel); }
+.pagina-piloto input { max-width:100%; display:block; font:inherit; }
+.resultado-piloto { overflow-wrap:anywhere; }
+.resultado-piloto ul { padding-left:1.3rem; line-height:1.7; }
+.resultado-piloto h3 { color:var(--acento); }
+.pagina-piloto :focus-visible, .resultado-piloto :focus-visible { outline:3px solid var(--acento); outline-offset:3px; }
 @font-face {
   font-family: "Literata";
   /* La huella la pone `letra.py`, y va detrás con `?v=` porque el fichero se

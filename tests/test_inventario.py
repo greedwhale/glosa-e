@@ -121,6 +121,7 @@ def test_toda_pagina_de_web_la_monta_el_sitio():
     # `pagina_incidencias.py` monta la suya aparte, por su plantilla.
     montador += (RAIZ / "validador" / "pagina_incidencias.py").read_text(
         encoding="utf-8")
+    montador += (RAIZ / "validador" / "rutas_idiomas.py").read_text(encoding="utf-8")
     fuera = [h.name for h in sorted((RAIZ / "web").glob("*.html"))
              if h.name not in montador]
     assert not fuera, (

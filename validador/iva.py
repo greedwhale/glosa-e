@@ -24,14 +24,15 @@ haya duda de qué exige la norma y qué opinamos nosotros.
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
-from validador import cifras
+from validador import cifras, idiomas
 from validador.incidencias import AVISO, ERROR, NOTA, Incidencia
 from validador.sintaxis import (
     SIN_MAPA,
     Sintaxis,
+    a_decimal,
     a_menos_de_una_unidad,
     cuadra,
     cuadra_exacto,
@@ -267,6 +268,8 @@ class Grupo:
     base: Decimal | None
     cuota: Decimal | None
     motivo: str | None
+    literal_base: str | None = field(default=None, kw_only=True, compare=False, repr=False)
+    moneda: str | None = field(default=None, kw_only=True, compare=False, repr=False)
 
     @property
     def clave(self) -> tuple[str | None, Decimal | None]:
@@ -302,6 +305,7 @@ class Apunte:
     tipo: Decimal | None
     es_ajuste: bool = False
     es_cargo: bool = False
+    referencia: str | None = field(default=None, kw_only=True, compare=False, repr=False)
 
     @property
     def clave(self) -> tuple[str | None, Decimal | None]:
@@ -410,19 +414,23 @@ def _leer_grupos(raiz, sintaxis: Sintaxis) -> list[Grupo]:
     # Se lee una vez y no una por grupo: la fiscalidad especial es una
     # propiedad de las líneas del documento, no de cada entrada del desglose.
     de_las_lineas = _categoria_de_las_lineas(raiz, sintaxis)
+    moneda = texto(raiz, sintaxis.moneda, sintaxis)
     grupos = []
     for nodo in raiz.xpath(sintaxis.desglose, namespaces=sintaxis.espacios):
         motivo = texto(nodo, sintaxis.desglose_motivo, sintaxis) or texto(
             nodo, sintaxis.desglose_motivo_codigo, sintaxis
         )
         tipo = importe(nodo, sintaxis.desglose_tipo, sintaxis)
+        literal = texto(nodo, sintaxis.desglose_base, sintaxis)
         grupos.append(
             Grupo(
                 categoria=_categoria(
                     nodo, sintaxis.desglose_categoria, sintaxis, tipo,
                     de_las_lineas),
                 tipo=tipo,
-                base=importe(nodo, sintaxis.desglose_base, sintaxis),
+                base=a_decimal(literal),
+                literal_base=literal,
+                moneda=moneda,
                 cuota=importe(nodo, sintaxis.desglose_cuota, sintaxis),
                 motivo=motivo,
             )
@@ -441,6 +449,7 @@ def _leer_apuntes(raiz, sintaxis: Sintaxis) -> list[Apunte]:
         apuntes.append(
             Apunte(
                 descripcion=f"línea {identificador}",
+                referencia=identificador,
                 importe=cantidad,
                 categoria=_categoria(
                     nodo, sintaxis.linea_categoria, sintaxis, tipo),
@@ -459,6 +468,7 @@ def _leer_apuntes(raiz, sintaxis: Sintaxis) -> list[Apunte]:
         apuntes.append(
             Apunte(
                 descripcion=("cargo" if es_cargo else "descuento") + f" {indice}",
+                referencia=str(indice),
                 importe=cantidad,
                 categoria=texto(nodo, sintaxis.cargo_categoria, sintaxis),
                 tipo=importe(nodo, sintaxis.cargo_tipo, sintaxis),
@@ -751,6 +761,16 @@ def _regla_base_por_grupo(
                 encontrado=cifras.tiene(grupo.base),
             )
         ]
+    # Solo la variante de suma del piloto. Los apuntes construidos a mano
+    # sin referencia conservan su descripción original, sin analizar prosa.
+    if grupo.categoria == "S" and all(a.referencia is not None for a in suyos):
+        conceptos = tuple(
+            ("BT-126" if not a.es_ajuste else "BG-21" if a.es_cargo else "BG-20",
+             a.referencia) for a in suyos
+        )
+        datos = idiomas.BaseGeneral(debida, grupo.base, grupo.tipo, conceptos,
+                                    grupo.literal_base, grupo.moneda)
+        return [Incidencia(codigo, ERROR, **idiomas.para_incidencia(datos))]
     return [
         Incidencia(
             codigo,

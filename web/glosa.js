@@ -49,6 +49,7 @@ const PYODIDE_EN = "../vendor/pyodide/";
 // entero quedan un nivel mas arriba; en el sitio publicado van al lado de la
 // pagina. `python -m validador --sitio` cambia estas dos lineas al montarlo,
 // asi que aqui se dejan tal como funcionan en desarrollo.
+const MONTADO = false;
 const DIST = "../dist/";
 const EJEMPLOS_EN = "../ejemplos/";
 
@@ -94,7 +95,7 @@ async function leerElManifiesto() {
   }
   // Solo el árbol de desarrollo tiene listado. En el montaje, continuar
   // sin huellas ocultaría el fallo y un reintento acabaría pidiendo /dist/.
-  if (DIST === "./dist/") {
+  if (MONTADO) {
     throw averia("No se ha podido leer la lista de recursos del validador. " + RECARGA,
                  "rueda.json: " + fallo);
   }
@@ -117,13 +118,17 @@ async function leerElManifiesto() {
 // La huella del contenido hace las dos cosas a la vez: cambia cuando el
 // fichero cambia —asi que el de ayer sigue sin poder servirse— y no cambia
 // cuando no cambia, asi que el navegador puede guardarlo un ano.
+function desdeElSitio(direccion) {
+  return MONTADO && direccion.startsWith("./") ? direccion.slice(1) : direccion;
+}
+
 function conHuella(direccion, clave) {
   const huella = laHuellaDe(clave);
   // Los ocho primeros y no la huella entera: para que la direccion cambie
   // cuando el fichero cambia bastan, y son los mismos ocho de siempre, asi
   // que a quien ya haya pasado por aqui le sigue valiendo lo que tiene
   // guardado. La huella entera esta para compararla, no para escribirla.
-  return direccion + "?v=" + (huella ? huella.slice(0, 8) : Date.now());
+  return desdeElSitio(direccion) + "?v=" + (huella ? huella.slice(0, 8) : Date.now());
 }
 
 function laHuellaDe(clave) {
@@ -672,7 +677,7 @@ async function cargarLxml() {
                    "rueda.json debe identificar una única rueda de lxml con su huella.");
     }
     const clave = ruedas[0];
-    const respuesta = await pedir("./" + clave, "El lector de XML");
+    const respuesta = await pedir(desdeElSitio("./" + clave), "El lector de XML");
     await comprobar(clave, await respuesta.arrayBuffer(), "El lector de XML");
   }
   await pyodide.loadPackage("lxml");
@@ -949,7 +954,7 @@ function enFila(faena) {
 // mientras dura: es lo que deja decir "van 1.200 de 3.000" en vez de una
 // pagina quieta.
 async function validar(ficheros, avance, espana = false) {
-  return enFila(() => _validarAhora(ficheros, avance, espana));
+  return enFila(async () => conVistas(await _validarAhora(ficheros, avance, espana)));
 }
 
 // Lo que Python espera para seguir: se dice cuantas van y se suelta el hilo.
@@ -1054,7 +1059,7 @@ async function validarEjemplo(nombre) {
     throw new Error(
       "\"" + nombre + "\" no es una de las facturas que trae la página.");
   }
-  return enFila(() => _validarEjemploAhora(nombre));
+  return enFila(async () => conVistas(await _validarEjemploAhora(nombre)));
 }
 
 async function _validarEjemploAhora(nombre) {
@@ -1096,3 +1101,209 @@ window.Glosa = {
   titular: TITULAR,
   get paquete() { return PAQUETE; },
 };
+
+// Capturar las dos vistas dentro de la fila, antes de que cambie _lote.
+// El resultado público, el recuento y el diagnóstico español quedan intactos.
+const vistasLocales = new WeakMap();
+function conVistas(datos) {
+  if (typeof document === "undefined" || datos.documentos?.length !== 1 ||
+      datos.cruzadas.length || datos.copia_fiel) return datos;
+  if (!document.getElementById("selector-informe") && !document.getElementById("piloto")) return datos;
+  try {
+    const vistas = JSON.parse(pyodide.runPython(`
+from validador.idiomas import vistas_del_piloto
+json.dumps(vistas_del_piloto(_lote.informes[0][1]))
+`));
+    if (vistas) vistasLocales.set(datos, vistas);
+  } catch {
+    // Si falla solo la presentación, el informe original sigue disponible.
+    console.warn("No se pudo presentar la vista bilingüe.");
+  }
+  return datos;
+}
+
+function nodoInforme(tipo, texto, idioma) {
+  const elemento = document.createElement(tipo);
+  if (texto != null) elemento.textContent = texto;
+  if (idioma) elemento.lang = idioma;
+  return elemento;
+}
+
+function mostrarPiloto(destino, vistas, idioma, filtro = "") {
+  const vista = vistas[idioma];
+  const en = idioma === "en";
+  const niveles = en ? {error: "Error", aviso: "Warning", nota: "Note"} :
+    {error: "Error", aviso: "Aviso", nota: "Nota"};
+  destino.replaceChildren();
+  destino.lang = idioma;
+  destino.classList.add("resultado-piloto");
+  const titulo = nodoInforme("h2", vista.titulo);
+  titulo.tabIndex = -1;
+  destino.append(titulo, nodoInforme("p", vista.resumen), nodoInforme("p", en ?
+    "Only the checks listed below were considered. Recipient acceptance is not verified." :
+    "Consulta las comprobaciones de cada capa. No se verifica la aceptación del destinatario."));
+  if (vista.aviso_idioma) destino.append(nodoInforme("p", vista.aviso_idioma));
+  const capas = nodoInforme("ul");
+  for (const capa of vista.capas) capas.append(nodoInforme("li", capa.texto, capa.idioma));
+  destino.append(capas);
+  const etiqueta = nodoInforme("label", en ? "Show " : "Mostrar ");
+  const selector = nodoInforme("select");
+  for (const [valor, texto] of Object.entries({"": en ? "All findings" : "Todo", ...niveles})) {
+    selector.add(new Option(texto, valor));
+  }
+  selector.value = filtro;
+  etiqueta.append(selector);
+  const cambiar = nodoInforme("button", en ? "Informe en español" : "Report in English", en ? "es" : "en");
+  cambiar.onclick = () => mostrarPiloto(destino, vistas, en ? "es" : "en", selector.value);
+  if (destino.id === "piloto") destino.append(cambiar);
+  destino.append(etiqueta);
+  const lista = nodoInforme("div");
+  lista.setAttribute("aria-live", "polite");
+  destino.append(lista);
+  function filtrar() {
+    lista.replaceChildren();
+    for (const i of vista.incidencias) {
+      if (selector.value && selector.value !== i.gravedad) continue;
+      const bloque = nodoInforme("article");
+      const cabecera = nodoInforme("h3", niveles[i.gravedad] + " · " + i.codigo);
+      bloque.append(cabecera, nodoInforme("p", i.norma, "es"));
+      const detalle = nodoInforme("div", null, i.idioma);
+      detalle.append(nodoInforme("p", i.mensaje));
+      if (i.campo) detalle.append(nodoInforme("strong", i.campo));
+      for (const [nombre, valor] of [[en ? "Expected" : "Esperado", i.esperado],
+                                      [en ? "Found" : "Encontrado", i.encontrado]]) {
+        if (valor != null) {
+          const linea = nodoInforme("p", nombre + " · ", idioma);
+          linea.append(nodoInforme("bdi", valor, i.idioma));
+          detalle.append(linea);
+        }
+      }
+      if (i.ayuda) detalle.append(nodoInforme("p", i.ayuda));
+      if (i.codigo === "BR-CO-10") {
+        const enlace = nodoInforme("a", en ? "How to correct BR-CO-10" : "Cómo corregir BR-CO-10");
+        enlace.href = en ? "/en/errors/BR-CO-10" : "/codigo-BR-CO-10";
+        enlace.target = "_blank";
+        enlace.rel = "noopener noreferrer";
+        detalle.append(enlace);
+      }
+      bloque.append(detalle);
+      lista.append(bloque);
+    }
+    if (!lista.childElementCount) lista.append(nodoInforme("p", en ?
+      "No findings in this selection." : "No hay incidencias en esta selección."));
+  }
+  selector.onchange = filtrar;
+  filtrar();
+  if (vista.diagnostico) {
+    const copiar = nodoInforme("button", en ? "Copy all codes and limits" : "Copiar todos los códigos y límites");
+    const estado = nodoInforme("span");
+    estado.setAttribute("role", "status");
+    copiar.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(vista.diagnostico);
+        estado.textContent = en ? "Copied." : "Copiado.";
+      } catch {
+        estado.textContent = en ? "Clipboard unavailable." : "Portapapeles no disponible.";
+      }
+    };
+    destino.append(copiar, estado);
+  }
+  titulo.focus();
+}
+
+// En la portada española se conserva el informe completo con sus filtros,
+// los controles seleccionados y la posición de la revisión.
+function idiomaDelInforme(datos) {
+  const selector = document.getElementById("selector-informe");
+  if (!selector) return;
+  const original = document.getElementById("informe");
+  const ingles = document.getElementById("vista-inglesa");
+  original.hidden = false;
+  ingles.hidden = true;
+  ingles.replaceChildren();
+  selector.replaceChildren();
+  const vistas = vistasLocales.get(datos);
+  selector.hidden = !vistas;
+  if (!vistas) return;
+  const boton = nodoInforme("button", "Report in English", "en");
+  selector.append(boton);
+  boton.onclick = () => {
+    original.hidden = !original.hidden;
+    ingles.hidden = !original.hidden;
+    boton.lang = original.hidden ? "es" : "en";
+    boton.textContent = original.hidden ? "Volver al informe en español" : "Report in English";
+    if (original.hidden && !ingles.childElementCount) mostrarPiloto(ingles, vistas, "en");
+  };
+}
+
+function iniciarPiloto(destino) {
+  const porId = id => document.getElementById(id);
+  const estado = porId("estado-piloto");
+  const controles = porId("entradas-piloto");
+  const repetir = porId("reintentar-piloto");
+  let motorListo = false;
+  controles.disabled = false;
+  async function ejecutar(archivo) {
+    if (controles.disabled) return;
+    controles.disabled = true;
+    destino.replaceChildren();
+    repetir.hidden = true;
+    repetir.onclick = null;
+    const inicio = performance.now();
+    estado.textContent = motorListo ? "Checking the invoice…" : "Loading the validator on this device…";
+    try {
+      if (!motorListo) {
+        await Glosa.arrancar();
+        motorListo = true;
+      }
+      estado.textContent = "Checking the invoice…";
+      const datos = archivo ? await Glosa.validar([archivo]) : await Glosa.validarEjemplo("f-0006.xml");
+      const vistas = vistasLocales.get(datos);
+      if (!vistas) {
+        estado.textContent = "No English report available. This pilot requires a readable UBL invoice. Use the Spanish validator for the full report.";
+        return;
+      }
+      estado.textContent = (archivo ? "Local file" : "Example · f-0006.xml") + " · " +
+        ((performance.now() - inicio) / 1000).toLocaleString("en", {maximumFractionDigits: 1}) + " s";
+      mostrarPiloto(destino, vistas, "en");
+    } catch {
+      estado.textContent = motorListo ? "Could not read the invoice. Check the file and try again." :
+        "The validator could not start. Check your connection and try again.";
+      repetir.hidden = false;
+      repetir.onclick = () => ejecutar(archivo);
+    } finally {
+      controles.disabled = false;
+    }
+  }
+  porId("ejemplo-piloto").onclick = () => ejecutar(null);
+  porId("archivo-piloto").onchange = e => {
+    const archivo = e.target.files[0];
+    e.target.value = "";
+    if (archivo) ejecutar(archivo);
+  };
+}
+
+if (typeof document !== "undefined" && document.getElementById("piloto")) {
+  iniciarPiloto(document.getElementById("piloto"));
+}
+
+// El enlace sigue siendo navegable sin JavaScript y se puede abrir aparte.
+// Con informe activo el clic normal conserva la pestaña, la selección y el XML fuera de la URL.
+if (typeof document !== "undefined") {
+  const enlaceIdioma = document.querySelector(".idioma-piloto a[hreflang], .rutas-piloto a[hreflang]");
+  enlaceIdioma?.addEventListener("click", evento => {
+    if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    const boton = document.querySelector("#selector-informe button, #piloto button");
+    if (!boton) return;
+    evento.preventDefault();
+    const destino = document.getElementById("piloto");
+    if (destino) {
+      if (destino.lang !== "es") boton.click();
+      destino.querySelector("h2").focus();
+    } else {
+      const ingles = document.getElementById("vista-inglesa");
+      if (ingles.hidden) boton.click();
+      ingles.querySelector("h2").focus();
+    }
+  });
+}

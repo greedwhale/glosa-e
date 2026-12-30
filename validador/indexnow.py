@@ -141,9 +141,9 @@ def _huella_publicada(crudo: bytes) -> str:
 
 def _fichero(direccion: str, sitio: Path) -> Path:
     """La página montada que se sirve en esa dirección. Ver `paquete._direccion`."""
-    if direccion == paquete.DOMINIO + "/":
-        return sitio / "index.html"
-    return sitio / (direccion.removeprefix(paquete.DOMINIO + "/") + ".html")
+    from validador.rutas_idiomas import archivo
+
+    return sitio / archivo(direccion.removeprefix(paquete.DOMINIO))
 
 
 def lo_que_cambio(antes: dict[str, str], ahora: dict[str, str]) -> list[str]:
