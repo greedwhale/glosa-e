@@ -7231,9 +7231,12 @@ otra, y que ninguna redirección lleve a otra.
 con ISO 3166, donde Grecia es GR. Pero EL es como escribe Grecia su prefijo en
 el IVA europeo: el artículo 215 de la Directiva 2006/112/CE la autoriza, y el
 VIES lo da así. Aquí se sigue admitiendo, con la nota `IVA-PREFIJO-EL`, que
-dice que la 1.3.17 lo rechaza y la 1.3.16, la que usa Peppol, no.
-`test_norma_oficial` se pone en rojo si el CEN lo devuelve (se le pidió en la
-issue 532), y entonces la nota sobra.
+explica que la 1.3.17 lo rechaza y la 1.3.16 lo admite. GR corresponde al
+país de la dirección. El CEN restauró EL para UBL y CII en el
+[cambio 07682d7](https://github.com/ConnectingEurope/eInvoicing-EN16931/commit/07682d7185214989c903923664ae5cf233b4cf31)
+([incidencia 532](https://github.com/ConnectingEurope/eInvoicing-EN16931/issues/532)).
+La corrección es posterior a los artefactos fijados. Al renovarlos,
+`test_norma_oficial` comprueba si corresponde revisar la nota.
 
 **Los VATEX-ES.** La lista CEF-VATEX trae dieciocho códigos de exención de
 España, del IVA, del IGIC y del IPSI, que el CEN anunció para usarse en la

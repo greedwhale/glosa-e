@@ -679,6 +679,12 @@ _CASOS = {
         '<code>VATEX-ES-20-1</code>. Al repetir la prueba aparecerá el error '
         '<a href="./codigo-BR-CL-22.html">BR-CL-22</a>.</p>'
     ),
+    "BR-CO-09": (
+        '<h2>Si el identificador empieza por EL</h2>'
+        '<p>Conserva EL en el número de IVA griego. Usa GR en el campo de país si la dirección está en Grecia. '
+        'Si el validador rechaza EL, comprueba la versión de las reglas y consulta el '
+        '<a href="./codigo-IVA-PREFIJO-EL.html">ejemplo de IVA-PREFIJO-EL</a>.</p>'
+    ),
     "IVA-PREFIJO-EL": (
         '<h2>Dónde se escribe EL y dónde se escribe GR</h2>'
         '<p>En el <a href="./ejemplos/caso-ubl-prefijo-el.xml" download>UBL de prueba con dos partes griegas</a>, '
@@ -687,9 +693,10 @@ _CASOS = {
         'El país de su dirección (BT-40) figura como <code>GR</code> en '
         '<code>Country</code>, dentro de <code>IdentificationCode</code>.</p>'
         '<p>El número es ficticio. Al abrir el ejemplo en Glosa-e verás la nota IVA-PREFIJO-EL. '
-        'No cambies EL por GR en un número de IVA para evitar un rechazo. Si recibes BR-CO-09, '
+        'Conserva EL en el número de IVA. Si recibes <a href="./codigo-BR-CO-09.html">BR-CO-09</a>, '
         'pide la versión exacta de las reglas. La corrección de EL en el repositorio del CEN '
         'es posterior a la versión 1.3.17 usada en la comparación.</p>'
+        '<p><a href="./bitacora-iva-griego-el-gr-erp.html">Cómo comprobar si el ERP conserva el número de IVA</a></p>'
     ),
     "FIRMA-VACIA": (
         '<h2>Cómo distinguir una firma vacía de una ausente</h2>'

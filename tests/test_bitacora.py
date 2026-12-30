@@ -414,12 +414,29 @@ class TestLaFechaDelUltimoCambio:
         assert "Actualizada el 4 de diciembre de 2026" in lista.cuerpo
         assert lista.fecha.isoformat() == "2026-11-24"
         for entrada in por_nombre.values():
-            if entrada.fecha.isoformat() <= "2026-12-07":
+            if entrada.slug == "validador-oficial-1-3-17":
+                assert entrada.fecha.isoformat() == "2026-10-26"
+                assert entrada.cambiada.isoformat() == "2026-12-30"
+                assert "issues/532" in entrada.cuerpo
+                assert "commit/07682d7185214989c903923664ae5cf233b4cf31" in entrada.cuerpo
+                assert "GR-R-003" in entrada.cuerpo
+            elif entrada.fecha.isoformat() <= "2026-12-07":
                 assert entrada.cambiada.isoformat() == "2026-12-13", entrada.slug
                 assert "Actualizada el 13 de diciembre de 2026" in entrada.cuerpo
 
 
 # --- El canal Atom de la bitácora, desde el 25-10-2026 ------------------------
+
+def test_el_ensayo_del_iva_griego_separa_los_campos_y_enlaza_la_comparacion():
+    entradas = {e.slug: e for e in bitacora.leer_entradas(ARTICULOS)}
+    ensayo = entradas["iva-griego-el-gr-erp"]
+    comparacion = entradas["validador-oficial-1-3-17"]
+    assert ensayo.fecha.isoformat() == "2026-12-30"
+    for dato in ("BT-31", "BT-40", "GR-R-003", "EL000000000", "GR000000000"):
+        assert f'<code class="dato">{dato}</code>' in ensayo.cuerpo
+    assert f'href="./{ensayo.nombre}"' in comparacion.cuerpo
+    assert f'href="./{comparacion.nombre}"' in ensayo.cuerpo
+
 
 def test_el_canal_lleva_cada_articulo_con_su_direccion_limpia():
     from lxml import etree

@@ -49,6 +49,7 @@ def test_los_casos_se_pueden_encontrar_por_codigo_y_concepto():
     indice = html.fromstring(bitacora._indice(entradas, "https://www.glosa-e.com"))
     for slug, termino in (("tres-pruebas-con-glosa-e", "BR-CO-10"),
                           ("mismo-xml-distintas-reglas", "Peppol"),
+                          ("iva-griego-el-gr-erp", "BT-31"),
                           ("acuse-200-solucion-publica", "PAYMENT"),
                           ("rectificativas-sin-bg-es-1", "SPFE-RECTIFICATIVA")):
         enlace = f"./bitacora-{slug}.html"

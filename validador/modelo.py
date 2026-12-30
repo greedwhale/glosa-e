@@ -94,8 +94,8 @@ PREFIJOS_DE_LA_VINCULACION = frozenset(
 # al día con ISO 3166, donde Grecia es GR. Aquí se sigue admitiendo, porque un
 # NIF griego escrito como lo escribe Grecia no está mal, con una nota que dice
 # que el esquematrón de la 1.3.17 lo rechaza (IVA-PREFIJO-EL). Se avisó al CEN
-# en la issue 532. `test_norma_oficial` se pone en rojo el día que la
-# vinculación lo devuelva, y entonces la nota sobra.
+# en la incidencia 532. El cambio 07682d7 restauró EL en el código fuente.
+# Al renovar los artefactos fijados, test_norma_oficial obliga a revisar la nota.
 PREFIJO_QUE_QUITO_LA_1_3_17 = "EL"
 PREFIJOS_IVA = PREFIJOS_DE_LA_VINCULACION | {PREFIJO_QUE_QUITO_LA_1_3_17}
 
@@ -753,13 +753,13 @@ def _regla_prefijo_del_nif(raiz, sintaxis: Sintaxis) -> list[Incidencia]:
         incidencias.append(Incidencia(
             "IVA-PREFIJO-EL",
             NOTA,
-            "Hay identificadores de IVA que empiezan por EL, el prefijo de "
-            "Grecia en el IVA europeo, y aquí valen. El esquematrón oficial "
-            "del CEN lo admitía hasta su versión 1.3.16, que es la que usa "
-            "Peppol, y desde la 1.3.17 lo rechaza con BR-CO-09: quien valide "
-            "la factura con esa versión la verá rechazada.",
+            "EL es el prefijo del número de IVA griego. Conserva EL en el "
+            "identificador fiscal. Usa GR en el campo de país si la dirección está en Grecia. "
+            "La regla BR-CO-09 del CEN admite EL en la versión 1.3.16 y lo "
+            "rechaza en la 1.3.17. Si recibes ese error, comprueba qué "
+            "versión aplicó el destinatario.",
             campo="Identificador de IVA",
-            esperado="EL (o GR, según la versión del esquematrón)",
+            esperado="EL para el IVA griego",
             encontrado="; ".join(con_el),
         ))
     if not sin_prefijo:

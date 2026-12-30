@@ -1,0 +1,60 @@
+<article class="entrada"
+  data-fecha="2026-12-30"
+  data-titulo="De EL a GR. La factura pasó, pero cambió el número de IVA"
+  data-titulo-corto="El IVA griego al pasar por el ERP"
+  data-entradilla="Una prueba con cuatro facturas UBL para detectar si un conector reconstruye el número de IVA del proveedor a partir del país de su dirección."
+  data-descripcion="Cómo comprobar si un ERP conserva el prefijo EL del IVA griego al importar y exportar una factura UBL con GR en la dirección.">
+  <time datetime="2026-12-30">30 de diciembre de 2026</time>
+  <h1>De EL a GR. La factura pasó, pero cambió el número de IVA</h1>
+  <p class="lema">Una prueba con cuatro facturas UBL para detectar si un conector reconstruye el número de IVA del proveedor a partir del país de su dirección.</p>
+
+  <p>En la primera factura, el número de IVA del proveedor era <code class="dato">EL000000000</code>. Las reglas europeas del CEN <code class="dato">1.3.17</code> señalaron un error. En la segunda figuraba <code class="dato">GR000000000</code>. El error desapareció.</p>
+  <p>Entre los dos archivos solo cambiaron dos letras. En la dirección del proveedor seguía poniendo <code>GR</code>. Las nueve cifras, todas ceros, son ficticias.</p>
+  <p>¿Qué ocurriría si la primera factura fuera la que entregó el proveedor y la segunda, la que acaba de exportar el programa de compras? Si la prueba de aceptación consiste en validar el XML de salida y contar los errores, el conector acaba de superar la prueba con un identificador distinto del que recibió.</p>
+
+  <h2>Dónde se pierden las dos letras</h2>
+  <p>Imagina que al importar la factura el programa elimina las dos primeras letras del número de IVA y guarda el resto del identificador, con sus letras y cifras. Al exportar, le antepone el país de la dirección del proveedor. Si la dirección está en España y el número de IVA empieza por <code>ES</code>, la pérdida del prefijo pasa inadvertida.</p>
+  <p>Con el proveedor griego del ejemplo, el programa guardaría <code>GR</code> y <code class="dato">000000000</code>. Al unirlos obtendría exactamente el identificador de la segunda factura. ¿En qué momento podría recuperar el <code>EL</code> que venía en el original?</p>
+  <p>Para localizar la pérdida, abre el <a href="./ejemplos/caso-ubl-prefijo-el.xml" download>XML de partida</a> y busca <code>AccountingSupplierParty</code>. Dentro de <code>Party</code> hay dos datos que conviene seguir por separado.</p>
+  <ul>
+    <li><b><code class="dato">EL000000000</code></b> es el número de IVA del vendedor (<code class="dato">BT-31</code>). Está en <code>PartyTaxScheme/CompanyID</code>, en el grupo cuyo <code>TaxScheme/ID</code> vale <code>VAT</code>.</li>
+    <li><b>GR</b> es el país de la dirección del vendedor (<code class="dato">BT-40</code>). Está en <code>PostalAddress/Country/IdentificationCode</code>.</li>
+  </ul>
+
+  <h2>Qué detectó cada comprobación</h2>
+  <p>Se hicieron tres copias del original. En cada una se modificó un solo campo del vendedor. El país del comprador se mantuvo en <code>GR</code> en las cuatro facturas.</p>
+  <p>Valida las copias por separado. Las cuatro comparten el número de factura y el programa podría tratarlas como duplicados.</p>
+  <div class="cuadro"><table>
+    <caption>Resultados de las cuatro facturas UBL. En la columna de IVA se muestra solo el prefijo.</caption>
+    <thead><tr><th>Caso</th><th>IVA</th><th>País</th><th>CEN <code class="dato">1.3.17</code></th><th>Glosa-e</th></tr></thead>
+    <tbody>
+      <tr><td>A · Original</td><td>EL</td><td>GR</td><td><code class="dato">BR-CO-09</code></td><td>Nota IVA-PREFIJO-EL</td></tr>
+      <tr><td>B · País copiado al IVA</td><td>GR</td><td>GR</td><td>Sin errores</td><td>Sin incidencias</td></tr>
+      <tr><td>C · Prefijo copiado al país</td><td>EL</td><td>EL</td><td><code class="dato">BR-CO-09</code> y <code class="dato">BR-CL-14</code></td><td>Nota IVA-PREFIJO-EL y error <code class="dato">BR-CL-14</code></td></tr>
+      <tr><td>D · Prefijo desconocido</td><td>XX</td><td>GR</td><td><code class="dato">BR-CO-09</code></td><td>Error <code class="dato">BR-CO-09</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>La copia D sirve para comprobar que el control de prefijos estaba activo. La C muestra qué ocurre al hacer la sustitución en sentido contrario. En cuanto <code>EL</code> ocupa el campo del país, aparece <a href="./codigo-BR-CL-14.html"><code class="dato">BR-CL-14</code></a>.</p>
+  <p>La copia B merece una segunda lectura. <code>GR</code> figura en la lista que consulta <a href="./codigo-BR-CO-09.html"><code class="dato">BR-CO-09</code></a>. Además, ninguno de los dos validadores recibió la factura A como referencia al examinar B. Para detectar la sustitución hace falta comparar los dos documentos.</p>
+
+  <h2>La prueba de ida y vuelta</h2>
+  <p>Si mantienes un conector, puedes repetir el ensayo con la factura A en un entorno de pruebas. Guarda el original antes de importarlo. Si el programa rechaza A antes de importarla, registra la versión de las reglas y ensaya la lectura y la escritura por separado. Cambiar EL por GR para continuar invalidaría la prueba. Si la admite, guarda la ficha del proveedor, ciérrala y vuelve a abrirla antes de exportar.</p>
+  <ol>
+    <li><b>Al importar.</b> Anota el identificador completo y el país que leyó el conector. Si ya aparece <code class="dato">GR000000000</code>, revisa la lectura del XML.</li>
+    <li><b>Al recuperar los datos.</b> Comprueba qué valores quedaron guardados. Si la pantalla muestra nueve cifras, averigua dónde se conservó el prefijo fiscal. Puede estar en otro campo.</li>
+    <li><b>Al exportar.</b> Lee los dos campos del nuevo XML. En este ensayo deben volver a salir <code class="dato">EL000000000</code> y <code>GR</code>. Si los datos guardados eran correctos y la salida contiene <code class="dato">GR000000000</code>, revisa cómo se forma el identificador al escribir la factura.</li>
+  </ol>
+  <p>Hay una forma sencilla de comprobar que la propia prueba funciona. Dale la factura A como entrada y la B como supuesta salida. Debe señalar que ha cambiado <code class="dato">BT-31</code> y dejar <code class="dato">BT-40</code> sin marcar. Si aprueba la pareja, revisa si el comparador está eliminando las dos primeras letras antes de comparar.</p>
+  <p>Si el fallo se reproduce, el parte de la incidencia puede ser tan breve como este.</p>
+  <blockquote><p>El XML de entrada contiene <code class="dato">EL000000000</code>. Tras guardar y exportar, el XML contiene <code class="dato">GR000000000</code>. El país de la dirección sigue siendo GR.</p></blockquote>
+
+  <h2>Qué cambia si la factura va por Peppol</h2>
+  <p>Cuando se aplica la regla griega <a href="https://docs.peppol.eu/poacc/billing/3.0/2026-Q4/rules/ubl-peppol/GR-R-003/"><code class="dato">GR-R-003</code></a>, se exige el prefijo <code>EL</code> y se comprueban también las cifras del identificador. La copia B incumple ya la primera condición. El resultado de la tabla por sí solo no permite anticipar la aceptación de una factura por la red.</p>
+  <p>La <a href="./bitacora-validador-oficial-1-3-17.html">comparación entre versiones del CEN</a> explica el rechazo de A y la corrección posterior. Aunque el destinatario actualice sus reglas y deje de rechazar A, seguirá haciendo falta comparar lo que entró con lo que salió. Esa comprobación es la que descubre B.</p>
+
+  <footer class="fuentes">
+    <h2>Fuentes y método</h2>
+    <p>Ensayo del 30 de diciembre de 2026 con cuatro documentos UBL <code class="dato">2.1</code> de perfil EN <code class="dato">16931</code>. Se aplicaron por separado la hoja UBL de los <a href="https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/validation-1.3.17">artefactos <code class="dato">1.3.17</code> del CEN</a> con Saxon-HE <code class="dato">12.8</code> y el validador de Glosa-e. La tabla recoge las reglas fallidas del CEN y las incidencias de Glosa-e. La prueba de importación y exportación se propone para el ERP del lector. No se consultó VIES ni se ejecutó el perfil Peppol.</p>
+    <p>OpenPeppol documenta los dos campos del vendedor en UBL, <a href="https://docs.peppol.eu/poacc/billing/3.0/2026-Q4/syntax/ubl-invoice/cac-AccountingSupplierParty/cac-Party/cac-PartyTaxScheme/cbc-CompanyID/">identificación fiscal</a> y <a href="https://docs.peppol.eu/poacc/billing/3.0/2026-Q4/syntax/ubl-invoice/cac-AccountingSupplierParty/cac-Party/cac-PostalAddress/cac-Country/cbc-IdentificationCode/">país de la dirección</a>. La <a href="./codigo-IVA-PREFIJO-EL.html">ficha de IVA-PREFIJO-EL</a> contiene el ejemplo de partida.</p>
+  </footer>
+</article>

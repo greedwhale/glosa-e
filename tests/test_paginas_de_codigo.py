@@ -62,6 +62,13 @@ def test_la_ficha_enlaza_el_ubl_que_describe(montadas, codigo, archivo, campos):
         assert campo in ficha and campo in xml
 
 
+def test_enlaces_entre_el_prefijo_griego_y_la_regla(montadas):
+    destino, _ = montadas
+    for origen, fin in [("IVA-PREFIJO-EL", "BR-CO-09"), ("BR-CO-09", "IVA-PREFIJO-EL")]:
+        ficha = (destino / pagina_incidencias.nombre_de(origen)).read_text(encoding="utf-8")
+        assert f'href="./{pagina_incidencias.nombre_de(fin)}"' in ficha
+
+
 @pytest.mark.parametrize("origen,caso,detalle", [
     ("FIRMA-FALTA", "FIRMA-VACIA", "SignedInfo"),
     ("FIRMA-NO-CUBRE", "FIRMA-VACIA", "Reference"),

@@ -249,7 +249,7 @@ _EL_FC_DE_LA_AEAT = (
 # repositorio). El registro de la Comisión Europea, leído el 26-10-2026, da el
 # 15-11-2026, y como cae en domingo, el lunes 16. Entraron en el
 # esquematrón con la 1.3.17, que es la copia fijada, y por eso aquí valen. La
-# 1.3.16, que es la que usa Peppol, no los tiene y los rechaza con BR-CL-22: la
+# 1.3.16 no los tiene y los rechaza con BR-CL-22: la
 # nota lo dice, como la de EL en BR-CO-09. Hasta el 24-10-2026 la lista que
 # llevaba Glosa-e era la de la 1.3.16 y no tenía ninguno.
 _DE_ESPANA = "VATEX-ES-"
@@ -262,9 +262,7 @@ def _vatex_de_espana(codigos: list[str], que: str, lugares: list[str]) -> Incide
         "El motivo de la exención usa un código VATEX-ES, de los que la lista "
         "CEF-VATEX añadió para España y el CEN anunció para usarse desde "
         "noviembre de 2026. Aquí vale: los trae el esquematrón oficial del CEN "
-        "desde su versión 1.3.17. El de la 1.3.16, que es el que usa Peppol, no "
-        "los tiene: quien valide la factura con esa versión la verá rechazada "
-        "con BR-CL-22.",
+        "desde su versión 1.3.17. La versión 1.3.16 los rechaza con BR-CL-22.",
         campo=que + (f" · {', '.join(lugares)}" if lugares else ""),
         esperado="un código de la lista CEF-VATEX",
         encontrado=", ".join(codigos),

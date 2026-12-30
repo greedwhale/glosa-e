@@ -306,7 +306,7 @@ _TEMAS = (
     ("El total o el desglose de impuestos no cuadra",
      ("tres-pruebas-con-glosa-e", "desglose-igic-cii", "precios-con-iva-incluido")),
     ("Dos validadores dan resultados distintos",
-     ("mismo-xml-distintas-reglas", "validador-oficial-1-3-17")),
+     ("iva-griego-el-gr-erp", "mismo-xml-distintas-reglas", "validador-oficial-1-3-17")),
     ("Cómo interpretar un acuse o un rechazo de la AEAT",
      ("acuse-200-solucion-publica", "lista-de-errores-y-reglas")),
     ("La copia UBL difiere del Facturae original",
@@ -455,6 +455,7 @@ def _tema(slug: str) -> str:
     ambitos = {
         "tres-pruebas-con-glosa-e": "UBL · Importes y casos de la AEAT en España",
         "mismo-xml-distintas-reglas": "Perfiles · UBL y CII",
+        "iva-griego-el-gr-erp": "Grecia · IVA del vendedor en UBL",
         "precios-con-iva-incluido": "EN 16931 · Importes y redondeo",
         "validador-oficial-1-3-17": "EN 16931 · Versión 1.3.17 · España",
         "desglose-igic-cii": "España · IGIC e IPSI en CII",

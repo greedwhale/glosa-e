@@ -687,8 +687,8 @@ CODIGOS: dict[str, str] = {
     "IVA-PREFIJO-EL": (
         'El identificador de IVA empieza por EL, el prefijo griego. En la prueba con '
         'BR-CO-09, el juego de reglas del CEN 1.3.16 admitió EL y el 1.3.17 lo rechazó. '
-        'Glosa-e admite EL. Confirma la versión aplicada por el destinatario antes de '
-        'modificar el identificador. El caso está documentado en la incidencia 532.'
+        'Glosa-e admite EL. Mantén EL en el número de IVA y GR en el país de la '
+        'dirección griega. Si hay un rechazo, consulta qué versión usó el destinatario.'
     ),
     "IVA-VATEX-ES": (
         'El motivo de exención BT-121 contiene un código VATEX-ES. La lista utilizada en la '
@@ -2857,7 +2857,8 @@ CODIGOS: dict[str, str] = {
         'Un identificador de IVA que no empieza por el código de su país: '
         'B12345678 en vez de ESB12345678. La norma lo exige para que el '
         'número se entienda desde cualquier país sin adivinar de cuál es. '
-        'Grecia usa EL, no GR. El esquematrón oficial de EDIFACT no evalúa '
+        'En Grecia, EL identifica el IVA y GR el país de la dirección. '
+        'El esquematrón oficial de EDIFACT no evalúa '
         'esta regla y dos de sus ejemplos no la cumplen; aquí se evalúa igual '
         'en las cuatro sintaxis, porque es de la norma y no de la sintaxis. '
         'En Facturae no se mira: su número fiscal no dice si es el de IVA.'

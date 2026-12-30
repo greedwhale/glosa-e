@@ -494,9 +494,26 @@ def test_el_lleva_la_nota_de_que_la_1_3_17_lo_rechaza():
     assert nota.gravedad == NOTA
     assert "1.3.17" in nota.mensaje and "BR-CO-09" in nota.mensaje
     assert nota.encontrado == "vendedor: EL094259216"
+    assert nota.esperado == "EL para el IVA griego"
+    assert "GR en el campo de país si la dirección está en Grecia" in nota.mensaje
+    assert "Peppol" not in nota.mensaje
     # Un NIF con otro prefijo no la saca, y uno sin prefijo da el error y no la nota.
     assert "IVA-PREFIJO-EL" not in salen(ubl(vendedor.format("ESB12345678")), SINTAXIS_UBL)
     assert "IVA-PREFIJO-EL" not in salen(ubl(vendedor.format("XX094259216")), SINTAXIS_UBL)
+
+
+def test_prefijo_iva_griego_y_prefijo_desconocido_en_cii():
+    vendedor = ('<ram:SellerTradeParty><ram:SpecifiedTaxRegistration>'
+                '<ram:ID schemeID="VA">{}094259216</ram:ID></ram:SpecifiedTaxRegistration>'
+                '</ram:SellerTradeParty>')
+    griego = cii(acuerdo=vendedor.format("EL"))
+    nota = la(griego, SINTAXIS_CII, "IVA-PREFIJO-EL")
+    assert nota.gravedad == NOTA
+    assert nota.esperado == "EL para el IVA griego"
+    assert "BR-CO-09" not in salen(griego, SINTAXIS_CII)
+    codigos = salen(cii(acuerdo=vendedor.format("XX")), SINTAXIS_CII)
+    assert "BR-CO-09" in codigos
+    assert "IVA-PREFIJO-EL" not in codigos
 
 
 def test_el_pago_fraccionado_mira_las_direcciones_y_no_el_origen_de_los_articulos():

@@ -13,7 +13,7 @@ en.html           2026-12-29  2291f92490ee
 en/developers.html 2026-12-29 c095a12f77d4
 en/errors/BR-CO-10.html 2026-12-29 685aaeb3348b
 banco.html        2026-12-27  1952c319c57b
-bitacora.html     2026-12-27  ab3323e5df65
+bitacora.html     2026-12-30  a1a495e1dd15
 sobre.html        2026-12-27  c81cf94f2bdd
 legal.html        2026-12-18  3613d9f5377b
 incidencias.html  2026-12-27  a90d5832ade5
