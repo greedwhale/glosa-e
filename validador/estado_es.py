@@ -15,7 +15,7 @@ FICHERO = "revision-es.json"
 DIAS = 7
 # Sello del registro completo tras contrastar los apartados con las fuentes.
 # Una nueva observación no renueva por sí sola el visto bueno editorial.
-APROBADA = "9e355fd7431981995a8e31416de28d4c8a86db6dbf9eebae6e0686c6242fe9bf"
+APROBADA = "748dd31621bf77e84ee6b4e8d33ddef9a88084e259d241a8c91fb8c590b534d9"
 
 
 def huella(texto: str) -> str:
