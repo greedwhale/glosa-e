@@ -2144,6 +2144,7 @@ function textoDelDiagnostico(datos, incidencias) {
       lineas.push("", parte.nombre + " · " + [parte.mirado, parte.sin_mirar].filter(Boolean).join(" "));
     }
   }
+  if (datos.cotejo) lineas.push("", datos.cotejo);
   if (datos.limite) lineas.push("", datos.limite);
   const codigos = unicos(incidencias
     .filter(inc => CON_FICHA.has(inc.codigo) && ["error", "aviso", "nota"].includes(inc.gravedad))
@@ -2254,6 +2255,7 @@ function pintarInforme(datos) {
   // Los resultados de cada parte se ven siempre. El detalle conserva tanto
   // lo que se comprobó como lo que quedó fuera.
   const alcance = partesDelInforme(datos);
+  if (datos.cotejo) partes.push("<p id='alcance-cotejo'>" + escapar(datos.cotejo) + "</p>");
   partes.push(datos.partes.length
     ? "<details class='partes'><summary>Qué se comprobó · " +
       alcance.map(p => "<span class='" + escapar(p.gravedad || "") + "'>" + escapar(p.nombre) +

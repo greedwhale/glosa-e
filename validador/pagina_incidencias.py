@@ -43,7 +43,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from validador import en16931, errores_de_la_aeat, normas
+from validador import comprobar_copia, en16931, errores_de_la_aeat, normas
 from validador.codigos import (
     Codigo,
     SinLeer,
@@ -658,7 +658,11 @@ _ALCANCE = {
         ("Pendiente", "Importes y descripciones de cobro (BT-179 y BT-180), cuadre del recargo, BT-195 y límites técnicos de envío. La comprobación de cardinalidades es parcial."),
     ),
     "COPIA-COMPARADA": (
-        ("Comparados", "Referencias, fechas, monedas, periodo, partes y contactos, bases, cuotas, retenciones, total con impuestos, desglose, pago y detalle de líneas y ajustes."),
+        ("Comparados", "Referencias, fechas, monedas, periodo, partes y contactos, bases, cuotas, retenciones, total con impuestos, desglose, vencimiento, medio de pago, cuenta de abono y detalle de líneas y ajustes."),
+        ("Cotejo parcial", comprobar_copia.ALCANCE_PARCIAL),
+        ("Otras exclusiones del cotejo parcial",
+         "Al tratar esos impuestos como cargos, se omiten la suma de líneas y los totales de descuentos y cargos generales. "
+         "En cada línea se omiten la comparación directa del importe del cargo (BT-141), su porcentaje (BT-143) y el tipo impositivo (BT-152)."),
         ("Fuera del cotejo", "Saldo a pagar, anticipos, suplidos, nombre de persona física, localidad y código postal extranjeros, medios sin equivalencia y notas."),
         ("Criterio", "Glosa-e omite los campos sin correspondencia fiable o sin ruta en la orden española. Una coincidencia solo cubre los campos comparados."),
     ),

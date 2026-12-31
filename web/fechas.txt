@@ -7,7 +7,7 @@
 # páginas, la suite se niega hasta que pongas aquí la fecha del día en que se
 # publica y la huella nueva, que te dice ella.
 
-index.html        2026-12-29  548568154627
+index.html        2026-12-31  4f0a7d85d4ec
 desarrolladores.html 2026-12-29 8dd5b99d14b8
 en.html           2026-12-29  2291f92490ee
 en/developers.html 2026-12-29 c095a12f77d4

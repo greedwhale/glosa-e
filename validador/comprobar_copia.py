@@ -39,9 +39,9 @@ Lo que la tabla no deja comparar sin inventar:
 - una factura rectificada que la copia nombra y el original no: con el criterio 03
   se rectifica un periodo entero, sin número, y de dónde lo saca la copia no se ve.
 
-Y una factura con impuestos que no son IVA, IGIC ni IPSI se compara solo en sus
-datos y en sus líneas: esos impuestos van en la copia como cargo, y entonces ni
-la base, ni las cuotas, ni el total llegan con el mismo número.
+Con impuestos distintos de IVA, IGIC o IPSI el cotejo es parcial. Esos impuestos
+van en la copia como cargo y pueden cambiar la base, las cuotas y el total.
+Se siguen revisando las retenciones y los datos de pago. Véase ALCANCE_PARCIAL.
 
 Lo que no es diferencia aunque lo parezca
 -----------------------------------------
@@ -611,6 +611,16 @@ def _compacto(escrito: str | None) -> str:
     return re.sub(r"[\W_]+", "", escrito or "").casefold()
 
 
+# La excepción de _de_importes no incluye las retenciones. _de_pago sigue
+# activo y _de_lineas omite solo algunas comprobaciones de cargos y tipos.
+ALCANCE_PARCIAL = (
+    "Con impuestos distintos de IVA, IGIC o IPSI se cotejan datos y líneas "
+    "con algunas excepciones. Se revisan las retenciones y el vencimiento. "
+    "Quedan fuera la base, las cuotas, el total con impuestos, el desglose fiscal "
+    "y algunos campos de línea."
+)
+
+
 def _plural(cuantas: int, una: str, varias: str) -> str:
     return f"{cuantas} {una if cuantas == 1 else varias}"
 
@@ -673,20 +683,21 @@ def _suma_cuadra(total: Decimal, sumandos, de_copia: Decimal) -> bool:
     return bool(sumandos) and _igual(sum((redondear(s) for s in sumandos), Decimal(0)), de_copia)
 
 
-def _pareja_de(copia: Lectura, originales: list[int], lecturas: list[Lectura]) -> int | None:
+def _pareja_de(copia: Lectura, originales: list[int], lecturas: list[Lectura]) -> tuple[int | None, bool]:
     """El original de una copia: primero exacto, luego sin separadores, y por
-    último por el número sin la serie, solo si no hay dos que encajen."""
+    último por el número sin la serie. El indicador distingue el empate en
+    este último paso de la ausencia de candidatos."""
     del_emisor = [i for i in originales
                   if _sin_pais(lecturas[i].emisor) == _sin_pais(copia.emisor)]
     for i in del_emisor:
         if lecturas[i].numero == copia.numero:
-            return i
+            return i, False
     for i in del_emisor:
         if _compacto(lecturas[i].numero) == _compacto(copia.numero):
-            return i
+            return i, False
     solo_numero = [i for i in del_emisor
                    if _compacto(lecturas[i].numero_solo) == _compacto(copia.numero)]
-    return solo_numero[0] if len(solo_numero) == 1 else None
+    return (solo_numero[0] if len(solo_numero) == 1 else None, len(solo_numero) > 1)
 
 
 def _de_las_rectificadas(original: Lectura, copia: Lectura) -> list[str]:
@@ -1028,6 +1039,10 @@ class Comparacion:
     parciales: int = 0
     sin_original: int = 0
     originales_sin_copia: int = 0
+    ambiguas: int = 0  # Subconjunto de sin_original, no se suma otra vez.
+
+    def alcance_parcial(self) -> str:
+        return f"Cotejo parcial en {_plural(self.parciales, 'pareja', 'parejas')}. {ALCANCE_PARCIAL}"
 
 
 def comparar_lote(lecturas: list[Lectura],
@@ -1052,12 +1067,14 @@ def comparar_lote(lecturas: list[Lectura],
     emparejados: set[int] = set()
     otros: list[str] = []
     sueltas: list[int] = []
+    ambiguas = 0
     separadores: list[tuple[str, str]] = []
     for indice in copias:
-        pareja = _pareja_de(lecturas[indice], originales, lecturas)
+        pareja, ambigua = _pareja_de(lecturas[indice], originales, lecturas)
         if pareja is None:
             if lecturas[indice].es_copia:
                 sueltas.append(indice)
+                ambiguas += ambigua
             continue
         comparadas += 1
         emparejados.add(pareja)
@@ -1094,9 +1111,8 @@ def comparar_lote(lecturas: list[Lectura],
             "dice el informe de cada fichero."
         )
         if otros:
-            mensaje += (" Con impuestos que no son IVA, IGIC ni IPSI, que en la copia "
-                        "van como cargo, solo se comparan los datos y las líneas: "
-                        + ", ".join(otros[:_NOMBRADAS]) + ".")
+            mensaje += (" Cotejo parcial en " + ", ".join(otros[:_NOMBRADAS])
+                        + ". " + ALCANCE_PARCIAL)
         if sin_copia:
             mensaje += (" "
                         + _plural(sin_copia, "factura de Facturae se queda",
@@ -1143,7 +1159,7 @@ def comparar_lote(lecturas: list[Lectura],
             ficheros=tuple(dict.fromkeys(f for i in sueltas for f in fichero(i))),
         ))
     return Comparacion(salida, comparadas, con_diferencias, len(otros),
-                       len(sueltas), sin_copia)
+                       len(sueltas), sin_copia, ambiguas)
 
 
 def reglas_de_lote(lecturas: list[Lectura],

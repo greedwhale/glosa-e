@@ -3926,9 +3926,11 @@ CODIGOS: dict[str, str] = {
     ),
     "COPIA-COMPARADA": (
         'Glosa-e emparejó un Facturae y un UBL por el NIF del emisor sin el prefijo de país '
-        'y por el número con su serie. Por ejemplo, si cambia la fecha de expedición, la '
+        'y por el número con su serie o, si falta la serie, por el número cuando solo '
+        'hay un candidato. Por ejemplo, si cambia la fecha de expedición, la '
         'pareja sigue identificada y aparece COPIA-DATOS. El informe cuenta las parejas y '
-        'las diferencias. Cada documento conserva su propio resultado de validación.'
+        'las diferencias en los campos cotejados. El importe a pagar, los anticipos y los '
+        'suplidos quedan fuera del cotejo. Cada documento conserva su propio resultado de validación.'
     ),
     "COPIA-DATOS": (
         'Hay diferencias entre la copia UBL y el Facturae o falta la marca de copia. Revisa estos datos de la factura: '
@@ -4030,8 +4032,8 @@ CODIGOS: dict[str, str] = {
         'su original entre los Facturae del mismo lote, y por eso no se comparan. '
         'Las parejas se forman por el NIF del emisor y por el número con su serie, '
         'con o sin separador. Si la copia lleva solo el número, se empareja cuando '
-        'solo una factura de ese emisor encaja. Se arregla añadiendo el Facturae '
-        'al lote o corrigiendo el NIF o el número de la copia.'
+        'solo una factura de ese emisor encaja. Si hay varias, revisa la serie. '
+        'Si falta el original, añade el Facturae al lote. Comprueba también el NIF y el número.'
     ),
     "COPIA-DESGLOSE-CERO": (
         "La factura declara algo al 0 % y la copia tiene que decir **de qué "

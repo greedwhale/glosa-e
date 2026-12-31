@@ -1227,6 +1227,26 @@ class InformeLote:
             ))
         return salida
 
+    def alcance_del_cotejo(self) -> str:
+        """Solo cuentas del cotejo real, sin datos de las facturas ni notas filtrables."""
+        c = self.comparacion_copia
+        if not c or not (c.comparadas or c.sin_original):
+            return ""
+        frases = ["Cotejo de Facturae y UBL."]
+        if c.comparadas:
+            frases.append(_cuantas(c.comparadas, "copia comparada", "copias comparadas")
+                          + f" · {c.con_diferencias} con diferencias en los campos cotejados.")
+            if c.parciales:
+                frases.append(c.alcance_parcial())
+            frases.append("El importe a pagar, los anticipos y los suplidos quedan fuera del cotejo.")
+        if c.sin_original:
+            frases.append(_cuantas(c.sin_original, "copia sin comparar", "copias sin comparar") + ".")
+            if c.sin_original > c.ambiguas:
+                frases.append("Sin original coincidente en el lote: " + str(c.sin_original - c.ambiguas) + ".")
+            if c.ambiguas:
+                frases.append(f"Con varios originales posibles: {c.ambiguas}.")
+        return " ".join(frases)
+
     def resumen_de_copia(self) -> Parte | None:
         """Distingue el cotejo de dos ficheros de lo que se prevé desde el original."""
         copia = self.comparacion_copia
@@ -1243,9 +1263,7 @@ class InformeLote:
                 mirado.append("Se cotejaron los datos, importes y líneas que Glosa-e "
                               "puede comparar entre el original Facturae y la copia UBL.")
             if copia.parciales:
-                mirado.append("En " + _cuantas(copia.parciales, "pareja", "parejas")
-                              + " con impuestos distintos de IVA, IGIC o IPSI solo se "
-                              "cotejaron los datos y las líneas.")
+                mirado.append(copia.alcance_parcial())
             mirado.append("La nota COPIA-COMPARADA detalla los campos revisados.")
         elif copia.sin_original:
             resultado = "Copia sin comparar" if copia.sin_original == 1 else "Copias sin comparar"
@@ -1263,6 +1281,9 @@ class InformeLote:
                 quedan = "Queda " if copia.sin_original == 1 else "Quedan "
                 cantidad = _cuantas(copia.sin_original, "copia sin comparar", "copias sin comparar")
                 pendiente.append(f"{quedan}{cantidad}.")
+            if copia.ambiguas:
+                pendiente.append("Si hay varios originales posibles, revisa la serie y el número.")
+        if copia.sin_original > copia.ambiguas:
             pendiente.append("Para cotejar " + ("la copia" if copia.sin_original == 1 else "las copias")
                              + ", añade al mismo lote "
                              + ("su factura original en Facturae." if copia.sin_original == 1
@@ -1311,6 +1332,8 @@ class InformeLote:
         lineas.append(self.resumen())
         lineas.append("")
         lineas.append(self.alcance(forma, anclas))
+        if cotejo := self.alcance_del_cotejo():
+            lineas.append(cotejo)
         return "\n".join(lineas)
 
     def _cobertura_del_lote(self):
@@ -1459,6 +1482,8 @@ class InformeLote:
                     f"  · {norma(codigo)}"
                 )
         alcance = self.alcance(forma, anclas).split("\n")
+        if cotejo := self.alcance_del_cotejo():
+            alcance.append(cotejo)
         if not forma:
             alcance.append("No se ha comprobado la forma: no había esquemas XSD.")
         if not anclas and self.firmados:

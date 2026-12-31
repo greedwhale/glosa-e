@@ -387,6 +387,21 @@ def test_la_portada_lo_pinta_escapado_y_lo_deja_copiar():
         assert atributo not in diagnostico
 
 
+def test_el_cotejo_solo_viaja_si_hay_copias_y_no_identifica_la_pareja(la_pagina):
+    from test_comprobar_copia import COPIA, ORIGINAL
+
+    original = {"original-reservado.xml": ORIGINAL.read_bytes()}
+    assert "cotejo" not in json.loads(la_pagina(original))
+    pareja = {**original, "copia-reservada.xml": COPIA.encode()}
+    datos = json.loads(la_pagina(pareja))
+    alcance = datos["cotejo"]
+    assert "1 copia comparada" in alcance
+    assert "importe a pagar, los anticipos y los suplidos" in alcance
+    assert alcance in datos["resumen_recuento"]["para_compartir"]
+    for privado in (*pareja, "FE0001", "B12345674", "121.00"):
+        assert privado not in alcance
+
+
 def test_el_diagnostico_copia_el_alcance_sin_datos_del_xml(la_pagina):
     node = shutil.which("node")
     if not node:

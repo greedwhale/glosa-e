@@ -90,6 +90,29 @@ def avisos(copia: str = COPIA, de_original: str | None = None) -> dict:
     return {i.codigo: i for i in comparar(copia, de_original) if i.gravedad == AVISO}
 
 
+@pytest.mark.parametrize("ajuste,pago", [("-0.01", "120.99"), ("0.00", "121.00"), ("0.01", "121.01")])
+def test_limites_del_cotejo_sobreviven_al_filtro_y_al_recuento(tmp_path, ajuste, pago):
+    from dataclasses import replace
+
+    ruta = tmp_path / "reservada.xml"
+    xml = COPIA.replace("<cbc:ID>FE0001", "<cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID><cbc:ID>FE0001")
+    ruta.write_text(xml.replace('<cbc:PayableAmount currencyID="EUR">121.00',
+                                f'<cbc:PayableRoundingAmount currencyID="EUR">{ajuste}</cbc:PayableRoundingAmount>'
+                                f'<cbc:PayableAmount currencyID="EUR">{pago}'), encoding="utf8")
+    lote = factura.validar_lote([ORIGINAL, ruta])
+    assert lote.comparacion_copia.con_diferencias == 0
+    assert "BR-CO-16" not in {i.codigo for _, informe in lote.informes for i in informe.incidencias}
+    filtrado = replace(lote, cruzadas=[])
+    recuento, resumen = filtrado.recuento_y_resumen()
+    for texto in (filtrado.detalle(), recuento, resumen["para_compartir"]):
+        assert "1 copia comparada" in texto
+        assert "importe a pagar, los anticipos y los suplidos" in texto
+    assert not any(d in resumen["para_compartir"] for d in (ruta.name, "FE0001", pago))
+    sola = factura.validar_lote([ruta])
+    assert "1 copia sin comparar" in sola.detalle()
+    assert "1 copia sin comparar" in sola.recuento()
+
+
 def test_la_copia_intacta_no_da_ningun_aviso():
     """La prueba de la que dependen todas las demás."""
     salidas = comparar()
@@ -324,14 +347,47 @@ def con_otro_impuesto() -> str:
                               "<TaxesOutputs>\n        <Tax>\n          <TaxTypeCode>05", 1)
 
 
-def test_otros_impuestos_solo_comparan_datos_y_lineas():
+@pytest.mark.parametrize("copia,codigo,campo", [
+    (con_retenciones_en_la_copia(), "COPIA-IMPORTES", "BT-ES-17"),
+    (COPIA.replace("2026-04-01", "2026-05-01"), "COPIA-PAGO", "BT-9"),
+    (COPIA.replace("PriceAmount currencyID=\"EUR\">50.00", "PriceAmount currencyID=\"EUR\">55.00"),
+     "COPIA-LINEAS", "BT-146"),
+])
+def test_el_cotejo_parcial_detecta_retenciones_vencimiento_y_precio(copia, codigo, campo):
+    cambios = avisos(copia, con_otro_impuesto())
+    assert set(cambios) == {codigo}
+    assert campo in cambios[codigo].mensaje
+
+
+def test_el_tipo_de_linea_se_omite_solo_en_el_cotejo_parcial():
+    copia = COPIA.replace("<cbc:Percent>21<", "<cbc:Percent>10<")
+    assert "BT-152" in avisos(copia)["COPIA-LINEAS"].mensaje
+    assert not avisos(copia, con_otro_impuesto())
+
+
+def test_otros_impuestos_delimitan_el_cotejo_en_todas_las_salidas():
+    from validador import pagina_incidencias
+
     de_original = con_otro_impuesto()
+    cotejo = comprobar_copia.comparar_lote(leidas(de_original) + leidas(COPIA))
+    lote = factura.InformeLote(comparacion_copia=cotejo)
+    texto = lote.alcance_del_cotejo()
+    assert "1 pareja" in texto
+    ficha = " ".join(t for _, t in pagina_incidencias._ALCANCE["COPIA-COMPARADA"])
+    for salida in (texto, lote.resumen_de_copia().mirado, cotejo.incidencias[0].mensaje, ficha):
+        assert comprobar_copia.ALCANCE_PARCIAL in salida
+        assert "retenciones y el vencimiento" in salida
+        assert "la base, las cuotas" in salida
+        assert "desglose fiscal" in salida
+    for campo in ("BT-141", "BT-143", "BT-152"):
+        assert campo in ficha
+    assert "FE0001" not in texto
     assert "<TaxTypeCode>05" in de_original
     copia = COPIA.replace('<cbc:TaxExclusiveAmount currencyID="EUR">100.00',
                           '<cbc:TaxExclusiveAmount currencyID="EUR">50.00')
     salidas = comparar(copia, de_original)
     assert not [i for i in salidas if i.gravedad == AVISO]
-    assert "solo se comparan los datos y las líneas: FE0001" in salidas[0].mensaje
+    assert "Cotejo parcial" in salidas[0].mensaje and "FE0001" in salidas[0].mensaje
     # Y los datos siguen comparándose, para que no se calle del todo.
     otra_fecha = copia.replace("2026-03-02", "2026-03-09")
     assert set(avisos(otra_fecha, de_original)) == {"COPIA-DATOS"}
@@ -362,6 +418,18 @@ def test_el_numero_sin_serie_no_se_empareja_si_hay_dos_que_encajan():
     lecturas = (leidas(original()) + leidas(otra_serie)
                 + leidas(COPIA.replace("<cbc:ID>FE0001", "<cbc:ID>0001")))
     assert [i.codigo for i in comprobar_copia.reglas_de_lote(lecturas)] == ["COPIA-SIN-PAREJA"]
+    cotejo = comprobar_copia.comparar_lote(lecturas)
+    assert cotejo.ambiguas == cotejo.sin_original == 1
+    lote = factura.InformeLote(comparacion_copia=cotejo)
+    assert "Con varios originales posibles: 1" in lote.alcance_del_cotejo()
+    assert "añade" not in lote.resumen_de_copia().sin_mirar
+
+    mixto = comprobar_copia.comparar_lote(lecturas + leidas(COPIA)
+                                         + leidas(COPIA.replace("FE0001", "OTRA987")))
+    alcance = factura.InformeLote(comparacion_copia=mixto).alcance_del_cotejo()
+    assert "1 copia comparada" in alcance and "2 copias sin comparar" in alcance
+    assert "Sin original coincidente en el lote: 1" in alcance
+    assert "Con varios originales posibles: 1" in alcance
 
 
 def test_otro_emisor_no_se_empareja():
@@ -526,7 +594,8 @@ class TestEnElLote:
         otro_impuesto = tmp_path / "otro-impuesto.xml"
         otro_impuesto.write_text(con_otro_impuesto(), encoding="utf-8")
         parcial = resumen(otro_impuesto, copia)
-        assert "solo se cotejaron los datos y las líneas" in parcial.mirado
+        assert "Cotejo parcial" in parcial.mirado
+        assert "datos y líneas" in parcial.mirado
         assert "importes" not in parcial.mirado
 
     def test_el_aviso_nombra_los_dos_ficheros(self, tmp_path):
