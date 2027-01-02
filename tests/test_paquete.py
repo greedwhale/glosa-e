@@ -419,7 +419,7 @@ def _armar_repositorio(tmp_path):
     (tmp_path / "web" / "letra" / "literata.woff2").write_bytes(LETRA_DE_VERDAD.read_bytes())
     (tmp_path / "web" / "letra" / "OFL.txt").write_text("OFL 1.1\n", encoding="utf-8")
     (tmp_path / "dist").mkdir()
-    _rueda_de_verdad(tmp_path / "dist" / "factura_e-0.1.0-py3-none-any.whl")
+    _rueda_de_verdad(tmp_path / "dist" / RUEDA)
     (tmp_path / "ejemplos").mkdir()
     (tmp_path / "ejemplos" / "f-0001.xml").write_text("<a/>", encoding="utf-8")
     (tmp_path / "ejemplos" / "edi-0001.edi").write_text("UNA", encoding="utf-8")
@@ -441,7 +441,9 @@ def _armar_repositorio(tmp_path):
     return tmp_path
 
 
-DIST_INFO = "factura_e-0.1.0.dist-info"
+VERSION = paquete.version_proyecto(Path(paquete.__file__).resolve().parents[1])
+RUEDA = f"factura_e-{VERSION}-py3-none-any.whl"
+DIST_INFO = f"factura_e-{VERSION}.dist-info"
 
 
 def _rueda_de_verdad(destino: Path, licencia: str | None = "la declarada",
@@ -468,7 +470,7 @@ def _rueda_de_verdad(destino: Path, licencia: str | None = "la declarada",
             return
         zip_de_la_rueda.writestr(
             f"{DIST_INFO}/METADATA",
-            "Metadata-Version: 2.4\nName: factura-e\nVersion: 0.1.0\n"
+            f"Metadata-Version: 2.4\nName: factura-e\nVersion: {VERSION}\n"
             f"License-Expression: {licencia}\n\nEl README iría aquí.\n")
         if con_texto:
             zip_de_la_rueda.writestr(f"{DIST_INFO}/licenses/LICENSE",
@@ -486,6 +488,39 @@ def _tocar_la_rueda(destino: Path, quitar=(), cambiar=()) -> None:
     with zipfile.ZipFile(destino, "w") as nueva:
         for nombre, crudo in dentro.items():
             nueva.writestr(nombre, crudo)
+
+
+def test_montaje_rechaza_varias_ruedas(repositorio):
+    (repositorio / "dist" / "otra.whl").write_bytes(b"")
+    with pytest.raises(paquete.RuedaVieja, match="varias ruedas"):
+        _montar(repositorio)
+
+
+def test_version_de_la_consola(capsys):
+    from validador.__main__ import main
+    with pytest.raises(SystemExit) as salida:
+        main(["--version"])
+    assert salida.value.code == 0
+    assert capsys.readouterr().out.strip() == f"Glosa-e {VERSION}"
+
+
+@pytest.mark.parametrize("fallo", ["ninguno", "nombre", "directorio", "version", "duplicada"])
+def test_identidad_de_rueda_sintetica(tmp_path, fallo):
+    nombre = "0.2.0" if fallo == "nombre" else "0.1.0"
+    interna = "0.2.0" if fallo == "directorio" else "0.1.0"
+    numero = "0.2.0" if fallo == "version" else "0.1.0"
+    extra = "Version: 0.1.0\n" if fallo == "duplicada" else ""
+    ruta = tmp_path / f"factura_e-{nombre}-py3-none-any.whl"
+    with zipfile.ZipFile(ruta, "w") as archivo:
+        archivo.writestr(f"factura_e-{interna}.dist-info/METADATA",
+                         f"Name: factura-e\nVersion: {numero}\n{extra}\n")
+    if fallo == "ninguno":
+        paquete.comprobar_version(ruta, "0.1.0")
+    else:
+        with pytest.raises(paquete.RuedaVieja):
+            paquete.comprobar_version(ruta, "0.1.0")
+    with pytest.raises(paquete.RuedaVieja):
+        paquete.comprobar_version(ruta, "0.2.0")
 
 
 def _montar(repositorio, destino="sitio", exigir_paquete=False):
@@ -552,7 +587,7 @@ class TestElSitioQueSePublica:
         assert (raiz / "glosa.js").is_file()
         assert (raiz / "glosa.css").is_file()
         assert (raiz / "prueba.py").is_file()
-        rueda, = (raiz / "dist").glob("*/factura_e-0.1.0-py3-none-any.whl")
+        rueda, = (raiz / "dist").glob("*/" + RUEDA)
         assert rueda.is_file()
         assert (raiz / "ejemplos" / "f-0001.xml").is_file()
         assert sitio.ejemplos == 2
@@ -568,7 +603,7 @@ class TestElSitioQueSePublica:
         _montar(repositorio)
         anuncio = repositorio / "sitio" / "dist" / paquete.NOMBRE_DE_LA_RUEDA
         dicho = json.loads(anuncio.read_text(encoding="utf-8"))
-        assert dicho["rueda"].endswith("/factura_e-0.1.0-py3-none-any.whl")
+        assert dicho["rueda"].endswith("/" + RUEDA)
         assert (repositorio / "sitio" / "dist" / dicho["rueda"]).is_file()
 
     def test_las_rutas_dejan_de_apuntar_un_nivel_arriba(self, repositorio):
@@ -839,7 +874,7 @@ class TestElSitioQueSePublica:
         assert "de-un-cliente.xml" not in salidos
 
     def test_sin_wheel_no_se_monta_y_se_dice_como(self, repositorio):
-        (repositorio / "dist" / "factura_e-0.1.0-py3-none-any.whl").unlink()
+        (repositorio / "dist" / RUEDA).unlink()
         with pytest.raises(paquete.SinRueda) as fallo:
             _montar(repositorio)
         assert "python -m build" in str(fallo.value)
@@ -898,7 +933,7 @@ class TestElSitioQueSePublica:
         bajado catorce megas de intérprete y reventado al importar un
         `revocacion.py` que hace `from validador import ocsp`.
         """
-        rueda = repositorio / "dist" / "factura_e-0.1.0-py3-none-any.whl"
+        rueda = repositorio / "dist" / RUEDA
         _tocar_la_rueda(rueda, quitar=["validador/ocsp.py"])
         with pytest.raises(paquete.RuedaVieja) as fallo:
             _montar(repositorio)
@@ -908,7 +943,7 @@ class TestElSitioQueSePublica:
     def test_y_tampoco_con_un_modulo_que_esta_pero_es_otro(self, repositorio):
         """Lo que una lista de módulos escrita a mano no cazaría: el fichero
         está, y no es el que se va a ejecutar. Por eso se comparan los bytes."""
-        rueda = repositorio / "dist" / "factura_e-0.1.0-py3-none-any.whl"
+        rueda = repositorio / "dist" / RUEDA
         _tocar_la_rueda(rueda, cambiar=["validador/revocacion.py"])
         with pytest.raises(paquete.RuedaVieja) as fallo:
             _montar(repositorio)
@@ -923,7 +958,7 @@ class TestElSitioQueSePublica:
         repartía a cada visitante un motor que se anuncia con la licencia
         anterior —la que ya no rige— sin que se notara en ninguna pantalla.
         """
-        rueda = repositorio / "dist" / "factura_e-0.1.0-py3-none-any.whl"
+        rueda = repositorio / "dist" / RUEDA
         _rueda_de_verdad(rueda, licencia="MIT")
         with pytest.raises(paquete.RuedaVieja) as fallo:
             _montar(repositorio)
@@ -932,7 +967,7 @@ class TestElSitioQueSePublica:
 
     def test_un_wheel_que_no_dice_ninguna_licencia_tampoco(self, repositorio):
         """No decir nada no es lo mismo que decir lo de hoy, y aquí no cuela."""
-        rueda = repositorio / "dist" / "factura_e-0.1.0-py3-none-any.whl"
+        rueda = repositorio / "dist" / RUEDA
         _rueda_de_verdad(rueda, licencia=None)
         with pytest.raises(paquete.RuedaVieja) as fallo:
             _montar(repositorio)
@@ -946,7 +981,7 @@ class TestElSitioQueSePublica:
         `license-files` del `pyproject.toml`: la etiqueta sigue en su sitio y el
         texto deja de viajar, en silencio.
         """
-        rueda = repositorio / "dist" / "factura_e-0.1.0-py3-none-any.whl"
+        rueda = repositorio / "dist" / RUEDA
         _rueda_de_verdad(rueda, con_texto=False)
         with pytest.raises(paquete.RuedaVieja) as fallo:
             _montar(repositorio)
@@ -955,7 +990,7 @@ class TestElSitioQueSePublica:
     def test_un_wheel_que_ni_se_abre_lo_dice_con_esas_palabras(self, repositorio):
         """Y no como un `BadZipFile` a media función, que no se parece en nada
         a su causa."""
-        rueda = repositorio / "dist" / "factura_e-0.1.0-py3-none-any.whl"
+        rueda = repositorio / "dist" / RUEDA
         rueda.write_bytes(b"PK\x03\x04 y nada mas")
         with pytest.raises(paquete.RuedaVieja) as fallo:
             _montar(repositorio)

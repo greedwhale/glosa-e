@@ -18,12 +18,13 @@ Tres negativas, en este orden
 3. **La suite en verde.** Colgada, sin intérprete o sin poder arrancar también
    para: un gancho que no ha podido comprobar nada no puede dejar publicar.
 
-Borrar ramas y empujar etiquetas no publica nada y no se mira. Un `--dry-run`
+Las etiquetas de versión tienen un control propio antes de las ramas. Un `--dry-run`
 sí se mira —git llama al gancho igual y no le dice que es un ensayo—: cuesta la
 suite, que es el sesgo de siempre aquí, equivocarse hacia parar.
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -112,7 +113,67 @@ def main() -> int:
         )
 
 
+def _github(*argumentos):
+    return json.loads(subprocess.check_output(
+        ["gh", *argumentos], cwd=REPO, timeout=60, encoding="utf-8"))
+
+
+def _version_publicada(nombre, objeto, anterior):
+    """Una etiqueta anotada nueva sobre main que ya pasó CI y producción."""
+    if anterior != CEROS or objeto == CEROS:
+        return decir("No se reemplazan ni se borran versiones publicadas.")
+    cabeza = git("rev-parse", "HEAD").strip()
+    if (git("status", "--porcelain").strip() or git("cat-file", "-t", objeto).strip() != "tag"
+            or git("rev-parse", objeto + "^{}").strip() != cabeza):
+        return decir("La versión exige una etiqueta anotada de HEAD y un árbol limpio.")
+    proyecto = git("show", cabeza + ":pyproject.toml").split("[project]")[1].split("\n[")[0]
+    numero, = re.findall(r'^version\s*=\s*"(\d+\.\d+\.\d+)"\s*$', proyecto, re.M)
+    if nombre != "v" + numero or git("cat-file", "-p", objeto).splitlines()[2] != "tag " + nombre:
+        return decir("La etiqueta no coincide con la versión del proyecto.")
+    repo = "greedwhale/glosa-e"
+    ejecuciones = _github("run", "list", "-R", repo, "--branch", "main", "--event", "push",
+                          "--workflow", "pruebas.yml", "--commit", cabeza, "--limit", "1",
+                          "--json", "databaseId,headSha,conclusion")
+    if not ejecuciones or ejecuciones[0]["headSha"] != cabeza or ejecuciones[0]["conclusion"] != "success":
+        return decir("Falta CI satisfactoria en main para ese SHA.")
+    trabajos = _github("run", "view", str(ejecuciones[0]["databaseId"]), "-R", repo, "--json", "jobs")
+    if not any(j["name"] == "suite" and j["conclusion"] == "success" for j in trabajos["jobs"]):
+        return decir("Falta suite para esa versión.")
+    controles = _github("api", f"repos/{repo}/commits/{cabeza}/check-runs")
+    if not any(c["name"] == "Workers Builds: glosa" and c["head_sha"] == cabeza
+               and c["conclusion"] == "success" for c in controles["check_runs"]):
+        return decir("Falta despliegue de Cloudflare para esa versión.")
+    if not _produccion(cabeza, numero):
+        return decir("Producción no sirve el commit y la rueda de esa versión.")
+    referencias = git("ls-remote", "https://github.com/" + repo + ".git",
+                      "refs/heads/main", "refs/tags/" + nombre).splitlines()
+    if referencias != [cabeza + "\trefs/heads/main"]:
+        return decir("main ha cambiado o la etiqueta ya existe.")
+    return 0
+
+
+def _produccion(cabeza, numero):
+    from urllib.request import Request, urlopen
+
+    def leer(ruta):
+        peticion = Request("https://www.glosa-e.com/" + ruta,
+                           headers={"User-Agent": "glosa-e/comparar-alojamiento"})
+        with urlopen(peticion, timeout=60) as respuesta:
+            return respuesta.read()
+
+    datos = json.loads(leer("dist/rueda.json"))
+    return (datos["rueda"].endswith(f"/factura_e-{numero}-py3-none-any.whl")
+            and ("https://github.com/greedwhale/glosa-e/blob/" + cabeza + "/").encode()
+            in leer("codigo-SPFE-SERIE"))
+
+
 def _guardar(entrada: str) -> int:
+    lineas = [l.split() for l in entrada.splitlines() if l.strip()]
+    for campos in lineas:
+        if len(campos) == 4 and re.match(r"refs/tags/v?\d", campos[2]):
+            if len(lineas) != 1:
+                return decir("La etiqueta de versión se envía por separado.")
+            return _version_publicada(campos[2].removeprefix("refs/tags/"), campos[1], campos[3])
     ramas = lo_que_se_empuja(entrada)
     if not ramas:
         return 0

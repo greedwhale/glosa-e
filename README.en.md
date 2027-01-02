@@ -6,6 +6,8 @@
 
 [Español](README.md) · **English**
 
+[Changelog and English summary](CHANGELOG.md) · [Version policy (Spanish)](VERSIONES.md)
+
 **What your invoice says and what Glosa-e could not check.**
 
 Glosa-e reads **UBL, CII, Facturae and EDIFACT** invoices. It explains

@@ -113,6 +113,16 @@ def a_la_vista(texto: str) -> str:
     return texto.translate(_A_LA_VISTA)
 
 
+class _MostrarVersion(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        from importlib.metadata import version
+        raiz = Path(__file__).resolve().parents[1]
+        numero = (paquete.version_proyecto(raiz) if (raiz / "pyproject.toml").is_file()
+                  else version("factura-e"))
+        print(f"Glosa-e {numero}")
+        parser.exit()
+
+
 def main(argumentos: list[str] | None = None) -> int:
     analizador = argparse.ArgumentParser(
         prog="python -m validador",
@@ -121,6 +131,8 @@ def main(argumentos: list[str] | None = None) -> int:
             "contra las reglas españolas del RD 238/2026."
         ),
     )
+    analizador.add_argument("--version", action=_MostrarVersion, nargs=0,
+                            help="Muestra la versión de Glosa-e y termina.")
     analizador.add_argument(
         "rutas",
         # Cero permitido a proposito: `--ver-anclas` no valida nada y pedirle

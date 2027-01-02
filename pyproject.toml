@@ -11,8 +11,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "factura-e"
-version = "0.1.0"
-description = "Validador de facturas electrónicas españolas: EN 16931, RD 238/2026 y esquemas XSD, con los errores explicados en castellano"
+version = "0.2.0"
+description = "Validador de facturas electrónicas en Europa con comprobaciones de EN 16931, esquemas XSD y reglas españolas según el formato y el perfil"
 readme = "README.md"
 requires-python = ">=3.10"
 # AGPL-3.0-only desde el 01-09-2026. Antes era MIT, y MIT no encajaba con lo

@@ -239,6 +239,56 @@ def rama(sha=HEAD, remota="refs/heads/main") -> str:
     return f"refs/heads/main {sha} {remota} {CEROS}\n"
 
 
+ETIQUETA = f"refs/tags/v0.2.0 {OTRO} refs/tags/v0.2.0 {CEROS}\n"
+
+
+def test_version_sin_commit_en_repositorio_temporal(de_git, tmp_path, monkeypatch):
+    subprocess.run(["git", "init", "--bare", str(tmp_path)], check=True)
+    monkeypatch.setattr(de_git, "REPO", tmp_path)
+    monkeypatch.setattr(de_git.sys, "stdin", io.StringIO(ETIQUETA))
+    assert de_git.main() != 0
+
+
+@pytest.mark.parametrize("fallo", [
+    "ninguno", "mixta", "borrar", "reemplazar", "ligera", "sucio", "otro", "numero",
+    "ci", "suite", "despliegue", "produccion", "main", "existe",
+])
+def test_publicacion_de_version(de_git, monkeypatch, fallo):
+    def git(orden, *args):
+        if orden == "rev-parse":
+            return OTRO if fallo == "otro" and args[0] != "HEAD" else HEAD
+        if orden == "status":
+            return " M fichero" if fallo == "sucio" else ""
+        if orden == "cat-file":
+            if args[0] == "-t":
+                return "commit" if fallo == "ligera" else "tag"
+            return f"object {HEAD}\ntype commit\ntag v0.2.0\n"
+        if orden == "show":
+            numero = "0.1.0" if fallo == "numero" else "0.2.0"
+            return f'[project]\nversion = "{numero}"\n'
+        assert orden == "ls-remote"
+        principal = OTRO if fallo == "main" else HEAD
+        extra = f"{OTRO}\trefs/tags/v0.2.0\n" if fallo == "existe" else ""
+        return f"{principal}\trefs/heads/main\n{extra}"
+
+    def github(*args):
+        if args[:2] == ("run", "list"):
+            return [] if fallo == "ci" else [
+                dict(databaseId=1, headSha=HEAD, conclusion="success")]
+        if args[:2] == ("run", "view"):
+            return dict(jobs=[] if fallo == "suite" else [dict(name="suite", conclusion="success")])
+        assert args[0] == "api"
+        return dict(check_runs=[] if fallo == "despliegue" else [
+            dict(name="Workers Builds: glosa", head_sha=HEAD, conclusion="success")])
+
+    monkeypatch.setattr(de_git, "git", git)
+    monkeypatch.setattr(de_git, "_github", github)
+    monkeypatch.setattr(de_git, "_produccion", lambda sha, v: fallo != "produccion")
+    entrada = {"mixta": ETIQUETA + rama(), "borrar": ETIQUETA.replace(OTRO, CEROS),
+               "reemplazar": ETIQUETA.replace(CEROS, HEAD)}.get(fallo, ETIQUETA)
+    assert (de_git._guardar(entrada) == 0) == (fallo == "ninguno")
+
+
 class TestElGanchoDeGit:
     def test_head_en_verde_pasa_y_corre_la_suite(self, de_git, monkeypatch):
         git = Git()
@@ -266,7 +316,7 @@ class TestElGanchoDeGit:
     def test_borrar_una_rama_o_empujar_una_etiqueta_no_publica(self, de_git, monkeypatch):
         git = Git(pendiente=" M sucio.py\n")
         lineas = (f"(delete) {CEROS} refs/heads/vieja {OTRO}\n"
-                  f"refs/tags/v1 {OTRO} refs/tags/v1 {CEROS}\n")
+                  f"refs/tags/interno {OTRO} refs/tags/interno {CEROS}\n")
         assert empujar(de_git, monkeypatch, git, lineas) == 0
         assert not git.corrio_la_suite
 

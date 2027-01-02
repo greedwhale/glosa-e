@@ -6,6 +6,8 @@
 
 **Español** · [English](README.en.md)
 
+[Historial de cambios](CHANGELOG.md) · [Política de versiones](VERSIONES.md)
+
 **Lo que dice tu factura, y lo que no se ha podido comprobar.**
 
 Glosa-e lee facturas electrónicas en **UBL, CII, Facturae y EDIFACT**.

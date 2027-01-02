@@ -47,6 +47,7 @@ import html
 import json
 import re
 import zipfile
+from email.parser import BytesHeaderParser
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -847,6 +848,29 @@ class AlojamientoQueNoSeTraduce(NoSeMonta):
 # se admite 3.10, y para una línea que es literal en el fichero un parser
 # entero no compra nada.
 _LICENCIA_EN_PYPROJECT = re.compile(r'^license\s*=\s*"([^"]+)"', re.MULTILINE)
+
+
+def version_proyecto(raiz: Path) -> str:
+    """Versión literal de [project]. La consola también admite Python 3.10."""
+    texto = (raiz / "pyproject.toml").read_text(encoding="utf-8")
+    seccion = texto.split("[project]", 1)[-1].split("\n[", 1)[0]
+    versiones = re.findall(r'^version\s*=\s*"(\d+\.\d+\.\d+(?:\.dev\d+)?)"\s*$', seccion, re.M)
+    if "[project]" not in texto or len(versiones) != 1:
+        raise RuedaVieja("Falta una versión inequívoca en [project] de pyproject.toml.")
+    return versiones[0]
+
+
+def comprobar_version(rueda: Path, version: str) -> None:
+    """Comparar el nombre y los metadatos antes de copiar la rueda al sitio."""
+    esperado = f"factura_e-{version}"
+    with zipfile.ZipFile(rueda) as fichero:
+        metas = [n for n in fichero.namelist() if n.endswith(".dist-info/METADATA")]
+        if (rueda.name != esperado + "-py3-none-any.whl"
+                or metas != [esperado + ".dist-info/METADATA"]):
+            raise RuedaVieja(f"Nombre o dist-info incompatible con {esperado}.")
+        cabecera = BytesHeaderParser().parsebytes(fichero.read(metas[0]))
+        if cabecera.get_all("Name") != ["factura-e"] or cabecera.get_all("Version") != [version]:
+            raise RuedaVieja(f"METADATA no identifica factura-e {version}.")
 
 
 def licencia_declarada(raiz: Path) -> str | None:
@@ -1835,7 +1859,9 @@ def montar_sitio(
             "Pyodide y se pararía. Constrúyelo antes con "
             "`python -m build --wheel --outdir dist`."
         )
-    rueda = encontradas[-1]
+    if len(encontradas) != 1:
+        raise RuedaVieja(f"Hay varias ruedas en «{ruedas}». Deja solo la del proyecto actual.")
+    rueda, = encontradas
 
     desfasados = rueda_desfasada(rueda)
     if desfasados:
@@ -1849,6 +1875,8 @@ def montar_sitio(
                 rueda, ", ".join(desfasados[:4])
             )
         )
+
+    comprobar_version(rueda, version_proyecto(Path(__file__).resolve().parents[1]))
 
     if exigir_paquete:
         # Aquí y no al principio: sigue estando antes de escribir el primer
