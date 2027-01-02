@@ -260,9 +260,11 @@ class TestQueLlevenADondeDicen:
             if "CollectionInvoiceLine" in r.ruta
         ]
         assert len(cuelgan) == 7
-        readme = pathlib.Path("README.md").read_text(encoding="utf-8")
-        assert "**siete rutas del anexo cuelgan de `cac:CollectionInvoiceLine`**" in readme
-        assert "no puede admitir UBL 2.1" not in readme
+        spfe = pathlib.Path("docs/spfe.md").read_text(encoding="utf-8")
+        assert "**siete rutas del anexo cuelgan de `cac:CollectionInvoiceLine`**" in spfe
+        for documento in (pathlib.Path("README.md"), pathlib.Path("REFERENCIA.md"),
+                          *pathlib.Path("docs").rglob("*.md")):
+            assert "no puede admitir UBL 2.1" not in " ".join(documento.read_text(encoding="utf-8").split()), documento
         viejo = pathlib.Path("esquemas/ubl/common/UBL-CommonAggregateComponents-2.1.xsd")
         if viejo.is_file():
             assert "CollectionInvoiceLine" not in viejo.read_text(encoding="utf-8")

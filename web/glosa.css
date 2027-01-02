@@ -246,9 +246,8 @@ header::before {
    Hasta el 23-09-2026 la cabecera llevaba el bloque entero, 114 x 40 px de
    plata con la palabra trazada dentro. A ese tamaño, un rectángulo gris en la
    esquina se lee como una imagen que no ha cargado, y era lo primero que se
-   veía de la página. El bloque sigue siendo la firma donde va suelto —el
-   favicon, `web/marca/glosa-e.svg`, la tarjeta social—; aquí, al lado de la
-   herramienta, habla la letra de la página.
+   veía de la página. El bloque sigue en `web/marca/glosa-e.svg`. La pestaña
+   lleva el signo con su propio marco y fondo, como explica MARCA.md.
 
    El nombre va como texto y no trazado porque ya puede: Literata se sirve
    desde este mismo sitio —arriba, el @font-face—, así que se compone igual en
@@ -414,17 +413,18 @@ h2.titulo { font: 400 var(--t4)/1.2 var(--serif); letter-spacing: -.012em; margi
 footer { border-top: 1px solid var(--borde); margin-top: 3rem; padding: 2rem 0 3rem; font-size: var(--t1); color: var(--tenue); }
 footer .aviso-legal { border: 1px solid var(--borde); border-radius: 10px; padding: 1rem 1.15rem; background: var(--panel); margin-bottom: 1.5rem; color: var(--tinta-2); }
 footer nav { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: center; }
-/* Las dos cuentas, como iconos y en el color del pie, no en el de cada red:
+/* Las cuentas y el repositorio usan iconos en el color del pie:
    en el papel de la página, el azul de LinkedIn y el negro de X gritarían más
    que el aviso legal que tienen encima. Se van a la derecha para no mezclarse
    con los enlaces de casa, en la misma fila que la autoría. El nombre lo
    lleva el enlace (aria-label); el dibujo no dice nada a un lector de pantalla. */
-footer .redes { display: flex; gap: .9rem; margin-left: auto; }
-footer .redes a { display: inline-flex; color: var(--tenue); padding: .2rem; border-radius: 4px; }
+footer .redes { display: flex; gap: .25rem; margin-left: auto; flex-wrap: wrap; }
+footer .redes a { display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px; color: var(--tenue); padding: .2rem; border-radius: 4px; }
 footer .redes a:hover { color: var(--acento); }
 footer .redes a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 footer .redes svg { width: 1.15rem; height: 1.15rem; fill: currentColor; }
-footer .cierre-pie { display: flex; align-items: center; gap: 1rem; margin-top: 1.1rem; }
+footer .cierre-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.1rem; }
 footer .firma-pie { margin: 0; }
 
 @media (max-width: 34rem) {
@@ -736,7 +736,18 @@ body main :is(.ultimas,.entradas) li a { height: 100%; border-radius: inherit; }
 body main :is(.ultimas,.entradas) li:hover { border-color: var(--acento); }
 body main .rutas { margin: 1.5rem 0; }
 body.vista-sobre main article { max-width: none; }
-body.vista-sobre main article > :not(.mapa) { max-width: 46rem; }
+/* La columna de lectura comparte el eje del índice y de los artículos.
+   El mapa de cobertura conserva el ancho de la cuadrícula de tarjetas. */
+body.vista-legal main :is(.portada, section, article),
+body.vista-sobre main .portada,
+body.vista-sobre main article > :not(.mapa),
+body.vista-sobre main .agenda-es :is(.corte, article),
+body.vista-404 main :is(.portada, .donde, #rescate),
+body.vista-novedades main :is(.portada, .partida, .novedades, .novedad, .canal-atom) {
+  max-width: 50rem;
+  margin-inline: auto;
+}
+body:is(.vista-legal, .vista-sobre) main .portada > p { max-width: 100%; }
 body main .entradas li span time { display: inline; letter-spacing: normal; }
 body main .rutas > div { display: flex; flex-direction: column; align-items: flex-start; }
 body main .rutas > div > a { margin-top: auto; font-weight: 600; }

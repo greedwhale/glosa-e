@@ -67,11 +67,11 @@ REVISIONES = (
     Revision("FIRMA-POR-FUERA.ausente", "en", (),
              "d43aa30f1fc1c0c2e1c6d1224e03a0bf3f8f3c6c7afb35f66fef55399bed121f", "revisada"),
     Revision("portada", "en", (),
-             "22dd28eaebba5b2f0d41d74f07c1de065df7928cb533b76c8ac262119379fc17", "revisada"),
+             "fb3ef54ceb0a0075e277bf72b2c426f0a5ea6946566d52857ee66a69725f0e5a", "revisada"),
     Revision("desarrolladores", "en", (),
-             "bdd78870fa9f4cfbb09c524c273bc1bfea0f1a593d473810c8612a4a31c42a2b", "revisada"),
+             "70e68b9610d17378ae93580f7809f59c659b395350ec384a8371a3a1038837bf", "revisada"),
     Revision("BR-CO-10", "en", (),
-             "877f82e512b3a91740784e38b50b41b37f82e7d728c39b03725272aa48a83ed0", "revisada"),
+             "6d549fc7c80e5a557e4e569ff5df3f85c938a8261184a45d49af80fa0b91c399", "revisada"),
 )
 
 

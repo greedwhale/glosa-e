@@ -7,13 +7,13 @@
 # páginas, la suite se niega hasta que pongas aquí la fecha del día en que se
 # publica y la huella nueva, que te dice ella.
 
-index.html        2026-12-31  4f0a7d85d4ec
-desarrolladores.html 2026-12-29 8dd5b99d14b8
-en.html           2026-12-29  2291f92490ee
-en/developers.html 2026-12-29 c095a12f77d4
-en/errors/BR-CO-10.html 2026-12-29 685aaeb3348b
-banco.html        2026-12-27  1952c319c57b
-bitacora.html     2026-12-30  a1a495e1dd15
-sobre.html        2026-12-27  c81cf94f2bdd
-legal.html        2026-12-18  3613d9f5377b
-incidencias.html  2026-12-27  a90d5832ade5
+index.html        2027-01-01  3dc53fc29403
+desarrolladores.html 2027-01-01 81327b8f953f
+en.html           2027-01-01  79a25bedda3e
+en/developers.html 2027-01-01 5846c9fa2716
+en/errors/BR-CO-10.html 2027-01-01 91038a601262
+banco.html        2027-01-01  fc01c4bced6d
+bitacora.html     2027-01-01  53f7f7952569
+sobre.html        2027-01-01  23386d5af1f0
+legal.html        2027-01-01  fe69a0ad167c
+incidencias.html  2027-01-01  dec861868260

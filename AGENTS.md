@@ -5,11 +5,12 @@ a Europa. Distingue las reglas europeas, nacionales y de cada perfil. Describe
 solo la cobertura implementada y verificada para cada formato y país.
 Funciona en consola y en el navegador mediante Pyodide.
 
-El detalle está en cuatro documentos y este fichero no los repite:
+El detalle está en cinco documentos y este fichero no los repite:
 
 | Dónde | Qué hay |
 |---|---|
-| `README.md` | las reglas, de dónde salen y qué se decidió en cada una |
+| `README.md` | presentación, instalación y ejemplo reproducible |
+| `REFERENCIA.md` | índice de reglas, fuentes y decisiones técnicas en `docs/` |
 | `HALLAZGOS.md` | los fallos encontrados, cómo se reprodujeron y qué los cerró |
 | `MARCA.md` | el nombre, qué promete y qué no puede prometer nunca |
 | `web/LEEME.md` | el validador dentro del navegador, y lo medido |
@@ -73,7 +74,7 @@ con MIT eso era regalar el producto con permiso para cerrarlo. La AGPL no
 impide llevárselo, impide cerrarlo —artículo 13, el caso del servicio web—. Va
 en tres sitios que tienen que decir lo mismo, y hay guardián para cada salto:
 `pyproject.toml`, el fichero `LICENSE`, y el `dist-info` de la rueda. El porqué
-entero está en el README.
+entero está en [Licencia y alojamiento](docs/despliegue.md).
 
 **Las versiones se fijan y no se siguen a `latest`.** Lo que se prueba es una
 combinación concreta; si se mueve sola, el día que algo se rompa no se sabrá
@@ -208,13 +209,13 @@ commit con `git push origin HEAD:main`.
   terceros ni nada que perjudique el negocio: recuentos agregados, nunca un
   nombre, un NIF ni un GLN.
 - **Producción se sirve en `www.glosa-e.com`.** Cloudflare construye el sitio
-  con `herramientas/construir.py`. El README recoge el procedimiento de
+  con `herramientas/construir.py`. [Licencia y alojamiento](docs/despliegue.md) recoge el procedimiento de
   despliegue y las comprobaciones del alojamiento.
 - **Las reglas del alojamiento se escriben solo en `vercel.json`**: `--sitio`
   las traduce a `_headers` y `_redirects` y se niega si no sabe. Ningún
   alojamiento se da por bueno sin `herramientas/comparar_alojamiento.py`
   limpio contra él. Lo medido en la mudanza, y la única diferencia aceptada
-  (307 y no 308 para las variantes `.html`), en el README.
+  (307 y no 308 para las variantes `.html`), en [la mudanza a Cloudflare](docs/despliegue.md#la-mudanza-a-cloudflare).
 - **Después de publicar, se avisa a Bing** con
   `./.venv/Scripts/python.exe -m validador --avisar-indexnow`, con `sitio/`
   montado desde el commit de `main`. Solo manda las páginas que cambiaron

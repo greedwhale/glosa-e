@@ -257,6 +257,11 @@ def _lo_que_se_lee_de_la_pagina(pagina: Path) -> list[str]:
     """El texto de la página y las cadenas de sus scripts, sin estilos."""
     texto = re.sub(r"<!--.*?-->", " ", pagina.read_text(encoding="utf-8"), flags=re.S)
     texto = re.sub(r"<style.*?</style>", " ", texto, flags=re.S)
+    # «Permission» en la licencia MIT de Octicons no es una terminación
+    # española en -sión. Conservamos el control sobre el resto de la página.
+    if pagina.name == "legal.html":
+        texto = texto.replace("Permission is hereby granted", "is hereby granted", 1)
+        texto = texto.replace("this permission notice", "this notice", 1)
     cadenas = [c for guion in re.findall(r"<script[^>]*>(.*?)</script>", texto, flags=re.S)
                for c in _literales_js(guion)]
     return cadenas + [re.sub(r"<script.*?</script>", " ", texto, flags=re.S)]

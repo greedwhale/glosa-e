@@ -725,13 +725,15 @@ def test_el_19_europeo_es_un_abono_y_no_un_adeudo():
     assert "europeo es un abono de cámara de compensación" in medio.mensaje
     raiz = Path(__file__).resolve().parents[1]
     for fichero in ("validador/copia_fiel.py", "validador/glosario.py",
-                    "web/bitacora/copia-fiel-nadie-traduce.html", "README.md"):
+                    "web/bitacora/copia-fiel-nadie-traduce.html", "docs/copia.md"):
         texto = " ".join((raiz / fichero).read_text(encoding="utf-8").split())
         texto = texto.replace('" "', "")
         assert "abono de cámara de compensación" in texto, fichero
         # Solo el aviso de corrección del artículo puede nombrar el error.
         if not fichero.endswith(".html"):
             assert "adeudo de cámara" not in texto, fichero
+    for documento in (raiz / "README.md", raiz / "REFERENCIA.md", *(raiz / "docs").rglob("*.md")):
+        assert "adeudo de cámara" not in " ".join(documento.read_text(encoding="utf-8").split()), documento
 
 
 def test_un_medio_de_pago_sin_equivalente_no_se_inventa():

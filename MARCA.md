@@ -146,16 +146,18 @@ marca el día que se sirviera Literata. Ese día llegó: `glosa.css` la sirve
 desde el propio sitio, con el mismo `opsz` que la marca —el porqué, arriba de
 la hoja—, y los titulares y la marca son hoy la misma letra.
 
-**El favicon es el signo de la cabecera, desde el 25-09-2026.** A 16 px el
-nombre no cabe de ninguna manera, así que la pestaña lleva el signo solo: los
-mismos cuatro trazos, el mismo grosor y los mismos remates que `.marca::before`,
-recortado a su tinta en un cuadrado para que a ese tamaño sea todo lo grande
-que puede. Hasta ese día llevaba el cuadro plata con el signo en blanco y dos
-líneas, y la cabecera y la pestaña eran dos marcas: lo vio el titular en una
-captura de la pestaña. Y como una imagen no ve la hoja de estilo, lleva
-escritos los dos `--acento`, cada uno con su `prefers-color-scheme` dentro del
-propio dibujo: con uno solo, el azul de día se perdería en una barra de
-pestañas de noche.
+**Icono de pestañas y accesos directos · 01-01-2027.** El corchete y las tres
+líneas llevan tinta azul `#123F69` sobre fondo `#F6FAFF`, con borde azul y
+esquinas redondeadas. En un lienzo de 32 × 32, el signo tiene un grosor de
+3,2 y el marco de 2. El fondo propio mantiene la separación entre los trazos
+y las superficies grises que usan algunos navegadores para los accesos directos.
+El mismo SVG va integrado en cada plantilla, también en inglés y en la 404.
+
+Hasta el 25-09-2026 el icono llevaba dos líneas blancas sobre plata.
+Entonces se sustituyó por el signo transparente con los dos colores de la
+cabecera. El azul claro del tema oscuro apenas se distinguía en las capturas
+de los accesos directos de Brave. La adaptación de 2027 conserva los remates
+redondeados y ajusta las proporciones para los tamaños pequeños.
 
 **En la zona de soltar va el signo solo**, heredando `--acento`. El signo es
 lengua de la marca; el bloque plateado es la firma, y una firma puesta de
@@ -183,9 +185,8 @@ que el bloque tuvo que hacer para leerse de noche.
 
 **Dónde vive.** El bloque, en `web/marca/glosa-e.svg`. El signo de la
 cabecera, una sola vez en `web/glosa.css` como máscara de `.marca::before`,
-y es el mismo dibujo que el de la zona de soltar; las siete páginas solo
-llevan el enlace, con el nombre dentro, y el favicon, que es una copia del
-signo en cada una. Dos copias de un dibujo se acaban
+y es el mismo dibujo que el de la zona de soltar. Las plantillas llevan el
+enlace con el nombre y su copia del icono de pestaña. Dos copias se acaban
 separando, y una marca que dice una cosa en la portada y otra en el aviso
 legal no se nota hasta que ya está publicada.
 
@@ -203,10 +204,8 @@ bloque de la fuente. Hasta el 23-09-2026 escribía además su copia en la hoja
 de estilo; ya no hay copia que escribir. Y `tests/test_marca.py` se pone rojo
 si el bloque vuelve a la hoja —sería una copia que nadie regenera—, si el
 signo de la cabecera deja de ser el de la zona o de pintarse con `--acento`,
-si los siete favicons dejan de ser el mismo o de ser el signo de la cabecera
-con sus dos acentos, o si la plata cambia y estas
-cifras de contraste pasan a ser falsas. Cada una se ha provocado: sin verlas
-rojas no valdrían nada.
+si las plantillas difieren en el favicon o cambian sus trazos, fondo o borde,
+o si la plata cambia y estas cifras de contraste pasan a ser falsas.
 
 ## El tono, que ya estaba escrito
 

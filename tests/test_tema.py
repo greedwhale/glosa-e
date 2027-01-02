@@ -103,12 +103,10 @@ def test_ninguna_pagina_tiene_noche_propia():
 
     Así estaban los dos botones llenos de la portada, y con el sistema de
     noche y la página en claro pintaban letra casi negra sobre azul oscuro.
-    El favicon es la excepción: es una imagen y el navegador la pinta con el
-    tema de su barra, no con el de la página.
+    El favicon lleva fondo propio y los mismos colores en ambos temas.
     """
     for nombre in PAGINAS:
-        sin_icono = re.sub(r'<link rel="icon"[^>]*>', "", _texto(nombre))
-        assert "prefers-color-scheme" not in sin_icono.replace(
+        assert "prefers-color-scheme" not in _texto(nombre).replace(
             _guion_de(nombre), ""), (
             f"«{nombre}» tiene una regla de noche propia, que el botón de tema "
             "no puede apagar: pásala a un token de glosa.css")

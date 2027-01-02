@@ -1,0 +1,42 @@
+name: Error de funcionamiento
+description: La página falla, la consola se detiene o el informe se contradice.
+title: "[Fallo] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **El título y el contenido serán públicos.** Usa solo datos inventados o ejemplos del repositorio.
+        No compartas facturas reales, capturas, certificados, claves ni datos personales o bancarios.
+        Para vulnerabilidades o exposición de datos, escribe a contacto@glosa-e.com antes de publicar.
+
+        **English:** You can reply in English. Use synthetic data only. Report security concerns privately by email.
+  - type: input
+    id: entorno
+    attributes:
+      label: Dónde ocurrió
+      description: Navegador o consola, versión, sistema y commit o fecha de consulta.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+      description: Indica la orden o los pasos y un ejemplo público o inventado.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: Resultado observado y esperado
+      description: Resume el mensaje sin copiar registros completos ni rutas personales.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacidad
+    attributes:
+      label: Antes de publicar
+      options:
+        - label: Revisé el título y el contenido. No incluyen datos privados ni detalles de vulnerabilidades.
+          required: true

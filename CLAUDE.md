@@ -4,11 +4,12 @@ Validador de facturas electrónicas españolas (EN 16931, RD 238/2026, Facturae,
 UBL, CII, EDIFACT) con los errores explicados en castellano. Corre en consola y
 dentro del navegador, sobre Pyodide, con la marca **Glosa**.
 
-El detalle está en cuatro documentos y este fichero no los repite:
+El detalle está en cinco documentos y este fichero no los repite:
 
 | Dónde | Qué hay |
 |---|---|
-| `README.md` | las reglas, de dónde salen y qué se decidió en cada una |
+| `README.md` | presentación, instalación y ejemplo reproducible |
+| `REFERENCIA.md` | índice de reglas, fuentes y decisiones técnicas en `docs/` |
 | `HALLAZGOS.md` | los fallos encontrados, cómo se reprodujeron y qué los cerró |
 | `MARCA.md` | el nombre, qué promete y qué no puede prometer nunca |
 | `web/LEEME.md` | el validador dentro del navegador, y lo medido |
@@ -35,7 +36,7 @@ El detalle está en cuatro documentos y este fichero no los repite:
   escriben. **La de IndexNow no es de estas**, y está en
   `paquete.CLAVE_DE_INDEXNOW` a propósito: el protocolo la publica en la raíz
   del sitio, no abre nada y solo sirve para avisar de páginas de este dominio.
-  Lo decidió el titular el 23-10-2026; el porqué, en el README.
+  Lo decidió el titular el 23-10-2026; el porqué, en [Visibilidad](docs/visibilidad.md).
 
 ## Cómo se trabaja aquí
 
@@ -74,7 +75,7 @@ con MIT eso era regalar el producto con permiso para cerrarlo. La AGPL no
 impide llevárselo, impide cerrarlo —artículo 13, el caso del servicio web—. Va
 en tres sitios que tienen que decir lo mismo, y hay guardián para cada salto:
 `pyproject.toml`, el fichero `LICENSE`, y el `dist-info` de la rueda. El porqué
-entero está en el README.
+entero está en [Licencia y alojamiento](docs/despliegue.md).
 
 **Las versiones se fijan y no se siguen a `latest`.** Lo que se prueba es una
 combinación concreta; si se mueve sola, el día que algo se rompa no se sabrá
@@ -123,7 +124,7 @@ Hay tres. La suite antes de publicar la corre **git**, no Claude Code:
 |---|---|---|
 | `.githooks/pre-push` → `.githooks/antes-de-empujar.py`, versionados | **todo** `git push` de esta copia: Claude Code, la consola, un alias, un guion | se niega si lo que se empuja no es HEAD o hay cambios sin commit —lo probado tiene que ser lo publicado—, y si la suite no pasa, se cuelga o no arranca. Git cancela con cualquier código distinto de 0. Corre también con `--dry-run`: git no le dice que es un ensayo. El intérprete lo saca de la **copia principal** —`--git-common-dir`—, porque un worktree no tiene `.venv` propio |
 | `.claude/hooks/antes-de-empujar.py`, versionado, `PreToolUse` | `Bash`, `PowerShell` | el **portero**: con código 2, no deja que una orden sobre Factura-e se salte a git —`--no-verify`, `git send-pack`, tocar `core.hooksPath`, un alias con `--no-verify`— ni empujar mientras el gancho de git no esté puesto. Qué es «sobre Factura-e» lo dice **git** y no la ruta: un worktree vive fuera de la carpeta del repositorio y se colaba como «otro proyecto» |
-| `.claude/hooks/guardian-de-rutas.py` de la **carpeta de trabajo**, fuera del repositorio, `PreToolUse` | `Write`, `Edit`, `NotebookEdit` | se niega a escribir en lo que no se toca, y solo dentro de `C:\Users\PC\Claude\`, para no estorbar en otros proyectos de la máquina. Mira **todas** las rutas que manda la herramienta —`NotebookEdit` manda `notebook_path`, no `file_path`— y **sin mirar mayúsculas**, porque Windows no las distingue: `Sitio/` es `sitio/`. Sus decisiones se prueban en `tests/test_guardian_de_rutas.py`, que se salta donde el gancho no está |
+| `.claude/hooks/guardian-de-rutas.py` de la **carpeta de trabajo**, fuera del repositorio, `PreToolUse` | `Write`, `Edit`, `NotebookEdit` | se niega a escribir en lo que no se toca, y solo dentro de `%USERPROFILE%\Claude\`, para no estorbar en otros proyectos de la máquina. Mira **todas** las rutas que manda la herramienta —`NotebookEdit` manda `notebook_path`, no `file_path`— y **sin mirar mayúsculas**, porque Windows no las distingue: `Sitio/` es `sitio/`. Sus decisiones se prueban en `tests/test_guardian_de_rutas.py`, que se salta donde el gancho no está |
 
 **Por qué la suite la corre git.** Git llama a su gancho en todo push, se
 escriba como se escriba. Un gancho de Claude Code que decide leyendo la orden
@@ -163,8 +164,8 @@ no:
   ponerlo una vez: `git config core.hooksPath .githooks`. Sin él, un push desde
   la consola publica sin probar; desde Claude Code, el portero se niega.
 - Los de Claude Code **se declaran en los ajustes de usuario**,
-  `C:\Users\PC\.claude\settings.json`, no en los del proyecto. Medido: con la
-  declaración en `C:\Users\PC\Claude\.claude\settings.json` —la carpeta de
+  `%USERPROFILE%\.claude\settings.json`, no en los del proyecto. Medido: con la
+  declaración en `%USERPROFILE%\Claude\.claude\settings.json` —la carpeta de
   trabajo—, una sesión arrancada en `Factura-e` no los cargaba y dejaban pasar
   todo. Los ajustes de proyecto se leen de la raíz de la sesión, no de sus
   ancestros; los de usuario se leen siempre.
@@ -187,7 +188,7 @@ tampoco prueba que corran: prueba que están escritos.
 
 ## Detalles operativos
 
-- **La carpeta de trabajo es la padre**, `C:\Users\PC\Claude`. Los enlaces
+- **La carpeta de trabajo es la carpeta superior**, `%USERPROFILE%\Claude`. Los enlaces
   markdown se resuelven desde ahí: se escriben `Factura-e/web/legal.html`, no
   `web/legal.html`.
 - **Hay venv y hace falta**: lxml no está en el Python del sistema.
@@ -225,7 +226,7 @@ tampoco prueba que corran: prueba que están escritos.
   `suite` en GitHub: los dos pasos, arriba. **Desde el 15-11-2026 la sirve
   Cloudflare** (Workers con ficheros estáticos, el Worker `glosa`, que
   construye con `herramientas/construir.py`). Vercel sigue construyendo cada
-  push hasta que se quite su proyecto (paso 8 de la mudanza, en el README).
+  push hasta que se quite su proyecto (paso 8 de [la mudanza](docs/despliegue.md#la-mudanza-a-cloudflare)).
   La dirección es **`glosa-e.com`**, registrada en Vercel el 31-08-2026 y con
   los servidores de nombres en Cloudflare desde la mudanza. El dominio
   canónico es **`www.glosa-e.com`** y el ápice redirige a él con un 308 (una
@@ -236,7 +237,7 @@ tampoco prueba que corran: prueba que están escritos.
   las traduce a `_headers` y `_redirects` y se niega si no sabe. Ningún
   alojamiento se da por bueno sin `herramientas/comparar_alojamiento.py`
   limpio contra él. Lo medido en la mudanza, y la única diferencia aceptada
-  (307 y no 308 para las variantes `.html`), en el README.
+  (307 y no 308 para las variantes `.html`), en [la mudanza](docs/despliegue.md#la-mudanza-a-cloudflare).
 - **Después de publicar, se avisa a Bing** con
   `./.venv/Scripts/python.exe -m validador --avisar-indexnow`, con `sitio/`
   montado desde el commit de `main`. Solo manda las páginas que cambiaron

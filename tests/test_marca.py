@@ -4,8 +4,7 @@
 El dibujo vive en varios sitios y ninguno se lee desde otro:
 
   `web/marca/glosa-e.svg`   el bloque, que genera `web/marca/trazar.py`
-  los siete `.html`         el favicon: el signo de la cabecera, sin el
-                            nombre, que a 16 px no cabe
+  las plantillas HTML       el signo adaptado al favicon, con fondo propio
   `web/glosa.css`           el signo de la cabecera, como máscara, que tiene
                             que ser el mismo que el de la zona de soltar
 
@@ -37,7 +36,9 @@ HOJA = RAIZ / "web" / "glosa.css"
 PAGINAS = ["index.html", "banco.html", "legal.html"]
 # El favicon va en todas, no en las tres de siempre: la prueba miraba esas
 # tres y las otras cuatro podían llevar lo que fuera.
-CON_ICONO = sorted(p.name for p in (RAIZ / "web").glob("*.html"))
+CON_ICONO = sorted(p.relative_to(RAIZ / "web").as_posix()
+                   for carpeta in (RAIZ / "web", RAIZ / "web/en", RAIZ / "web/en/errors")
+                   for p in carpeta.glob("*.html"))
 
 # Los colores aprobados el 30 de agosto de 2026, con sus razones de contraste
 # medidas con la fórmula de WCAG 2.1 y publicadas en MARCA.md:
@@ -137,14 +138,13 @@ def _mascara_de_la_cabecera() -> str:
                    .removeprefix("data:image/svg+xml,"))
 
 
-def _acentos() -> tuple[str, str]:
-    """El `--acento` de día y el de noche, tal como los declara la hoja."""
+def test_los_acentos_de_la_cabecera_se_conservan():
     hoja = HOJA.read_text(encoding="utf-8")
     dia = re.search(r":root \{(.*?)\n\}", hoja, re.S)
     noche = re.search(
         r"@media \(prefers-color-scheme: dark\) \{\s*:root \{(.*?)\}", hoja, re.S)
-    return tuple(re.search(r"--acento:\s*(#[0-9a-fA-F]{6})", b[1])[1].lower()
-                 for b in (dia, noche))
+    assert [re.search(r"--acento:\s*(#[0-9a-fA-F]{6})", b[1])[1].lower()
+            for b in (dia, noche)] == ["#1c4e80", "#8ab4e0"]
 
 
 def _atributo(svg: str, nombre: str) -> str:
@@ -152,52 +152,44 @@ def _atributo(svg: str, nombre: str) -> str:
 
 
 def test_el_favicon_es_el_mismo_en_todas_las_paginas():
-    """Siete copias que hay que mantener iguales, y se comprueban las siete."""
-    assert len(CON_ICONO) >= 7, CON_ICONO
+    """Incluye el piloto en inglés y su ficha de ejemplo."""
+    assert len(CON_ICONO) >= 12
+    assert {"en.html", "en/developers.html", "en/errors/BR-CO-10.html"} <= set(CON_ICONO)
     _icono()
 
 
-def test_el_favicon_es_el_signo_de_la_cabecera():
-    """Lo vio el titular el 25-09-2026 en una captura de la pestaña: la
-    cabecera llevaba el signo en azul y la pestaña, el cuadro plata con el
-    signo en blanco. Eran dos marcas, y esta prueba solo comparaba las copias
-    del favicon entre sí. Ahora lo compara con la máscara de `.marca::before`:
-    los mismos trazos, con el mismo grosor y los mismos remates."""
+def test_el_favicon_conserva_el_corchete_y_las_tres_lineas():
+    """El favicon tiene su propio grosor y escala para conservar el signo a 16 px."""
     icono, cabecera = _icono(), _mascara_de_la_cabecera()
-    assert _trazos(icono) == _trazos(cabecera), (
-        f"el favicon dibuja {_trazos(icono)} y la cabecera {_trazos(cabecera)}")
-    for atributo in ("stroke-width", "stroke-linecap", "stroke-linejoin"):
-        assert _atributo(icono, atributo) == _atributo(cabecera, atributo), (
-            f"el favicon lleva otro {atributo} que la cabecera")
-    assert PLATA[1:] not in icono.lower() and "<rect" not in icono, (
-        "el favicon vuelve a llevar el cuadro: la cabecera no lo lleva")
+    assert _trazos(cabecera) == ["M16 7 H8 V33 H16", "M25 12 h21", "M25 20 h21", "M25 28 h13"]
+    assert _trazos(icono) == ["M11 8H7V24H11 M15 10H25 M15 16H25 M15 22H21"]
+    for atributo in ("stroke-linecap", "stroke-linejoin"):
+        assert _atributo(icono, atributo) == _atributo(cabecera, atributo) == "round"
 
 
-def test_el_favicon_se_pinta_con_los_acentos_de_la_hoja():
-    """La cabecera pinta el signo con `--acento`, que cambia con el tema. El
-    favicon es una imagen y no ve la hoja, así que lleva los dos colores
-    escritos con su propio `prefers-color-scheme`, y tienen que ser esos dos.
-    Uno solo sería el azul oscuro sobre una barra de pestañas de noche."""
-    estilo = re.search(r"<style>(.*?)</style>", _icono(), re.S)
-    assert estilo, "el favicon no lleva estilo, así que no cambia con el tema"
-    noche = re.search(r"@media \(prefers-color-scheme:\s*dark\)\s*\{(.*)\}",
-                      estilo[1], re.S)
-    assert noche, "el favicon no tiene color de noche"
-    dia_icono = re.findall(r"stroke:\s*(#[0-9a-fA-F]{6})", estilo[1][:noche.start()])
-    noche_icono = re.findall(r"stroke:\s*(#[0-9a-fA-F]{6})", noche[1])
-    dia, de_noche = _acentos()
-    assert [c.lower() for c in dia_icono] == [dia], (dia_icono, dia)
-    assert [c.lower() for c in noche_icono] == [de_noche], (noche_icono, de_noche)
+def test_el_favicon_tiene_fondo_y_contorno_en_ambos_temas():
+    """El fondo de los accesos directos puede ser gris en ambos temas."""
+    from xml.etree import ElementTree
+    svg = ElementTree.fromstring(_icono())
+    ns = "{http://www.w3.org/2000/svg}"
+    assert svg.tag == ns + "svg" and svg.attrib == {"viewBox": "0 0 32 32"}
+    marco, signo = svg
+    assert marco.tag == ns + "rect" and signo.tag == ns + "path"
+    assert marco.attrib == dict(x="1", y="1", width="30", height="30", rx="7",
+                                fill="#F6FAFF", stroke="#123F69", **{"stroke-width": "2"})
+    assert signo.get("stroke") == "#123F69" and signo.get("fill") == "none"
+    assert signo.get("stroke-width") == "3.2"
+    assert set(signo.attrib) == {"d", "fill", "stroke", "stroke-width",
+                                 "stroke-linecap", "stroke-linejoin"}
+    assert not len(marco) and not len(signo)
 
 
 def test_el_recorte_del_favicon_no_corta_el_dibujo():
-    """El favicon recorta el signo a su tinta, para que a 16 px sea todo lo
-    grande que puede. Un recorte que se comiera un remate sería otro dibujo,
-    y a ese tamaño no se vería hasta tenerlo en la pestaña."""
+    """Comprobar el grosor del signo independientemente del borde exterior."""
     icono = _icono()
     x0, y0, ancho, alto = (float(v) for v in _atributo(icono, "viewBox").split())
     assert ancho == alto, "el favicon no es cuadrado y el navegador lo encoge"
-    medio = float(_atributo(icono, "stroke-width")) / 2
+    medio = float(_atributo(icono.split("<path", 1)[1], "stroke-width")) / 2
     for trazo in _trazos(icono):
         x = y = 0.0
         for orden, valor in re.findall(r"([MHVhv])\s*([-\d.]+(?:\s+[-\d.]+)?)", trazo):

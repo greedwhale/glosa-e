@@ -33,20 +33,22 @@ enteros— pero se ha mirado en vez de suponerlo.
 
 ## Cómo ejecutarla
 
-Hacen falta dos cosas: el paquete construido como *wheel*, y un servidor local
-—un `file://` no vale, porque el navegador no deja cargar módulos así.
+Desde la raíz, con el [entorno de pruebas](../README.md#pruebas-y-colaboración)
+activo, construye la rueda y monta el sitio. Usa una carpeta de salida
+reservada para este fin. El navegador necesita un servidor HTTP para cargar
+los módulos.
 
 ```
 python -m validador --traer-pyodide
-python -m build --wheel --outdir dist
-python -m http.server 8765
+python -m pip wheel . --no-deps --wheel-dir dist
+python -m validador --sitio sitio --exigir-paquete
+python herramientas/servir_sitio.py 8322 --bind 127.0.0.1 --directory sitio
 ```
 
-Eso sirve las plantillas de `web/`. El **sitio montado** (`--sitio`) no se
-mira así: enlaza por la dirección limpia —`./legal`, no `./legal.html`—, igual
-que en producción, y `http.server` le da 404. Para ese está
-`python herramientas/servir_sitio.py 8322 --bind 127.0.0.1 --directory sitio`,
-que sirve como Vercel.
+Abre `http://127.0.0.1:8322/` para la herramienta o
+`http://127.0.0.1:8322/banco` para el banco. El servidor del proyecto
+resuelve rutas como `/legal` que con el servidor básico de Python dan 404.
+Sirve únicamente `sitio/` y detén el servidor con Ctrl+C al terminar.
 
 Lo primero solo hace falta una vez: baja el intérprete de Python para
 WebAssembly —unos 15 MB— a `vendor/pyodide/`, que no se versiona. Se sirve
@@ -54,11 +56,8 @@ desde aquí en vez de pedírselo a un CDN, porque cada visita a un CDN ajeno
 manda la IP de quien mira la página a un tercero, y la página promete que no
 habla con nadie. `--sitio` **se niega a montar** si falta.
 
-Y abrir <http://127.0.0.1:8765/web/> para la herramienta, o
-<http://127.0.0.1:8765/web/banco.html> para el banco.
-
-La página busca sola el `.whl` más reciente de `dist/`, así que no hay que
-tocar nada al subir la versión en `pyproject.toml`.
+En las primeras pruebas, las plantillas de `web/` buscaban la rueda más
+reciente de `dist/`. El montaje actual incorpora la rueda con su huella.
 
 **Hay que reconstruirlo cada vez que se toque `validador/`.** La página carga
 el wheel, no la carpeta, así que un wheel viejo ejecuta código viejo. Y si

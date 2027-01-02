@@ -1,0 +1,49 @@
+name: Falso negativo
+description: Falta una incidencia que esperabas encontrar en el informe.
+title: "[Falso negativo] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **El título y el contenido serán públicos.** Usa solo datos inventados o ejemplos del repositorio.
+        No compartas facturas reales, capturas, certificados, claves ni datos personales o bancarios.
+        Para vulnerabilidades o exposición de datos, escribe a contacto@glosa-e.com antes de publicar.
+
+        **English:** You can reply in English. Use synthetic data only. Report security concerns privately by email.
+  - type: input
+    id: contexto
+    attributes:
+      label: Documento y entorno
+      description: Formato, versión, perfil, países y versión del validador o fecha de consulta.
+    validations:
+      required: true
+  - type: input
+    id: regla
+    attributes:
+      label: Regla o condición que esperabas comprobar
+      description: Indica el código si lo conoces y la fuente o edición aplicable.
+    validations:
+      required: true
+  - type: textarea
+    id: alcance
+    attributes:
+      label: Qué comprobó Glosa-e
+      description: Indica qué controles se ejecutaron, se omitieron o no eran aplicables.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: caso
+    attributes:
+      label: Cómo reproducirlo y qué debería ocurrir
+      description: Describe el ejemplo sintético, el resultado observado y el esperado.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacidad
+    attributes:
+      label: Antes de publicar
+      options:
+        - label: Revisé el título y el contenido. No incluyen datos privados ni detalles de vulnerabilidades.
+          required: true

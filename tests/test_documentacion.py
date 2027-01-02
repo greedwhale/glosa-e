@@ -15,11 +15,83 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
 README = RAIZ / "README.md"
+README_EN = RAIZ / "README.en.md"
+REFERENCIA = RAIZ / "REFERENCIA.md"
+CAPITULOS = sorted((RAIZ / "docs").rglob("*.md"))
+GUIAS = [RAIZ / nombre for nombre in ("CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md")]
+DOCUMENTACION = [README, README_EN, REFERENCIA, *CAPITULOS, *GUIAS]
+
+
+def test_las_portadas_reproducen_los_mismos_casos_y_controles():
+    from collections import Counter
+
+    es, en = (ruta.read_text(encoding="utf-8") for ruta in (README, README_EN))
+    assert "[English](README.en.md)" in es
+    assert "[Español](README.md)" in en
+    # Cada idioma lleva a su ficha de la regla y a su guía. El piloto
+    # y el validador completo siguen teniendo alcances distintos.
+    equivalencias = {
+        "README.md": "README.en.md",
+        "https://www.glosa-e.com/en/developers": "https://www.glosa-e.com/desarrolladores",
+        "https://www.glosa-e.com/en/errors/BR-CO-10": "https://www.glosa-e.com/codigo-BR-CO-10",
+    }
+    destinos = r'(?:\]\(|src="|href=")([^\s")]+)'
+    assert Counter(re.findall(destinos, es)) == Counter(
+        equivalencias.get(url, url) for url in re.findall(destinos, en)
+    )
+    ordenes = r"```sh\n(.*?)\n```"
+    assert re.findall(ordenes, es, re.S) == re.findall(ordenes, en, re.S)
+    assert re.findall(r"(\d+,\d\d) €", es) == [
+        cifra.replace(".", ",") for cifra in re.findall(r"€(\d+\.\d\d)", en)
+    ]
+    for texto in (es, en):
+        assert "AGPL-3.0-only" in texto and "Python ≥ 3.10" in texto
+        assert "BR-CO-10" in texto and "BR-S-08" in texto
+        assert "](ejemplos/f-0006.xml)" in texto
+        assert "](https://www.glosa-e.com/en)" in texto
+        assert re.search(r"\| `1` \| `0` \|", texto)
+    assert "one UBL invoice at a time" in en
+    assert "command-line reports are in Spanish" in en
 
 def test_el_readme_enlaza_el_resultado_de_la_suite():
     texto = README.read_text(encoding="utf-8")
     assert re.search(r"\]\(https://github\.com/greedwhale/glosa-e/actions/runs/\d+/job/\d+\)", texto)
     assert not re.search(r"^\s*[\d.]+ tests, todos en verde\.", texto, re.M)
+
+
+def test_portada_y_referencia_conservan_los_destinos_locales():
+    from urllib.parse import unquote, urlsplit
+
+    portada = README.read_text(encoding="utf-8")
+    assert "# Glosa-e · " in portada
+    assert "](REFERENCIA.md)" in portada
+    assert 'src="web/marca/glosa-e.svg"' in portada
+    for caso in ("error", "corregido"):
+        ruta = f"ejemplos/caso-ubl-cuadre-{caso}.xml"
+        assert f"]({ruta})" in portada
+        assert f"python -m validador {ruta}" in portada
+    indice = REFERENCIA.read_text(encoding="utf-8")
+    assert CAPITULOS
+    for capitulo in CAPITULOS:
+        assert f"]({capitulo.relative_to(RAIZ).as_posix()}" in indice, capitulo
+        assert "](../REFERENCIA.md)" in capitulo.read_text(encoding="utf-8"), capitulo
+    for documento in [*DOCUMENTACION, RAIZ / "web" / "LEEME.md"]:
+        texto = documento.read_text(encoding="utf-8")
+        assert "claude.ai/artifact/" not in texto, documento
+        for orden in re.findall(r"^python -m http\.server .*$", texto, re.M):
+            assert "--bind 127.0.0.1" in orden and "--directory sitio" in orden, documento
+        for enlace in re.findall(r'(?:\]\(|src="|href=")([^\s")]+)', texto):
+            url = urlsplit(enlace)
+            if url.scheme or url.netloc:
+                continue
+            destino = (documento.parent / unquote(url.path)).resolve() if url.path else documento
+            assert destino.is_relative_to(RAIZ) and destino.exists(), (documento, enlace)
+            if url.fragment:
+                titulos = re.findall(r"^#+ (.+)$", destino.read_text(encoding="utf-8"), re.M)
+                assert unquote(url.fragment) in {
+                    re.sub(r"[^\w -]", "", titulo.lower()).replace(" ", "-")
+                    for titulo in titulos
+                }, enlace
 
 
 # --- Las cifras que la página publica --------------------------------------
@@ -387,8 +459,67 @@ def test_los_cuatro_grupos_de_la_barra_reproducen_el_pie():
     assert re.findall(r'href="([^"]+)"', columnas[-1][1]) == [correo]
     cierre = pie.split('<div class="cierre-pie">', 1)[1]
     assert '<p class="firma-pie">' in cierre
-    assert re.findall(r'href="([^"]+)"', cierre) == [x, linkedin]
+    assert re.findall(r'href="([^"]+)"', cierre) == [x, linkedin, REPOSITORIO]
     assert boletin not in pie
+
+
+REPOSITORIO = "https://github.com/greedwhale/glosa-e"
+
+
+def test_la_columna_de_lectura_se_centra_sin_estrechar_el_mapa():
+    hoja = (RAIZ / "web" / "glosa.css").read_text(encoding="utf-8")
+    selectores = (
+        "body.vista-legal main :is(.portada, section, article)",
+        "body.vista-sobre main article > :not(.mapa)",
+        "body.vista-sobre main .agenda-es :is(.corte, article)",
+        "body.vista-404 main :is(.portada, .donde, #rescate)",
+        "body.vista-novedades main :is(.portada, .partida, .novedades, .novedad, .canal-atom)",
+    )
+    for selector in selectores:
+        regla = re.search(re.escape(selector) + r"[^{}]*\{([^{}]*)\}", hoja)
+        assert regla and "max-width: 50rem" in regla[1], selector
+        assert "margin-inline: auto" in regla[1], selector
+
+
+def test_github_en_el_pie_y_en_las_dos_guias_sin_javascript():
+    from lxml import html
+    from validador import paquete
+
+    web = RAIZ / "web"
+    guias = {"desarrolladores.html", "en/developers.html"}
+    revisadas = set()
+    iconos = set()
+    for ruta in [*web.glob("*.html"), *(web / "en").rglob("*.html")]:
+        nombre = ruta.relative_to(web).as_posix()
+        texto = ruta.read_text(encoding="utf-8")
+        if "<footer>" not in texto:
+            continue
+        revisadas.add(nombre)
+        # La 404 queda fuera del índice y no pasa por _hacia_fuera.
+        if nombre != "404.html":
+            texto, _ = paquete._hacia_fuera(texto)
+        pagina = html.fromstring(texto)
+        enlaces = pagina.xpath('//a[@href=$url]', url=REPOSITORIO)
+        assert len(enlaces) == (2 if nombre in guias else 1), nombre
+        for enlace in enlaces:
+            assert enlace.get("target") == "_blank", nombre
+            assert set(enlace.get("rel", "").split()) == {"noopener", "noreferrer"}, nombre
+        pie, = pagina.xpath('//footer//span[@class="redes"]/a[@href=$url]', url=REPOSITORIO)
+        etiqueta = ("Glosa-e source code on GitHub" if pagina.get("lang") == "en"
+                    else "Código fuente de Glosa-e en GitHub")
+        assert pie.get("aria-label") == pie.get("title") == etiqueta, nombre
+        svg, = pie.xpath('./svg[@aria-hidden="true" and @focusable="false"]')
+        assert not pie.xpath('.//img|.//use|.//image|.//*[@src or @href]'), nombre
+        trazo, = svg.xpath("./path/@d")
+        iconos.add(trazo)
+        if nombre in guias:
+            principal, = pagina.xpath('//main//a[@href=$url]', url=REPOSITORIO)
+            assert "GitHub" in principal.text_content(), nombre
+    assert guias | {"index.html", "404.html", "en.html", "en/errors/BR-CO-10.html"} <= revisadas
+    assert len(iconos) == 1
+    aviso = (web / "legal.html").read_text(encoding="utf-8")
+    assert "Octicons" in aviso and "Copyright (c) 2026 GitHub Inc." in aviso
+    assert "Permission is hereby granted" in aviso and "this permission notice" in aviso
 
 
 # --- La ficha de quien esta detras -------------------------------------------
@@ -413,6 +544,42 @@ def test_la_ficha_solo_contiene_datos_publicos_de_contacto():
     assert set(re.findall(r'<dd id="t-([^"]+)"', legal)) == {"nombre", "marca", "correo"}
 
 
+def test_la_comunidad_encuentra_el_contacto_publico_sin_abrir_una_incidencia():
+    for portada in (README, README_EN):
+        texto = portada.read_text(encoding="utf-8")
+        for guia in GUIAS:
+            assert f"]({guia.name})" in texto
+    correo = _ficha()["correo"]
+    for nombre in ("SECURITY.md", "CODE_OF_CONDUCT.md"):
+        assert f"(mailto:{correo})" in (RAIZ / nombre).read_text(encoding="utf-8")
+    pr = (RAIZ / ".github/pull_request_template.md").read_text(encoding="utf-8")
+    assert correo in pr and "facturas reales" in pr
+
+
+def test_los_formularios_advierten_antes_de_pedir_datos():
+    # Controles de la convención local. GitHub presenta los formularios
+    # y la casilla no puede detectar datos sensibles pegados como texto.
+    directorio = RAIZ / ".github/ISSUE_TEMPLATE"
+    config = (directorio / "config.yml").read_text(encoding="utf-8")
+    assert "blank_issues_enabled: false" in config.splitlines()
+    for nombre in ("SECURITY.md", "CODE_OF_CONDUCT.md"):
+        assert f"url: https://github.com/greedwhale/glosa-e/blob/main/{nombre}" in config
+    formularios = {p.stem: p for p in directorio.glob("*.yml") if p.stem != "config"}
+    assert {"01-funcionamiento", "02-falso-positivo", "03-falso-negativo",
+            "04-normativa", "05-documentacion"} <= formularios.keys()
+    for ruta in formularios.values():
+        bloques = re.split(r"^  - type: ", ruta.read_text(encoding="utf-8"), flags=re.M)[1:]
+        assert bloques[0].startswith("markdown\n"), ruta
+        assert "facturas reales" in bloques[0] and _ficha()["correo"] in bloques[0], ruta
+        assert bloques[-1].startswith("checkboxes\n    id: privacidad\n"), ruta
+        assert "required: true" in bloques[-1], ruta
+        assert len(bloques) > 2, ruta
+        for bloque in bloques[1:-1]:
+            assert bloque.startswith(("input\n", "textarea\n")), ruta
+            if bloque.startswith("textarea\n"):
+                assert "      render: text" in bloque.splitlines(), ruta
+
+
 def test_la_portada_solo_incluye_las_secciones_publicas():
     # Revisar también el marcado oculto, aunque JavaScript no llegue a mostrarlo.
     portada = PORTADA.read_text(encoding="utf-8")
@@ -425,7 +592,7 @@ def test_la_portada_solo_incluye_las_secciones_publicas():
 
 def test_los_recursos_publicos_no_incluyen_notas_internas():
     # El README viaja en los metadatos de la rueda.
-    fuentes = [RAIZ / "README.md", *(RAIZ / "validador").glob("*.py")]
+    fuentes = [*DOCUMENTACION, *(RAIZ / "validador").glob("*.py")]
     fuentes.extend(p for p in (RAIZ / "web").rglob("*")
                    if p.suffix in {".html", ".js", ".md", ".py", ".txt", ".css"})
     for ruta in fuentes:
@@ -640,8 +807,8 @@ def test_el_aviso_legal_dice_bajo_que_licencia_se_publica():
 # texto. Cambiar una palabra de la página, o de la ficha que la página pinta,
 # sin cambiar esto deja la suite en rojo.
 
-FECHA_DE_LA_POLITICA = "18 de diciembre de 2026"
-HUELLA_DE_LA_POLITICA = "edc09338cc9ff7f4871511b0f6e3a613223e8ba73868678a11d61908d6d97502"
+FECHA_DE_LA_POLITICA = "1 de enero de 2027"
+HUELLA_DE_LA_POLITICA = "31e290bed92fec516774c80bcd5be1227b5efab1b216b8e6ccef50be3a95b9c2"
 
 
 def _texto_de_la_politica() -> str:
@@ -722,12 +889,12 @@ def test_la_linea_de_autoria_es_la_misma_en_todas_las_paginas():
 
     # «Todos los derechos reservados» sería falso aquí: el validador se publica
     # bajo AGPL y cualquiera puede usarlo y modificarlo. Desde el 24-09-2026 la
-    # línea es «© 2026 Glosa-e» a secas; de quién es cada cosa lo dice el aviso
+    # línea es «© año Glosa-e» a secas; de quién es cada cosa lo dice el aviso
     # legal.
     assert "derechos reservados" not in dicen["index.html"].lower(), (
         "el código es AGPL-3.0-only: decir que todos los derechos están "
         "reservados contradice la licencia que el propio sitio publica")
-    assert re.fullmatch(r"© \d{4} Glosa-e", dicen["index.html"]), (
+    assert dicen["index.html"] == "© 2027 Glosa-e", (
         f"la línea de autoría dice «{dicen['index.html']}», y desde el "
         "24-09-2026 es «© año Glosa-e» y nada más: lo decidió el titular")
 
@@ -870,10 +1037,10 @@ def test_nadie_dice_que_br_ig_y_br_ip_sean_un_invento_de_aqui():
     historia vale si se dice ahí mismo que era falso. Qué nombre les ha dado
     el CEN en cada versión y en cada sintaxis está en `iva.REGLAS`.
     """
-    readme = (RAIZ / "README.md").read_text(encoding="utf-8")
     fuentes = [(modulo.relative_to(RAIZ), _en_frases(" ".join(_frases_de(modulo))))
                for modulo in sorted((RAIZ / "validador").glob("*.py"))]
-    fuentes.append((Path("README.md"), _en_frases(readme)))
+    for documento in DOCUMENTACION:
+        fuentes.append((documento.relative_to(RAIZ), _en_frases(documento.read_text(encoding="utf-8"))))
     encontradas = []
     for donde, frases in fuentes:
         for i, frase in enumerate(frases):

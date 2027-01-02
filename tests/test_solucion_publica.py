@@ -2887,14 +2887,16 @@ class TestSeNiegaSiElAnexoCambia:
 
 class TestDeDondeSale:
 
-    def test_el_readme_dice_cuantos_codigos_hay(self):
+    def test_la_documentacion_dice_cuantos_codigos_hay(self):
         """La cifra en negrita se quedó en 25 cuando ya eran 27: la tanda que
         añadió dos cambió la frase de debajo y no esa. Lo vio la tanda
         siguiente, el 11-10-2026. Se cuentan los códigos que el módulo escribe."""
         codigo = pathlib.Path(solucion_publica.__file__).read_text(encoding="utf-8")
         hay = len(set(re.findall(r'"(SPFE-[A-Z-]+)"', codigo)))
         raiz = pathlib.Path(__file__).resolve().parents[1]
-        readme = " ".join((raiz / "README.md").read_text(encoding="utf-8").split())
+        documentos = [raiz / "README.md", raiz / "REFERENCIA.md", *sorted((raiz / "docs").rglob("*.md"))]
+        readme = " ".join(doc.read_text(encoding="utf-8") for doc in documentos)
+        readme = " ".join(readme.split())
         assert re.findall(r"\*\*(\d+) códigos, todos con el prefijo `SPFE-`\*\*", readme) == [str(hay)]
         assert re.findall(r"llegaron a (\d+) con lo que la orden pide", readme) == [str(hay)]
 

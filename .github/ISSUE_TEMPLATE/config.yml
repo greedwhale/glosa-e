@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Seguridad y exposición de datos
+    url: https://github.com/greedwhale/glosa-e/blob/main/SECURITY.md
+    about: Consulta cómo comunicar el problema por correo antes de publicar detalles.
+  - name: Conducta en la comunidad
+    url: https://github.com/greedwhale/glosa-e/blob/main/CODE_OF_CONDUCT.md
+    about: Informa de un problema de trato sin abrir una conversación pública.
